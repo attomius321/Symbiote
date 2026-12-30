@@ -63,6 +63,8 @@ import type { NucleusProof } from './nucleus-proof.js';
 /** Posts reviews to the change request being viewed (`symbiote pr` only). */
 export interface ReviewTarget {
   forge: 'github' | 'gitlab';
+  /** The request is the reviewer's own, and its forge takes only comments then (decision 1338). */
+  own?: true;
   submit(review: Review): Promise<{ url: string }>;
 }
 

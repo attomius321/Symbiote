@@ -4,6 +4,7 @@ import type { Finding, Graph, GraphNode } from '@symbiote/core';
 import { groupOf, isTestFile, kindWord, label } from '../graph/flow.js';
 import { projectOf } from '../graph/projects.js';
 import { plural } from '../ui/plural.js';
+import { CODE } from './file-order.js';
 import type { FindingFold } from './review.js';
 
 /** What the branch does, from where it is said. */
@@ -130,8 +131,8 @@ export interface Touches {
   projects: string[];
   /** How many files its code (not tests) is in. */
   files: number;
-  /** Changed test symbols and their files. */
-  tests: { symbols: number; files: number };
+  /** Changed files of tests. */
+  tests: number;
   /** Unchanged places of the repository's code (not tests) that call or use the change. */
   places: number;
   /** Those most linked to the change, by name, and how many more. */
@@ -145,9 +146,9 @@ export interface Touches {
 export function touches(graph: Graph): Touches {
   const own = (n: GraphNode) => n.kind !== 'external' && n.kind !== 'unknown';
   const fileOf = (n: GraphNode) => groupOf(n).file ?? '';
-  const changed = graph.nodes.filter((n) => own(n) && n.status !== 'unchanged');
-  const code = changed.filter((n) => !isTestFile(fileOf(n)));
-  const tests = changed.filter((n) => isTestFile(fileOf(n)));
+  const code = graph.nodes.filter(
+    (n) => own(n) && n.status !== 'unchanged' && !isTestFile(fileOf(n)),
+  );
 
   const byWord = new Map<string, { count: number; words: readonly [string, string] }>();
   for (const node of code) {
@@ -190,20 +191,19 @@ export function touches(graph: Graph): Touches {
     what,
     projects: held.size >= 2 ? [...held].sort() : [],
     files: new Set(code.map(fileOf)).size,
-    tests: { symbols: tests.length, files: new Set(tests.map(fileOf)).size },
+    // git's files, not the changed symbols': `test(…)`, where most of a test is, is no symbol
+    // (decision 1339).
+    tests: graph.files.filter((f) => !f.ignored && isTestFile(f.path) && CODE.test(f.path)).length,
     places: reach.size,
     entries: { names: names.slice(0, ENTRIES), more: Math.max(0, names.length - ENTRIES) },
   };
 }
 
-/**
- * `touches` as the band's two sentences (V119, short). Tests by their files: a changed symbol of a
- * test file is as often a helper as a test.
- */
+/** `touches` as the band's two sentences (V119, short). */
 export function touchesWords(t: Touches): string[] {
   const where =
     t.projects.length > 0 ? `in ${listWords(t.projects)}` : `in ${plural(t.files, 'file')}`;
-  const tests = t.tests.symbols > 0 ? `tests in ${plural(t.tests.files, 'file')}` : '';
+  const tests = t.tests > 0 ? `tests in ${plural(t.tests, 'file')}` : '';
   const first = t.what
     ? `It changes ${t.what} ${where}${tests && `, and ${tests}`}.`
     : tests

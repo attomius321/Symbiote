@@ -574,6 +574,8 @@ export async function servePullRequest(
   name: string,
   args: readonly string[] = [],
   extraEnv: Record<string, string> = {},
+  /** Whose the token is; the forge does not say without it. The request is ada's. */
+  account?: string,
 ): Promise<RunningPullRequest> {
   const { repo, base, head } = fixtureRepo(name);
   const bare = mkdtempSync(join(tmpdir(), 'symbiote-e2e-bare-'));
@@ -605,6 +607,7 @@ export async function servePullRequest(
     'POST /repos/acme/widgets/pulls/7/reviews': {
       body: { html_url: 'https://github.com/acme/widgets/pull/7#pullrequestreview-1' },
     },
+    ...(account ? { 'GET /user': { body: { login: account } } } : {}),
   });
   const start = (more: string[] = []) =>
     startSymbiote(['pr', '7', ...args, ...more], clone, {

@@ -25,6 +25,8 @@ import { MergeCheck, MergeNow, useMergeCheck, type MergeAnswer } from './ReviewM
 
 export interface ReviewProps {
   forge: 'github' | 'gitlab' | 'local';
+  /** The request is the reviewer's own: the forge takes only comments on it (decision 1338). */
+  own?: true;
   draft: ReviewDraft;
   onBody: (body: string) => void;
   /** The verdict picked: the page's, so closing the panel, or `g`, keeps it. */
@@ -222,7 +224,7 @@ function ReviewForm({
   onCancel: () => void;
   onSend: () => void;
 }) {
-  const { forge, draft, verdict, local, tests, unseen } = review;
+  const { forge, own, draft, verdict, local, tests, unseen } = review;
   const id = useId();
   const ready =
     !sending &&
@@ -271,6 +273,9 @@ function ReviewForm({
               value={option.value}
               aria-label={option.label}
               {...(local ? { 'aria-describedby': `${id}-${option.value}` } : {})}
+              {...(own && option.value !== 'comment'
+                ? { disabled: true, 'aria-describedby': `${id}-own` }
+                : {})}
               checked={verdict === option.value}
               onChange={() => review.onVerdict(option.value)}
             />
@@ -286,6 +291,11 @@ function ReviewForm({
           </label>
         ))}
       </div>
+      {own && (
+        <p className="finish-note" id={`${id}-own`}>
+          This pull request is yours: {site} takes only comments from its author.
+        </p>
+      )}
       {forge === 'gitlab' && verdict === 'request-changes' && (
         <p className="finish-note">
           GitLab gets a note marked “Changes requested”, and your approval is withdrawn.

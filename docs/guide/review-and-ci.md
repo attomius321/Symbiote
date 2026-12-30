@@ -443,6 +443,9 @@ click **Submit to GitHub** or **Submit to GitLab**. Your comments arrive on the 
 review, each on its line. A comment on a symbol goes on the symbol's first added line, or on its
 first removed line if it has none added.
 
+GitHub takes only comments from the author of a pull request. If you opened it, or an agent did with
+your account, **Approve** and **Request changes** are off.
+
 Your marks and draft comments are kept for each pull request. After a push, run `symbiote pr`
 again. Symbols you reviewed that did not change stay reviewed. Those that changed are marked with
 an orange dot under **Changes**, and drafts follow their code to its new lines.

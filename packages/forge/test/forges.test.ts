@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  ForgeError,
   GitHubForge,
   GitLabForge,
   githubToken,
@@ -7,7 +8,7 @@ import {
   type ChangeRequest,
   type ReviewComment,
 } from '../src/index.js';
-import { mockApi } from './mock-api.js';
+import { mockApi, textApi } from './mock-api.js';
 
 const BASE = 'a'.repeat(40);
 const HEAD = 'b'.repeat(40);
@@ -178,6 +179,39 @@ describe('submitReview', () => {
         { path: 'src/a.ts', line: 3, side: 'RIGHT', body: 'Why here?' },
         { path: 'src/old.ts', line: 9, side: 'LEFT', body: 'Still needed' },
       ],
+    });
+  });
+
+  // GitHub's answers as they came (2026-12-30, a private repository), GitLab's as its docs have them.
+  it.each([
+    [
+      '{"message":"Unprocessable Entity","errors":["Review Can not request changes on your own pull request"],"documentation_url":"https://docs.github.com/rest","status":"422"}',
+      'Review Can not request changes on your own pull request',
+    ],
+    [
+      '{"message":"Validation Failed","errors":[{"resource":"PullRequest","code":"custom","message":"No commits between main and topic"}]}',
+      'No commits between main and topic',
+    ],
+    [
+      '{"message":"Commit is not part of the pull request"}',
+      'Commit is not part of the pull request',
+    ],
+    ['{"message":"Validation Failed","errors":[{"field":"base","code":"invalid"}]}', undefined],
+    ['{"error":"body is missing"}', 'body is missing'],
+    ['<html>Unicorn!</html>', undefined],
+  ])('says a refusal in the forge’s own words: %s', async (answer, words) => {
+    const { url, close } = await textApi(422, answer);
+    const forge = new GitHubForge('github.com', 'acme/widgets', {
+      GITHUB_API_URL: url,
+      GITHUB_TOKEN: 't',
+    });
+    const refused = forge.submitReview(request('github'), { event: 'approve', body: '', comments });
+    const error = await refused.catch((e: unknown) => e as ForgeError);
+    close();
+    expect(error).toMatchObject({
+      message: `${new URL(url).host} answered 422: ${words ?? answer}`,
+      status: 422,
+      answer,
     });
   });
 

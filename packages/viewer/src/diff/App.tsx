@@ -474,6 +474,7 @@ export function App() {
     forge && ready
       ? {
           forge,
+          ...(ready.own ? { own: true as const } : {}),
           draft,
           onBody: (body: string) => updateDraft((d) => ({ ...d, body }), 300),
           verdict,

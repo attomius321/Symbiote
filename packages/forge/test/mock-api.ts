@@ -52,3 +52,11 @@ export async function mockApi(
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
+
+/** A server that answers everything with `status` and `text`, as written: a refusal, a proxy's page. */
+export async function textApi(status: number, text: string) {
+  const server = createServer((_, res) => res.writeHead(status).end(text));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return { url: `http://127.0.0.1:${port}`, close: () => server.close() };
+}

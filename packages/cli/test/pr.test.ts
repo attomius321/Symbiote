@@ -37,6 +37,8 @@ describe('symbiote pr', () => {
   let api: Awaited<ReturnType<typeof mockApi>>;
   /** What the "forges" received as reviews; listed back as existing comments. */
   const reviews: { github: string[]; gitlab: string[] } = { github: [], gitlab: [] };
+  /** Whose the token is, as `/user` says it; without one, the forge does not say. */
+  let account: { login: string } | { username: string } | undefined;
   /** Makes the mock GitHub refuse inline comments, like lines outside its diff. */
   let refuseInline = false;
   const asComments = (bodies: string[]) => ({ body: bodies.map((body) => ({ body })) });
@@ -59,6 +61,7 @@ describe('symbiote pr', () => {
           head: { ref: 'feature', sha: shas.feature },
         },
       },
+      'GET /user': () => (account ? { body: account } : { status: 403, body: { message: 'No' } }),
       'GET /projects/acme%2Ftools%2Fwidgets/merge_requests/7': {
         body: {
           iid: 7,
@@ -308,6 +311,45 @@ describe('symbiote pr', () => {
     ]);
     expect(posting.code).toBe(1);
     expect(posting.stderr).toContain('CI_JOB_TOKEN cannot comment on merge requests');
+  });
+
+  // GitHub takes only comments from a request's own author, and an agent opens its requests with the
+  // person's account: the page has to know before it offers a verdict.
+  it.each([
+    ['github', 'https://github.com/acme/widgets.git', { login: 'Ada' }, { own: true }],
+    ['github', 'https://github.com/acme/widgets.git', { login: 'grace' }, {}],
+    ['github', 'https://github.com/acme/widgets.git', undefined, {}],
+    ['gitlab', 'https://gitlab.example.com/acme/tools/widgets.git', { username: 'ada' }, {}],
+  ])('serves a %s review that knows whose request it is: %s, %o', async (forge, url, user, own) => {
+    account = user;
+    const local = cloneAs(bare, url);
+    dirs.push(local);
+    const viewer = tempDir();
+    dirs.push(viewer);
+    writeFileSync(join(viewer, 'index.html'), '<html>viewer</html>');
+    let stdout = '';
+    let review: unknown;
+    const code = await run(['pr', '7', '--no-open'], {
+      cwd: local,
+      stdout: (text) => (stdout += text),
+      stderr: () => undefined,
+      openUrl: () => undefined,
+      waitForExit: async () => {
+        const page = /Symbiote viewer: (\S+)/.exec(stdout)?.[1] ?? '';
+        const answer = await fetch(new URL('/api/capabilities', page));
+        ({ review } = (await answer.json()) as { review: unknown });
+      },
+      env: {
+        GITHUB_API_URL: api.url,
+        GITHUB_TOKEN: 'ghp_test',
+        GITLAB_API_URL: api.url,
+        GITLAB_TOKEN: 'glpat-test',
+        SYMBIOTE_CACHE_DIR: cache,
+        SYMBIOTE_VIEWER_DIR: viewer,
+      },
+    });
+    expect(code).toBe(0);
+    expect(review).toEqual({ forge, ...own });
   });
 
   it('reports usage errors and missing remotes', async () => {
