@@ -2,8 +2,8 @@
 
 [Index](../PLAN.md) · [Journal](../journal/nu11-new-project.md)
 
-**Status:** planned (2026-12-30), on branch `milestone/nu11-new-project` (from `main` at
-`ec2d6587`); not started.
+**Status:** built (2026-12-30), on branch `milestone/nu11-new-project` (from `main` at `ec2d6587`),
+waiting for the person's OK to merge.
 
 **Problem** (the person: "on a new folder, nothing works, because the app expect a git..we need a
 way to set up a new git project from the app, if the folder is not already a git repo. Nucleus
@@ -147,6 +147,39 @@ nothing of Claude Code's (1097). Once trusted, the terminal closes and Nucleus o
 | 1348 | Where it is in the app | **A page, `/setup`, linked from each page that needs a commit** | Five pages end there today; one place answers all |
 | 1349 | Claude Code's trust | **Its own question, in Symbiote's terminal, answered by the person** | Nucleus failed three times in the person's case; 828 and 1097 hold |
 | 1350 | The nexus's branch | **`main` unless `init.defaultBranch` is set** | git 2.43 makes `master`; GitHub's default is `main` |
+| 1351 | A plain folder from the terminal and from the app's start page | **`symbiote view --init`, within the projects window's guards (928); the start page's Run git init is that** | The start page showed the CLI's refusal and Try Again; one command serves both, and one set of guards serves all three |
 
 **Not in NU11 (later)**: a GitLab project made; a GitHub organization's repository; `origin` added by
 address; Nucleus setting up another folder than its own; git's name and email asked in the page.
+
+## As built
+
+What differs from the plan:
+
+- **The app's own start page was a third wall**, not in the plan. Symbiote's window started from the
+  desktop opens a folder through `symbiote view`, and said "Not inside a git working tree" with **Try
+  Again**. It now offers **Run git init**, through `symbiote view --init` (1351). `src/init.ts` of the
+  nexus gives both its guards and its `git init`.
+- **`symbiote view` in a plain folder** names `symbiote view --init`, not `git init` or
+  `symbiote-nexus`: one line that does it.
+- **A late yes** needed a change in the asks themselves. A lapsed ask is prepared again before it is
+  done (994), so its words could be another folder state's than the ones the person said yes to.
+  `Prepared.holds` is the state the words were made from; with another, nothing is done.
+- **The nexus's inspector** keeps its words; its question says that the Overview offers the first
+  commit.
+- **Git's uncommitted files** had a focus ring cut at the list's edge. The page checks found it as
+  they took in the pages without a commit, and it is fixed here.
+
+Where it is: `core/src/setup.ts` (types), `core/src/git/first-commit.ts`, `forge/src/github.ts`
+(`createRepository`), `cli/src/repo-setup.ts`, `mcp-setup.ts`, `view-init.ts`,
+`viewer/src/setup/`, `nucleus/Conversation.tsx` (`TrustFirst`).
+
+## Results
+
+- **Nucleus's way, whole**: a plain folder of 20 files with a `node_modules` and a `.env`,
+  `symbiote view --init`, `set_up_repository` asked over `symbiote mcp`, the Confirm. Nothing was
+  committed before it; 192 ms after it the commit, the repository (a fake GitHub) and the push (a bare
+  repository) were done, and `.env` was in neither. The tool was then no longer listed.
+- **20,000 files**, 5,000 more in `node_modules`: the page's read 0.5 s, the three steps 2.4 s.
+- **Every state of the page**, and the five pages that lead to it, looked at in both themes.
+- Tests: the [journal](../journal/nu11-new-project.md).

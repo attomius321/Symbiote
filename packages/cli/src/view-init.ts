@@ -1,4 +1,4 @@
-// `symbiote view --init` (NU11, decision 1349): a plain folder made a git repository before it opens,
+// `symbiote view --init` (NU11, decision 1351): a plain folder made a git repository before it opens,
 // asked for in the terminal or by the app's start page, within the projects window's guards. No
 // commit: the Set Up page makes it.
 import { existsSync } from 'node:fs';

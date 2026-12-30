@@ -127,7 +127,7 @@ function run(folder: string, args: string[]): Promise<{ out: string } | { failed
 /**
  * `git init` in `folder`, quietly: null once done, else git's own words. Its first branch is the one
  * the person's git names (`init.defaultBranch`), else `main`: git's own is `master`, which a new
- * GitHub repository is not (NU11, decision 1349).
+ * GitHub repository is not (NU11, decision 1350).
  */
 export async function gitInit(folder: string): Promise<string | null> {
   const named = await run(folder, ['config', '--get', 'init.defaultBranch']);

@@ -249,7 +249,7 @@ const READ_ONLY = {
   permissionMode: 'dontAsk',
 } as const;
 
-describe('a folder Claude Code does not trust yet (NU11, decision 1348)', () => {
+describe('a folder Claude Code does not trust yet (NU11, decision 1349)', () => {
   it('says so, and opens Claude Code itself there for the person to answer', async () => {
     const repo = fresh();
     const { claude, startPageAgent } = fakeClaude(repo.root);

@@ -347,7 +347,7 @@ function ConversationTerminal({
 const TRUST_MS = 2_000;
 
 /**
- * A folder new to Claude Code (NU11, decision 1348): it starts no agent there before the person
+ * A folder new to Claude Code (NU11, decision 1349): it starts no agent there before the person
  * trusts it, and asks them itself, in its own terminal, which this opens. Symbiote answers nothing for
  * them (828) and writes nothing of Claude Code's (1097): it reads that it was answered, and then the
  * agent starts by itself.

@@ -1,4 +1,4 @@
-// `symbiote view --init` (NU11, decision 1349): a plain folder made a repository, within the projects
+// `symbiote view --init` (NU11, decision 1351): a plain folder made a repository, within the projects
 // window's guards; and what `symbiote view` says in one without it.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';

@@ -557,3 +557,4 @@ merge commit.
 - 2026-12-23 [V120 — To Check, built](journal/v120-to-check.md)
 - 2026-12-30 [Fix: what the first real pull request showed](journal/fix-pull-request-trial.md)
 - 2026-12-30 [NU11 spike — a repository with no commit, and what Nucleus may run](journal/nu11-new-project.md)
+- 2026-12-30 [NU11 — a new project set up, by hand and by Nucleus](journal/nu11-new-project.md)

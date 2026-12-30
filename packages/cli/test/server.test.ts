@@ -4872,6 +4872,7 @@ describe('symbiote view: terminals (V21)', () => {
         open: no,
         renew: no,
         terminal: no,
+        trust: no,
         efforts: no,
         setEffort: no,
         setModel: no,

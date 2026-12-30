@@ -21,7 +21,8 @@ The *sidebar*, the column on the left, lists the pages above your workspaces. Ea
 | [Settings](#settings) | `s` | The check, the agents, the prompts and the look |
 
 **New Workspace** (`n`), the form that starts a workspace, and the page of a merge are in the
-[workspaces guide](workspaces.md).
+[workspaces guide](workspaces.md). A repository with no commit yet has one more page, [Set Up
+Project](#set-up-a-new-project).
 
 A page's commands are in its *toolbar*, the strip at its top. The ones you need less often are under
 **⋯** there. Most pages have an *inspector*, a pane at the right with the details of what you
@@ -37,6 +38,36 @@ Three terms come back on many pages:
 - In *Hive mode*, Symbiote drives the workspaces by itself, from the task to merged code. In *normal
   mode*, you decide each step. The [configuration
   reference](../reference/configuration.md#hive-mode) explains Hive mode.
+
+## Set up a new project
+
+A workspace starts from a commit, so a repository without one has nothing for Symbiote to work on.
+**Overview**, **New Workspace**, **Git** and **Monitor** then say **No Commits Yet**, and lead to
+**Set Up Project**. **Issues** leads there too when the repository has no `origin`, the address git
+pushes to.
+
+- **The first commit.** The page lists its files and their size. An empty folder gets an empty
+  commit. Change the message if you like.
+- **Left out.** The page names what the commit leaves out, and why. That is installed packages, such
+  as `node_modules/`, and files that may hold a secret, such as `.env` or `*.pem`. It is also other
+  repositories inside this one, and files over GitHub's limit of 100 MB. Symbiote writes them in
+  `.gitignore`, so git leaves them out from then on. It knows a secret by the file's name only. It
+  does not read your files, so look through the list before you push.
+- **GitHub.** Turn on **Make a repository** to have one in your account, with a name and **Private**
+  or **Public**. Symbiote uses the token that [`symbiote
+  pr`](review-and-ci.md#review-a-pull-or-merge-request) uses, sets the new repository as `origin`
+  and pushes your branch. If `origin` is there already, it makes none and offers to push to it. It
+  makes no repository on GitLab or in a GitHub organization: make that one yourself and add it as
+  `origin`.
+- **One button does it.** The inspector says first what will happen: how many files it commits, which
+  repository it makes and what it pushes. If a step fails, the ones before it stay done. The page
+  says why it failed, and the button does the rest.
+- If the folder changes while you look at the page, Symbiote does nothing and shows it again.
+
+git must know who you are. If it does not, the page gives the two commands that tell it.
+
+**Nucleus can do it too.** Ask it to set up the project, and say whether you want a GitHub
+repository. It asks for your **Confirm** first, in Hive mode too, with the same facts.
 
 ## Overview
 
@@ -196,6 +227,11 @@ with what you choose. Nucleus never edits files.
 While Hive mode is on, Nucleus is called *Alpha Ceph*, and its instructions also explain Hive.
 Turning Hive on or off starts a new conversation. While Nucleus is answering, or waits for you, you
 cannot turn Hive on or off: the dialog that asks you to confirm says so.
+
+**In a folder new to Claude Code**, the page says **Claude Code Is New to This Folder**. Claude Code
+starts no agent there before you say that you trust the folder. Click **Open Claude Code Here** and
+answer its question in the terminal. Nucleus then starts by itself. Symbiote gives no answer for you.
+Scribe's page does the same.
 
 ### Nucleus on the web
 
@@ -521,11 +557,12 @@ closes the folder, or goes to the folder that holds it.
 
 If you open a plain folder, such as `notes`, the window asks first: "Make notes a git repository?".
 **Cancel** is the default, and Esc cancels. **Run git init** runs that command in the folder, which
-adds a `.git` folder and nothing else. Symbiote then opens in it.
+adds a `.git` folder and nothing else. Its first branch is `main`, unless your git names another
+(`init.defaultBranch`). Symbiote then opens in it.
 
-`git init` makes no commit. Until you make the first one, on the **Git** page or in a terminal,
-**Monitor** has nothing to read and no workspace can start. If the folder is inside a repository,
-Symbiote opens that repository, with no question.
+`git init` makes no commit. The **Overview** offers it next: see [Set up a new
+project](#set-up-a-new-project). If the folder is inside a repository, Symbiote opens that
+repository, with no question.
 
 Some folders cannot become a repository. The inspector says why:
 

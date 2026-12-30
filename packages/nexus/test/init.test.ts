@@ -199,13 +199,13 @@ describe('opener (NX6, decisions 927, 928)', () => {
     expect(readdirSync(real)).toEqual(['.git']);
     expect(existsSync(join(real, '.git', 'HEAD'))).toBe(true);
     expect(readdirSync(join(real, '.git', 'refs', 'heads'))).toEqual([]);
-    // Its branch is `main`, unless the person's git names another (NU11, decision 1349).
+    // Its branch is `main`, unless the person's git names another (NU11, decision 1350).
     expect(readFileSync(join(real, '.git', 'HEAD'), 'utf8')).toBe('ref: refs/heads/main\n');
     // Now a repository: opened, not offered again.
     expect(await open(real, false)).toMatchObject({ symbiote: { root: real } });
   });
 
-  it("keeps the first branch the person's git names (NU11, decision 1349)", async () => {
+  it("keeps the first branch the person's git names (NU11, decision 1350)", async () => {
     const own = join(home, 'own');
     mkdirSync(own);
     writeFileSync(join(dir, 'gitconfig'), '[init]\n\tdefaultBranch = trunk\n');

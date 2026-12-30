@@ -73,7 +73,7 @@ export interface PageAgent {
   /** Opens the conversation in a terminal (V21): `claude attach`, or Codex's TUI on its thread. */
   terminal(request: PageAgentTerminalRequest): Promise<WorkspaceTerminalOpened>;
   /**
-   * Claude Code itself in the folder it does not trust yet (NU11, decision 1348), for the person to
+   * Claude Code itself in the folder it does not trust yet (NU11, decision 1349), for the person to
    * answer its own question there: Symbiote reads the answer, and gives none.
    */
   trust(request: PageAgentTerminalRequest): Promise<WorkspaceTerminalOpened>;

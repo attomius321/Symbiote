@@ -505,7 +505,8 @@ there. Trust is the repository's main checkout's: a trusted parent folder does n
   still turns on.
 - **Each start** waits: the agent's first start, a message to it, a restart. The
   workspace says **Claude Code does not trust /home/you/project**, and so does **New Goal**.
-  Run `claude` in that folder once and accept its prompt: Hive starts the agent at its next look.
+  Run `claude` in that folder once and accept its prompt, or click **Open Claude Code Here** on
+  Alpha Ceph's page: Hive starts the agent at its next look.
 - When `~/.claude.json` cannot be read, Hive does not wait. An agent Claude Code refuses is
   started again once, then stopped with why.
 
@@ -1108,12 +1109,14 @@ read. Past 4 MB, the file moves to `nucleus-activity.1.jsonl` and replaces the o
 Nucleus's activity and any exported activity show `[redacted]` in place of two kinds of value. One
 is your environment variables named like secrets. The other is tokens Symbiote knows by their shape.
 
-Three more things write in the repository:
+Four more things write in the repository:
 
 - Saving a skill writes in `.claude/skills/`, which you commit yourself.
 - Landing a merge moves the target branch. If you have it checked out, your files move with it.
-- The projects window runs `git init` in a folder that is no repository yet, after asking you. It
-  makes no commit.
+- The projects window and Symbiote's own window run `git init` in a folder that is no repository
+  yet, after asking you. `symbiote view --init` runs it too. None of them makes a commit.
+- **Set Up Project**, or Nucleus after your **Confirm**, adds lines to `.gitignore`, makes the first
+  commit and sets `origin`.
 
 Outside the repository, Symbiote writes these:
 
