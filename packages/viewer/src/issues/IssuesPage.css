@@ -29,10 +29,6 @@
   text-overflow: ellipsis;
 }
 
-.issues-row-number {
-  font-variant-numeric: tabular-nums;
-}
-
 .issues-labels {
   display: flex;
   flex-wrap: wrap;
@@ -116,7 +112,6 @@
 .issues-queue-place {
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
   line-height: calc(var(--size-body) + 5px);
 }
 
@@ -139,7 +134,6 @@
   padding: 0 12px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---- the issue picked: read from top to bottom, under the toolbar ---- */
@@ -161,7 +155,7 @@
 .issues-title {
   margin: 0 0 16px;
   font-size: var(--size-heading);
-  font-weight: 700;
+  font-weight: 600;
   line-height: calc(var(--size-heading) + 6px);
   overflow-wrap: anywhere;
 }
@@ -246,7 +240,6 @@
   margin-left: 4px;
   color: var(--muted);
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 
 .issues-comments {

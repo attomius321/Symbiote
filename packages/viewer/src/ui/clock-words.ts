@@ -11,6 +11,13 @@ export function clockWords(ms: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${s}`;
 }
 
+/**
+ * The class of a time at a line's end, `clock` where it is one ("0:42", "12:04"): its digits have one
+ * width there, so that it stands still as it counts. Every other number has the words' own digits.
+ */
+export const clockClass = (name: string, words: unknown): string =>
+  typeof words === 'string' && /\d:\d\d/.test(words) ? `${name} clock` : name;
+
 const two = (n: number) => String(n).padStart(2, '0');
 
 /**

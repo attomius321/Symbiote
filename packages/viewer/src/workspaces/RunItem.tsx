@@ -2,6 +2,7 @@
 // what it did, at the line's end when or how long; under it what it ran, committed or said. Hive's Run tab
 // and a merge's page draw theirs with it.
 import type { ReactNode } from 'react';
+import { clockClass } from '../ui/clock-words.js';
 import {
   ChevronIcon,
   DoneIcon,
@@ -51,7 +52,7 @@ export function Item({
         <div className="run-line">
           <h3>{name}</h3>
           {words && <span className="run-words">{words}</span>}
-          {end && <span className="run-end">{end}</span>}
+          {end && <span className={clockClass('run-end', end)}>{end}</span>}
         </div>
         {children}
       </div>

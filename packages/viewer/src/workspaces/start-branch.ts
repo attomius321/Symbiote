@@ -1,6 +1,7 @@
 // A start's branch (V18): named after the title until edited, why a name cannot be one, and what
 // the status bar says once it started.
 import type { WorkspaceStart } from '@symbiote/core';
+import { fromHome } from './activity/classify.js';
 import { AGENT_NAMES } from './workspaces.js';
 
 /** Longest name proposed after the prefix. */
@@ -58,7 +59,7 @@ export function startedNotice({ workspace, prompt }: WorkspaceStart): {
   warning?: string;
   copy?: string;
 } {
-  const where = workspace.worktree.path;
+  const where = fromHome(workspace.worktree.path);
   const { agent } = workspace;
   if (agent.state === 'no-agent') {
     return {

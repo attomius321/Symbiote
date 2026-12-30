@@ -64,3 +64,41 @@ test("a row's menu grows from the pointer, up where the window ends under it", a
   expect(Math.abs(from.x - at.x)).toBeLessThan(2);
   expect(Math.abs(from.y - at.y)).toBeLessThan(2);
 });
+
+// The words of a narrow window's ended past the window: its line is a sign near the end there.
+test('an agent’s ask grows from its line on the toolbar, inside the page at any width', async ({
+  page,
+}) => {
+  const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
+  const ask = {
+    id: 'a1',
+    tool: 'clean_up',
+    words: 'Clean up 2 workspaces',
+    by: { via: 'nucleus' },
+    at: minutes(-1),
+    until: minutes(9),
+    items: [
+      { id: 'i1', name: 'feature/discount-code', words: 'merged into main today' },
+      { id: 'i2', name: 'fix/cart-total', words: 'merged into main', cant: 'It has new commits' },
+    ],
+  };
+  await page.route('**/api/mcp/asks', (route) => route.fulfill({ json: { asks: [ask] } }));
+  const line = page.locator('.asks .capsule');
+  const opened = page.locator('.asks .capsule-pop');
+  for (const width of [2560, 1440, 1160, 1100, 900, 800]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${symbiote.url}git`);
+    await expect(opened).toBeVisible();
+    const [box, from, own] = await Promise.all([
+      line.boundingBox(),
+      growsFrom(opened),
+      opened.boundingBox(),
+    ]);
+    const { x, width: wide } = (await page.locator('.page-head').boundingBox())!;
+    expect(Math.abs(from.x - (box!.x + box!.width / 2)), `from its line, ${width}`).toBeLessThan(2);
+    expect(own!.x, `its left, ${width}`).toBeGreaterThanOrEqual(x + 12);
+    expect(own!.x + own!.width, `its right, ${width}`).toBeLessThanOrEqual(x + wide - 12);
+    // The line has its own room on the toolbar: beside the page's name, not a line under it.
+    expect(box!.y, `on the first line, ${width}`).toBeLessThan(20);
+  }
+});

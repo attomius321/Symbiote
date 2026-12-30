@@ -7,12 +7,21 @@ export function mergeOf(entries: readonly MergeEntry[], branch: string): { merge
   return merge ? { merge } : {};
 }
 
-/** A brief's first words for the side card (V93): its goal's first paragraph, no Markdown marks. */
+/**
+ * A brief's first words (V93), without its headings and Markdown marks: each paragraph and each point
+ * of a list a sentence, as they read in one line.
+ */
 export function briefFirst(brief: string): string | undefined {
-  const lines = brief
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('#'));
-  const text = lines.join(' ').replace(/\*\*|__|`/g, '');
+  let text = '';
+  let apart = false;
+  for (const line of brief.split('\n').map((it) => it.trim())) {
+    const words = line.replace(/^([-*+]|\d+[.)]) +(\[[ xX]\] +)?/, '').replace(/\*\*|__|`/g, '');
+    const heading = line.startsWith('#');
+    apart ||= heading || line === '' || /^([-*+]|\d+[.)]) /.test(line);
+    if (heading || words === '') continue;
+    const stop = apart && /[\p{L}\p{N})]$/u.test(text) ? '.' : '';
+    text = text === '' ? words : `${text}${stop} ${words}`;
+    apart = false;
+  }
   return text === '' ? undefined : text.length > 240 ? `${text.slice(0, 240).trimEnd()}…` : text;
 }

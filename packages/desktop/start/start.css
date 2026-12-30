@@ -30,7 +30,6 @@
   margin: 0;
   padding: 0 10px;
   color: var(--muted);
-  font-size: var(--size-small);
 }
 
 .start-row {
@@ -38,6 +37,10 @@
 }
 
 /* As a workspace's row stands in the sidebar: its words under the list's name, no hairlines. */
+#recent > .list-group {
+  padding: 0 10px;
+}
+
 #recent .list-row {
   padding: 6px 10px 7px;
 }
@@ -83,11 +86,6 @@
   display: block;
   margin-bottom: 4px;
   user-select: none;
-}
-
-.nothing > .sign {
-  width: 40px;
-  height: 40px;
 }
 
 /* Why it did not open: a path in it breaks where it must. */

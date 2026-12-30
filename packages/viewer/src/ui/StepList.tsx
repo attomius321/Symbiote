@@ -2,6 +2,7 @@
 // line's end when it was done or what it waits on.
 import type { ReactNode } from 'react';
 import { DoneIcon, FailedIcon, IdleIcon, NowIcon, PausedIcon, SpinIcon } from './icons.js';
+import { clockClass } from './clock-words.js';
 import { tip } from './tip.js';
 
 export type StepState = 'done' | 'now' | 'held' | 'you' | 'todo' | 'bad';
@@ -41,7 +42,7 @@ export function StepList({
             <Sign />
             <span className="step-name">{name}</span>
             {end !== undefined && (
-              <span className="step-end" {...tip(more)}>
+              <span className={clockClass('step-end', end)} {...tip(more)}>
                 {end}
               </span>
             )}

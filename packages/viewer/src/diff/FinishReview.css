@@ -15,9 +15,9 @@
   max-height: calc(100vh - 84px);
   padding: 16px 18px 18px;
   overflow: auto;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   /* It unfolds from its button's middle (V119): half the button, which is as wide as its words. */
-  transform-origin: calc(100% + 3.5px - 4.25 * var(--size-body)) 0;
+  transform-origin: calc(100% - 8px - 3.69 * var(--size-body)) 0;
 }
 
 /* A toolbar in two lines (ui/page.css): its button is at the left there, so the panel hangs from the
@@ -31,7 +31,7 @@
     top: calc(100% + 8px);
     right: auto;
     left: 12px;
-    transform-origin: calc(225px + 10.25 * var(--size-body)) 0;
+    transform-origin: calc(242px + 9.69 * var(--size-body)) 0;
   }
 }
 
@@ -104,17 +104,12 @@
 .finish-note,
 .finish .error {
   margin: 12px 0 0;
-  line-height: calc(var(--size-small) + 6px);
+  line-height: calc(var(--size-body) + 6px);
   overflow-wrap: anywhere;
 }
 
 .finish-title + .finish-note {
   margin-top: 0;
-}
-
-.finish-note code {
-  font-family: var(--mono);
-  font-size: 0.93em;
 }
 
 /* ---- whether it merges (V17) ---- */
@@ -217,7 +212,7 @@
   padding: 0;
   border: 0;
   background: none;
-  line-height: calc(var(--size-small) + 6px);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 /* The foot: what is drafted, then what sends it. */

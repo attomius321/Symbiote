@@ -203,7 +203,7 @@ test("stages and unstages an uncommitted file's lines and hunks from its diff (d
   await page.goto(`${symbiote.url}git`);
   await openChanges(page);
   await pane(page).getByRole('button', { name: 'Show the diff of src/math.ts' }).click();
-  await expect(fileView(page).locator('.git-shown-side')).toHaveText('not staged');
+  await expect(fileView(page).locator('.git-shown-side')).toHaveText('Not staged');
   await expect(fileView(page).getByRole('button', { name: 'Stage this hunk' })).toHaveCount(2);
   await fileView(page).getByRole('button', { name: 'Pick added line 1' }).click();
   await expect(fileView(page).locator('.git-picks')).toContainText('1 line picked');
@@ -213,7 +213,7 @@ test("stages and unstages an uncommitted file's lines and hunks from its diff (d
   expect(git(symbiote.repo, 'diff', '--cached')).not.toContain('tail');
   // The other hunk: every line staged, the file follows to its staged side.
   await fileView(page).getByRole('button', { name: 'Stage this hunk' }).click();
-  await expect(fileView(page).locator('.git-shown-side')).toHaveText('staged');
+  await expect(fileView(page).locator('.git-shown-side')).toHaveText('Staged');
   expect(git(symbiote.repo, 'diff')).toBe('');
   // Unstaged again, a hunk at a time.
   await expect(fileView(page).getByRole('button', { name: 'Unstage this hunk' })).toHaveCount(2);

@@ -301,7 +301,9 @@ function FromTheAgent({ from }: { from: FromWorkspace }) {
               <li key={commit.sha} className="commit-line">
                 <code>{commit.sha.slice(0, 7)}</code>
                 <span className="commit-line-subject">{commit.subject}</span>
-                <time dateTime={commit.date}>{timeOfDay(commit.date)}</time>
+                <time className="clock" dateTime={commit.date}>
+                  {timeOfDay(commit.date)}
+                </time>
               </li>
             ))}
           </ul>

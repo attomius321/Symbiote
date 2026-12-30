@@ -598,3 +598,14 @@ test("a review: its list in the sidebar's place, [ hides it, w shows the workspa
   await expect(page).toHaveURL(new URL('/git', diff.url).href);
   await expect(page.locator('.commit').first()).toBeVisible();
 });
+
+// fix/look-pass: asked for by the first thread, it came 2 or 3 frames after its words, which stood
+// there as they are written meanwhile, `**Done**` and all.
+test('what a thread’s Markdown is drawn with is read as the shell opens, on any page', async ({
+  page,
+}) => {
+  const served = await serve();
+  const read = page.waitForResponse(/\/marked[^/]*\.js$/, { timeout: 5_000 });
+  await page.goto(`${served.url}git`);
+  expect((await read).ok()).toBe(true);
+});

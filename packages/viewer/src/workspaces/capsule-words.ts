@@ -11,6 +11,7 @@ import { asksToDo } from './thread-items.js';
 import { hiveRowWords, type WorkspaceRow } from './workspace-groups.js';
 import { AGENT_NAMES, shortAge } from './workspaces.js';
 import { clockWords } from '../ui/clock-words.js';
+import { capital } from '../ui/title-case.js';
 
 /** A key, or a chord, and what it does. */
 export interface CapsuleKey {
@@ -67,7 +68,6 @@ export const promptKey = (kind: AgentKind | undefined): CapsuleKey =>
     ? { keys: ['?'], what: 'in an empty prompt lists Codex’s keys' }
     : { keys: ['←'], what: 'in an empty prompt lists all your agents' };
 
-const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const firstLine = (text: string | undefined) => text?.split('\n')[0]?.trim() || undefined;
 
 /** Claude Code's newest notice since the wait began: its own words (its `Notification` hook). */

@@ -382,7 +382,7 @@ test("the window: the list in the sidebar's place, a prompt beside what is fille
   // As far in from the row's end as the name is from its start.
   near(row.x + row.width - (field.x + field.width), name.x - row.x);
   expect(Math.abs(field.y + field.height / 2 - (row.y + row.height / 2))).toBeLessThanOrEqual(2);
-  await expect(part(page, 'Instructions').getByText("Nucleus's system prompt")).toBeVisible();
+  await expect(part(page, 'Instructions').getByText('Nucleus’s system prompt')).toBeVisible();
 });
 
 // V119: the entries are the sidebar's rows, without V81's icons, as drawn: a name, and what there is
@@ -417,6 +417,37 @@ test('every entry a row of one height; its mark at its end, its name whole for s
 });
 
 // V51 (decision 388): the theme under an entry of its own. No intro since decision 1157.
+// fix/look-pass: Skill Library's three-part control ran 6 px past the rows' edge beside a list.
+test('no control runs past its row, at any width and text size', async ({ page }) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}settings`);
+  for (const name of ['Checks', 'Workspace Agents', 'Nucleus', 'Skill Library', 'Appearance']) {
+    await entry(page, name).click();
+    await expect(title(page)).toHaveText(name);
+    await expect(editor(page).locator('.group-row').first()).toBeVisible();
+    for (const width of [1440, 1100, 900])
+      for (const size of ['default', 'large']) {
+        await page.setViewportSize({ width, height: 900 });
+        const past = await page.evaluate((to) => {
+          document.documentElement.dataset.textSize = to;
+          return [...document.querySelectorAll('.settings-form .group-row')].flatMap((row) => {
+            const end =
+              row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+            return [...row.querySelectorAll('.group-words, .group-end, .group-end *')]
+              .filter(
+                (part) => part.checkVisibility() && part.getBoundingClientRect().right > end + 0.5,
+              )
+              .map(
+                (part) =>
+                  `${part.className || part.tagName}: ${part.getBoundingClientRect().right - end} px`,
+              );
+          });
+        }, size);
+        expect(past, `${name}, ${width} px, ${size} text`).toEqual([]);
+      }
+  }
+});
+
 test('Appearance is an entry of its own: the theme, no intro; listed when the prompts cannot be read', async ({
   page,
 }) => {

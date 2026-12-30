@@ -49,7 +49,6 @@
   color: var(--muted);
   font-size: var(--size-caption);
   line-height: var(--code-line);
-  font-variant-numeric: tabular-nums;
   text-align: right;
   user-select: none;
 }
@@ -109,7 +108,7 @@
   border: 0;
   background: none;
   color: var(--accent);
-  font: var(--size-small) var(--sans);
+  font: var(--size-body) var(--sans);
 }
 
 .more:hover {
@@ -155,7 +154,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font: 600 var(--size-body) / calc(var(--size-body) + 5px) var(--mono);
+  font: 600 calc(var(--size-title) - 1px) / calc(var(--size-title) + 5px) var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -206,7 +205,7 @@
   align-items: center;
   gap: 5px;
   max-width: 100%;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .panel-back > .icon {
@@ -218,10 +217,11 @@
 .finding {
   display: flex;
   gap: 9px;
+  line-height: calc(var(--size-body) + 6px);
 }
 
 .finding > .finding-icon {
-  margin-top: 2px;
+  margin-top: calc((1lh - 16px) / 2);
 }
 
 .finding + .finding {
@@ -238,20 +238,16 @@
 
 .finding-message {
   margin: 0;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
   overflow-wrap: anywhere;
 }
 
 /* Its code, as wide as the panel's words, on the ground code has on the Files page: on the glass
    itself its colours are not read over every picture (V119, decision 1260). */
 .symbol-code {
-  --code-line: calc(var(--size-caption) + 7px);
-
   border-radius: 7px;
   overflow: hidden;
   background: var(--page);
-  font-size: var(--size-caption);
 }
 
 .symbol-code > .row {
@@ -264,7 +260,7 @@
 
 .symbol-code .ln {
   padding-right: 6px;
-  font-size: var(--size-caps);
+  font-size: var(--size-caption);
 }
 
 .symbol-code .text {
@@ -274,8 +270,8 @@
 .panel-no-code {
   margin: 0;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 /* ---- a comment on it ---- */
@@ -283,8 +279,8 @@
 .comment-input {
   display: block;
   width: 100%;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 .section-head > .comment-on {
@@ -296,6 +292,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 10px;
+  line-height: var(--leading);
 }
 
 /* Where it goes: a long path is cut, never the buttons. */
@@ -314,13 +311,13 @@
   align-items: center;
   gap: 7px;
   margin-right: auto;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .comments > .draft {
   margin-bottom: 12px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 /* ---- what it is linked to: a row each ---- */
@@ -341,7 +338,7 @@
   min-height: var(--height-control);
   padding: 0 8px;
   border-radius: 6px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .neighbours li:hover {
@@ -393,10 +390,10 @@
   flex-wrap: wrap-reverse;
   align-content: flex-end;
   min-width: 0;
-  height: calc(var(--size-small) + 6px);
+  height: var(--leading);
   overflow: hidden;
   color: var(--muted);
-  line-height: calc(var(--size-small) + 6px);
+  line-height: var(--leading);
   white-space: nowrap;
 }
 
@@ -476,8 +473,6 @@
 }
 
 .outside-code code {
-  font-family: var(--mono);
-  font-size: 0.93em;
   overflow-wrap: anywhere;
 }
 
@@ -485,7 +480,7 @@
 
 .sig {
   display: block;
-  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--mono);
+  font: var(--size-code) / calc(var(--size-code) + 7px) var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   cursor: auto;
@@ -531,5 +526,5 @@
 
 .sig-whole {
   margin-top: 6px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }

@@ -531,3 +531,27 @@ test('the question is never drawn again once it folded: every 50 ms from 550 to 
   await expect(page.locator('.hq')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-hive', 'on');
 });
+
+// fix/look-pass: "Nothing yet: start a goal" stood under the outlines until the first read.
+test('the sidebar in Hive mode says that nothing is in flight once it has read it, not before', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}git`);
+  await post(page, '/api/hive', { on: true });
+  let read = () => {};
+  const held = new Promise<void>((done) => (read = done));
+  await page.route('**/api/workspaces', async (route) => {
+    if (route.request().method() === 'GET') await held;
+    await route.continue();
+  });
+  await page.reload();
+  const sidebar = page.locator('.sidenav');
+  const none = sidebar.getByText('Nothing yet: start a goal');
+  await expect(sidebar.locator('.workspace-skeleton')).toBeVisible();
+  await expect(sidebar.locator('.hive-word')).toHaveText('Hive');
+  await expect(none).toHaveCount(0);
+  read();
+  await expect(none).toBeVisible({ timeout: 15_000 });
+  await expect(sidebar.locator('.workspace-skeleton')).toHaveCount(0);
+});

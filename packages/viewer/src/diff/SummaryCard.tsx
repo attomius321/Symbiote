@@ -8,7 +8,7 @@ import { ChevronIcon } from '../ui/icons.js';
 import { markdownLine, markdownNodes, useMarkdown } from '../ui/markdown.js';
 import { readStored, writeStored } from '../ui/stored.js';
 import { tip } from '../ui/tip.js';
-import { capital } from './file-diff.js';
+import { capital } from '../ui/title-case.js';
 import { FindingWords } from './FindingWords.js';
 import type { FindingFold } from './review.js';
 import type { AboutAnswer } from './useAbout.js';

@@ -115,7 +115,12 @@ export function RefDialog({
         {deleting && <SymbioteMark size={56} />}
         <h2 id="ref-dialog-title">
           {TITLES[action.kind]}
-          {'at' in action && <code className="dialog-sha"> at {shortSha(action.at)}</code>}
+          {'at' in action && (
+            <span className="dialog-sha">
+              {' '}
+              at <code>{shortSha(action.at)}</code>
+            </span>
+          )}
           {'name' in action && (
             <>
               {' '}

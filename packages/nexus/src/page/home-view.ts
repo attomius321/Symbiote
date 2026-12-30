@@ -125,7 +125,7 @@ export function view(state: PageState, reads: Listings): View {
         : words
           ? {
               icon: 'search',
-              title: 'Nothing found',
+              title: 'Nothing Found',
               text: `No project or folder of your home has “${words}” in its path.`,
             }
           : state.known.scan === null

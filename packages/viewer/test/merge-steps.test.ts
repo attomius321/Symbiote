@@ -86,7 +86,7 @@ describe("a merge's page (V119)", () => {
       rows: [
         { name: 'Place', value: '1 of 2' },
         { name: 'Behind it', value: '1 merge' },
-        { name: 'Approved', value: '0:14 ago' },
+        { name: 'Approved', value: 'Just now' },
       ],
     });
     expect(at(second).rows.slice(0, 2)).toEqual([
@@ -438,7 +438,7 @@ describe("a merge in the toolbar's middle (V119)", () => {
       tone: 'error',
       word: 'Check failed',
       detail: 'b',
-      says: 'a passed; b failed after 40.0 s; c did not run',
+      says: 'a passed; b failed after 40 s; c did not run',
       note: 'main did not move.',
     });
     expect(says(entry({ state: 'failed', message: 'fatal: bad object\nabc' }))).toMatchObject({

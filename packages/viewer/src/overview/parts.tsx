@@ -73,7 +73,7 @@ export function Feed({
         <SideLine
           key={item.key}
           sign={
-            <time className="side-when" dateTime={item.at}>
+            <time className="side-when clock" dateTime={item.at}>
               {timeOfDay(item.at)}
             </time>
           }

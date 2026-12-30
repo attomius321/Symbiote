@@ -81,76 +81,80 @@ export function CommitList({
   const shown: number[] = [];
   for (let row = firstShown; row <= lastShown; row++) shown.push(row);
   return (
-    <div className="commits-scroll" ref={scroller} onScroll={measure} inert={!!fileShown}>
-      {working && (
-        <WorkingRow
-          changes={working}
-          spacing={spacing}
-          width={graphWidth}
-          joined={headRow === 0}
-          cursor={cursor === WORKING}
-          onClick={() => setCursor(WORKING)}
-        />
-      )}
-      {rows === 0 ? (
-        unborn ? (
-          <NoCommits beside>The first one, on any branch, shows here.</NoCommits>
+    <div className="commits-rows">
+      <div className="commits-scroll" ref={scroller} onScroll={measure} inert={!!fileShown}>
+        {working && (
+          <WorkingRow
+            changes={working}
+            spacing={spacing}
+            width={graphWidth}
+            joined={headRow === 0}
+            cursor={cursor === WORKING}
+            onClick={() => setCursor(WORKING)}
+          />
+        )}
+        {rows === 0 ? (
+          unborn ? (
+            <NoCommits beside>The first one, on any branch, shows here.</NoCommits>
+          ) : (
+            <Nothing icon={<CommitIcon />} title="No Commits Yet">
+              <p>The first one, on any branch, shows here.</p>
+            </Nothing>
+          )
         ) : (
-          <Nothing icon={<CommitIcon />} title="No Commits Yet">
-            <p>The first one, on any branch, shows here.</p>
-          </Nothing>
-        )
-      ) : (
-        <ol
-          className="commit-list"
-          ref={list}
-          aria-label="Commits"
-          style={{ height: rows * ROW_HEIGHT }}
-        >
-          {shown.map((row) => {
-            const lane = lanes[row];
-            const commit = details.current.get(row);
-            return (
-              <CommitRow
-                key={row}
-                row={row}
-                commit={commit}
-                now={now}
-                comparing={comparing}
-                picked={!!commit && picked.has(commit.sha)}
-                cursor={row === cursor}
-                flash={row === flash}
-                matched={matched.has(row)}
-                onClick={() => {
-                  setCursor(row);
-                  if (comparing) pickRow(row);
-                }}
-                onMenu={(x, y) => openMenu(row, x, y)}
-                branch={first.branch}
-                reviewed={marks.marks}
-                agents={chips}
-                {...(commit && marks.added.has(commit.sha)
-                  ? { added: marks.added.get(commit.sha) }
-                  : {})}
-                graph={
-                  lane && (
-                    <GraphCell
-                      row={lane}
-                      index={row}
-                      spacing={spacing}
-                      width={graphWidth}
-                      head={row === headRow}
-                      fork={row === forkRow}
-                      onJump={jump}
-                    />
-                  )
-                }
-              />
-            );
-          })}
-        </ol>
-      )}
-      {!shape && first.listed > 0 && <Loading className="hint listing">Listing the rest…</Loading>}
+          <ol
+            className="commit-list"
+            ref={list}
+            aria-label="Commits"
+            style={{ height: rows * ROW_HEIGHT }}
+          >
+            {shown.map((row) => {
+              const lane = lanes[row];
+              const commit = details.current.get(row);
+              return (
+                <CommitRow
+                  key={row}
+                  row={row}
+                  commit={commit}
+                  now={now}
+                  comparing={comparing}
+                  picked={!!commit && picked.has(commit.sha)}
+                  cursor={row === cursor}
+                  flash={row === flash}
+                  matched={matched.has(row)}
+                  onClick={() => {
+                    setCursor(row);
+                    if (comparing) pickRow(row);
+                  }}
+                  onMenu={(x, y) => openMenu(row, x, y)}
+                  branch={first.branch}
+                  reviewed={marks.marks}
+                  agents={chips}
+                  {...(commit && marks.added.has(commit.sha)
+                    ? { added: marks.added.get(commit.sha) }
+                    : {})}
+                  graph={
+                    lane && (
+                      <GraphCell
+                        row={lane}
+                        index={row}
+                        spacing={spacing}
+                        width={graphWidth}
+                        head={row === headRow}
+                        fork={row === forkRow}
+                        onJump={jump}
+                      />
+                    )
+                  }
+                />
+              );
+            })}
+          </ol>
+        )}
+        {!shape && first.listed > 0 && (
+          <Loading className="hint listing">Listing the rest…</Loading>
+        )}
+      </div>
     </div>
   );
 }

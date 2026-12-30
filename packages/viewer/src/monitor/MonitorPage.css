@@ -4,9 +4,10 @@
   --inspector-width: 400px;
 }
 
-/* The map and, under it, what its colours say and where the folder in view is. */
+/* The map and, under it, what its colours say and where the folder in view is. A tile stands 4 px
+   inside its place: with a folder's name and the legend it begins under the page's title. */
 .monitor-place {
-  padding: 12px 14px 0;
+  padding: 12px 12px 0;
 }
 
 /* Tiles placed by `layoutTreemap`; a folder is its name over its tiles. */
@@ -83,10 +84,6 @@
   margin: 0 5px -2px 0;
 }
 
-.monitor-tile-lines {
-  font-variant-numeric: tabular-nums;
-}
-
 /* On the strongest step, light in both themes, the ink is dark. */
 .monitor-tile.heat-3 {
   color: var(--heat-ink);
@@ -100,7 +97,7 @@
 }
 
 .monitor-tile.type-frame > .monitor-tile-name {
-  padding: 5px 6px 0;
+  padding: 5px 4px 0;
   color: var(--muted);
   font-weight: 600;
 }
@@ -152,7 +149,7 @@
   flex: none;
   justify-content: space-between;
   min-height: var(--height-foot);
-  padding: 8px 0;
+  padding: 8px 4px;
   font-size: var(--size-caption);
   line-height: calc(var(--size-caption) + 5px);
 }
@@ -227,7 +224,7 @@
 /* As tall for a file as for a folder: the list under it stays where it is as the pointer moves. */
 .monitor-details > .fact-list {
   align-content: start;
-  min-height: calc(6 * (var(--size-small) + 6px) + 5 * 6px);
+  min-height: calc(6 * var(--leading) + 5 * 6px);
 }
 
 .monitor-details > .error {
@@ -248,10 +245,10 @@
   grid-template-columns: minmax(0, 1fr) 68px 54px;
   column-gap: 10px;
   align-items: center;
-  font-variant-numeric: tabular-nums;
 }
 
 .monitor-columns > span + span {
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -278,7 +275,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
 }
 

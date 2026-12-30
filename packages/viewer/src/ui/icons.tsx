@@ -419,7 +419,7 @@ export const PencilIcon = () => (
 /** Delete a worktree, a branch, a skill (V55). */
 export const TrashIcon = () => (
   <Icon>
-    <path d="M3.8 5.6h12.4M8 5.4V4.2A1.2 1.2 0 0 1 9.2 3h1.6A1.2 1.2 0 0 1 12 4.2v1.2M5.2 5.8l.7 9.4A2 2 0 0 0 7.9 17h4.2a2 2 0 0 0 2-1.8l.7-9.4" />
+    <path d="M3.1 5.6h13.8M7.5 5.4v-1a1.6 1.6 0 0 1 1.6-1.6h1.8a1.6 1.6 0 0 1 1.6 1.6v1M4.7 5.8v9a2.2 2.2 0 0 0 2.2 2.2h6.2a2.2 2.2 0 0 0 2.2-2.2v-9M8.1 8.9v5M11.9 8.9v5" />
   </Icon>
 );
 

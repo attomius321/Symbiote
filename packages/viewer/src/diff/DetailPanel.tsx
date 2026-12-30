@@ -36,7 +36,7 @@ import {
   type OutsideCode,
   type SignatureRun,
 } from './detail.js';
-import { capital } from './file-diff.js';
+import { capital } from '../ui/title-case.js';
 import { FindingWords } from './FindingWords.js';
 import { aboutIt } from './review-list.js';
 import { SymbolWord } from '../graph/ChangeWord.js';

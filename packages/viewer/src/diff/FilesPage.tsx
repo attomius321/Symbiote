@@ -20,12 +20,12 @@ import { fetchChangeFiles, readChangeFiles } from './change-files.js';
 import { CodeText, useTokens } from '../ui/CodeText.js';
 import { plural } from '../ui/plural.js';
 import { tip } from '../ui/tip.js';
+import { capital } from '../ui/title-case.js';
 import { Lines } from '../workspaces/FileRow.js';
 import { describeAnchor, type Anchor, type Draft } from './comments.js';
 import { hangOf, type DiffRow } from './detail.js';
 import { LineNumber } from './DetailPanel.js';
 import {
-  capital,
   anchorKey,
   changeWords,
   draftsByLine,

@@ -108,8 +108,14 @@ test('draws a running analysis as six steps, its line in the toolbar', async ({ 
   await expect(steps.nth(4)).toHaveClass(/mark-running/);
   await expect(steps.nth(4)).toHaveAttribute('aria-current', 'step');
   await expect(steps.nth(5)).toHaveClass(/mark-next/);
-  // Four of its six steps along the toolbar's line.
-  await expect(state(page).locator('.capsule-line')).toHaveAttribute('style', 'width: 67%;');
+  // Four of its six steps along the toolbar's line; none where the line is a sign alone.
+  const line = state(page).locator('.capsule-line');
+  await expect(line).toHaveAttribute('style', 'width: 67%;');
+  await expect(line).toBeVisible();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(line).toBeHidden();
+  await expect(state(page).locator('.icon').first()).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
   // What runs moves (fix/static-loadings): its step's sign, the toolbar's and the Graph tab's; without
   // motion, all still.
   const moving = [

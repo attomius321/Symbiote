@@ -48,17 +48,11 @@
   margin: 2px 0 0;
 }
 
-.markdown code {
-  font-family: var(--mono);
-  font-size: var(--size-code);
-}
-
 .markdown pre {
   padding: 8px 10px;
   overflow: auto;
   border-radius: 8px;
   background: color-mix(in srgb, var(--text) 6%, transparent);
-  line-height: calc(var(--size-code) + 7px);
 }
 
 .markdown pre code {
@@ -83,7 +77,7 @@
   max-width: 100%;
   overflow: auto;
   border-collapse: collapse;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* No word is broken for the column beside it: the text around a table breaks anywhere, and a column

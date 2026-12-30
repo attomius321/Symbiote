@@ -452,6 +452,16 @@ describe('startedNotice', () => {
     });
   });
 
+  it('writes its folder from the home', () => {
+    const at = {
+      ...workspace,
+      worktree: { path: '/home/ada/app.worktrees/feature-csv', exists: true },
+    };
+    expect(startedNotice({ workspace: at, prompt: 'Build it.' }).text).toBe(
+      'Started feature/csv: Claude Code is working in ~/app.worktrees/feature-csv.',
+    );
+  });
+
   it('names the agent that was started (V20a)', () => {
     expect(startedNotice(start({ state: 'working', kind: 'codex' }))).toEqual({
       text: 'Started feature/csv: Codex is working in /work/app.worktrees/feature-csv.',

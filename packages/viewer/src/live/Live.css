@@ -18,9 +18,7 @@
 
 /* The page's type scale, not the review graph's smaller one (`.react-flow` in base.css, 438). */
 .react-flow.live-flow {
-  --size-caps: inherit;
   --size-caption: inherit;
-  --size-small: inherit;
   --size-body: inherit;
   --size-title: inherit;
   --xy-background-color: transparent;
@@ -160,7 +158,6 @@
 .live-participant-line {
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
   line-height: calc(var(--size-caption) + 5px);
 }
 
@@ -228,13 +225,13 @@
   align-content: start;
   gap: 3px;
   box-sizing: border-box;
-  height: calc(3 * (var(--size-small) + 6px) + 26px);
+  height: calc(3 * (var(--size-body) + 5px) + 26px);
   margin: 0;
   padding: 9px 0 10px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 5px);
   list-style: none;
 }
 
@@ -265,12 +262,12 @@
   align-items: center;
   gap: 8px;
   box-sizing: content-box;
-  height: calc(var(--size-small) + 6px);
+  height: calc(var(--size-body) + 5px);
   margin-top: auto;
   padding-top: 9px;
   border-top: 1px solid var(--line);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 5px);
   white-space: nowrap;
 }
 
@@ -297,7 +294,6 @@
   margin-left: auto;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Not a group yet, or one Hive off left where it was. */
@@ -489,8 +485,8 @@
   max-width: min(400px, calc(100% - 16px));
   box-sizing: border-box;
   padding: 10px 14px 11px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
   pointer-events: none;
 }
 
@@ -515,7 +511,6 @@
   padding-left: 16px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .live-hover-sub {
@@ -647,7 +642,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
 }
 
@@ -701,7 +696,6 @@
   margin-left: auto;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* What was said: a column for the times and one for the signs, where any line has one. */
@@ -737,7 +731,6 @@
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .live-said-end[data-tone='fail'] {
@@ -756,7 +749,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 8px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .live-meter > .gauge {
@@ -767,8 +760,7 @@
 
 .live-zoom-value {
   min-width: 46px;
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--size-body);
   text-align: center;
 }
 

@@ -7,6 +7,7 @@ import { AGENT_NAMES, shortAge, workspaceName } from './workspaces.js';
 import type { LandedRow, WorkspaceRow } from './workspace-groups.js';
 import { activityVerb, checkWords, leftWords, workspaceFacts } from './workspace-next.js';
 import { runsOnWords } from './run-choices.js';
+import { mergeState } from './merges.js';
 import { plural } from '../ui/plural.js';
 
 /** Whose turn it is, or how it ended; the row's sign (V119): one for each, whatever its words. */
@@ -195,23 +196,28 @@ function mergeSubject(entry: MergeEntry): string | undefined {
   return entry.title.startsWith(prefix) ? entry.title.slice(prefix.length) : undefined;
 }
 
-/** A row of the Merging group (V93): its workspace's title, the merge's state, its check's clock. */
+/**
+ * A row of the Merging group (V93): its workspace's title, the merge's state, its check's clock; in
+ * its tip the branches and the state in full, of a check the command that runs.
+ */
 export function mergeRowWords(
   entry: MergeEntry,
   title: string | undefined,
   now: number,
 ): RowWords & { title: string } {
   const name = title ?? mergeSubject(entry) ?? entry.branch;
-  const tip = `${name}\n${entry.branch} → ${entry.into}`;
+  const { check } = entry;
+  const running = check?.commands[check.steps?.length ?? 0] ?? check?.commands.join(' && ');
+  const state =
+    entry.state === 'checking' && running ? `Checking: ${running}` : mergeState(entry).text;
   const words = (tone: RowTone, word: string, detail: string[] = [], time?: string) => ({
     title: name,
     tone,
     word,
     detail,
     ...(time ? { time } : {}),
-    tip,
+    tip: `${name}\n${entry.branch} → ${entry.into}\n${state}`,
   });
-  const { check } = entry;
   switch (entry.state) {
     case 'queued':
       return words('run', 'Queued', [`into ${entry.into}`]);
@@ -220,11 +226,9 @@ export function mergeRowWords(
     case 'resolving':
       return words('run', 'Resolving', [plural(entry.conflicts?.length ?? 0, 'conflict')]);
     case 'checking': {
-      const running = check?.commands[check.steps?.length ?? 0] ?? check?.commands.join(' && ');
       const clock = check?.started ? clockWords(now - Date.parse(check.started)) : undefined;
       // The command is the tip's: beside its branch the row has room for the state.
-      const checking = words('run', 'Checking', [], clock);
-      return running ? { ...checking, tip: `${tip}\nChecking: ${running}` } : checking;
+      return words('run', 'Checking', [], clock);
     }
     case 'ready':
       return words('you', 'Ready to land', [`into ${entry.into}`]);

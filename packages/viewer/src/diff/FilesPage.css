@@ -6,7 +6,7 @@
 .file-head {
   gap: 7px;
   padding: 0 14px 0 var(--pad);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* The path is one text, its slashes drawn as arrows. A long one loses its start, not its file's name:
@@ -44,7 +44,6 @@
 
 .file-position {
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .file-head > .end {
@@ -167,12 +166,25 @@
   color: var(--text);
 }
 
-.issue-error .ground {
-  fill: #ffffff40;
+/* Its sign the other way round: the ground in the words' colour, the mark in the flag's. */
+.issue-error .sign {
+  --error-fill: #ffffff;
 }
 
-.issue-warning .ground {
-  fill: #00000026;
+.issue-error .sign .mark {
+  stroke: var(--error-line);
+}
+
+.issue-warning .sign .ground {
+  fill: var(--warning-ink);
+}
+
+.issue-warning .sign .mark {
+  stroke: var(--warning-fill);
+}
+
+.issue-warning .sign .mark-dot {
+  fill: var(--warning-fill);
 }
 
 /* ---- a line's comments, under it (V60; V90, decision 844) ---- */
@@ -187,7 +199,7 @@
 
 .file-comments > * {
   max-width: 720px;
-  font: var(--size-small) / calc(var(--size-small) + 6px) var(--sans);
+  font: var(--size-body) / calc(var(--size-body) + 6px) var(--sans);
 }
 
 .file-comments + .row > .file-issue {

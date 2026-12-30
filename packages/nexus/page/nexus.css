@@ -134,7 +134,7 @@
   border-radius: 15px;
   background: none;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .nexus-tab:hover {
@@ -224,7 +224,7 @@
   align-items: center;
   overflow: hidden;
   color: var(--faint);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   white-space: pre;
   pointer-events: none;
 }
@@ -246,7 +246,7 @@
   padding: 6px 16px 6px 12px;
   border-bottom: 1px solid var(--line);
   background: var(--page);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .nexus-problem[hidden] {
@@ -344,7 +344,6 @@
 
 .nexus-group-count {
   flex: none;
-  font-variant-numeric: tabular-nums;
 }
 
 .nexus-group-end {
@@ -357,7 +356,6 @@
 
 .nexus-scan {
   overflow: hidden;
-  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -365,7 +363,7 @@
 /* A row. */
 .nexus-row {
   height: var(--height-tab);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .nexus-row > span {
@@ -413,10 +411,6 @@
 
 .nexus-row :is(.nexus-path, .none) {
   color: var(--muted);
-}
-
-.nexus-row :is(.nexus-changes, .nexus-when) {
-  font-variant-numeric: tabular-nums;
 }
 
 .nexus-row .nexus-when {
@@ -498,7 +492,7 @@
   margin: 0;
   padding: 11px 16px 5px 44px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* A first run's words, over home's tree: Symbiote's mark beside them. */
@@ -525,7 +519,8 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--size-body);
-  line-height: 1.4;
+  line-height: calc(var(--size-body) + 7px);
+  text-wrap: pretty;
 }
 
 .nothing > .symbiote-mark {
@@ -558,8 +553,8 @@
 
 .nexus-detail .fact-list {
   margin-bottom: 14px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
 }
 
 .nexus-detail .fact-list dd {
@@ -567,12 +562,7 @@
   white-space: normal;
 }
 
-/* The path: each folder of it lists it in the table. Its digits as in words: the ones of a column
-   part the letters around a hyphen. */
-.nexus-crumbs {
-  font-variant-numeric: normal;
-}
-
+/* The path: each folder of it lists it in the table. */
 .nexus-crumb {
   display: inline;
   padding: 0;
@@ -590,9 +580,10 @@
 
 .nexus-note {
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: 1.45;
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 7px);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .nexus-detail .nexus-note {
@@ -606,8 +597,9 @@
   text-align: left;
 }
 
+/* In the middle of its first line. */
 .nexus-note.failed > .icon {
-  margin-top: 2px;
+  margin-top: calc((1lh - 14px) / 2);
 }
 
 /* A name in a section: what lies beside the project, its checkouts, a folder's folders. */
@@ -627,7 +619,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
 }
 

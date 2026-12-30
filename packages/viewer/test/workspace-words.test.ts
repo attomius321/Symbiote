@@ -20,6 +20,13 @@ describe('briefFirst', () => {
     );
   });
 
+  it('ends each point of a list, and each paragraph, as a sentence', () => {
+    const brief =
+      '## Goal\nReturn a / 2.\n- Whole numbers\n- `half(1)` is 0.5\n\n1. Its docs\n\nSoon\n';
+    expect(briefFirst(brief)).toBe('Return a / 2. Whole numbers. half(1) is 0.5. Its docs. Soon');
+    expect(briefFirst('It has:\n* a name,\n* [ ] a price\n')).toBe('It has: a name, a price');
+  });
+
   it('cuts at 240 characters, and gives nothing for a brief of headings', () => {
     const long = 'word '.repeat(60);
     expect(briefFirst(long)).toBe(`${long.slice(0, 240).trimEnd()}…`);

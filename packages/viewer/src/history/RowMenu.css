@@ -27,8 +27,8 @@
   border-radius: 7px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
   text-align: left;
 }
 

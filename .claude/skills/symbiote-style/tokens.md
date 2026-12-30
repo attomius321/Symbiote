@@ -32,10 +32,13 @@ darkest picture the band allows.
 | Shadows | `--shadow-floating`, `--shadow-lift` | Two: what opens, what is lifted |
 | A tooltip | `--tip-*` | Opaque in glass too |
 
-**Sizes** (`--size-*`): caps 12, caption 13, small 14, body 15, title 17, field 19 (⌘K's), heading 22, code 14; a step
-smaller or larger by `data-text-size`. Controls, tables and a file's row are `small`; names and body
-text `body`; a subtitle, a time, a count, a section's name `caption`. `--leading` 20 is the line they
-inherit (18 and 21 a step either way).
+**Sizes** (`--size-*`, decision 1352): `body` 15 for what is read or pressed (a row, a name, a button, a
+field, a menu, a table, a text); `caption` 13 for what stands beside or under it (a subtitle, a time, a
+count, a section's name, a key); `title` 17, `field` 19 (⌘K's), `heading` 22. Nothing between them: two
+sizes a pixel apart in one row look like a mistake. Code takes no size of its own: `code` and `.mono` are
+a pixel under the words they stand among; `code` 14 is for a block of it. The person's text size moves
+them a step: 12, 14, 16, 18, 20 and 13, or 14, 16, 18, 20, 24 and 15. `--leading` 20 is the line they
+inherit (18 and 21). `caps` and `small` are the graph's own, declared on `.react-flow`.
 
 **Heights** (`--height-*`): row 24 (an icon button in a row), control 28 (buttons, fields, a list's row),
 tall 30 (the toolbar's), tab 32, bar 36 (a strip over a pane), foot 44 (the sidebar's foot, a settings

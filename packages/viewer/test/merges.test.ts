@@ -218,7 +218,7 @@ describe('failedCheck (fix/fix-merger)', () => {
       'pnpm install, pnpm check and pnpm build passed; pnpm test:e2e failed after 2 min 31 s',
     );
     expect(failedCheck({ ...run, ok: false, ms: 40_000, failed: 'pnpm check' })).toBe(
-      'pnpm install passed; pnpm check failed after 40.0 s; pnpm build and pnpm test:e2e did not run',
+      'pnpm install passed; pnpm check failed after 40 s; pnpm build and pnpm test:e2e did not run',
     );
     expect(failedCheck({ ...check, ok: false, failed: 'pnpm check' })).toBe('pnpm check failed');
   });

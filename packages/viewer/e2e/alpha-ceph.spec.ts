@@ -108,8 +108,8 @@ test('Hive on: Alpha Ceph in the sidebar, its page, the title and Settings', asy
   await expect(page.locator('.settings-editor').getByRole('heading').first()).toHaveText(
     'Alpha Ceph',
   );
-  await expect(page.getByText("Alpha Ceph's system prompt")).toBeVisible();
-  await expect(page.getByText("Nucleus's system prompt")).toHaveCount(0);
+  await expect(page.getByText('Alpha Ceph’s system prompt')).toBeVisible();
+  await expect(page.getByText('Nucleus’s system prompt')).toHaveCount(0);
 });
 
 test('Alpha Ceph answering keeps Hive on, the dialog says why; a switch made elsewhere leaves the note; its activity still opens', async ({

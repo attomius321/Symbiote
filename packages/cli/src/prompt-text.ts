@@ -550,8 +550,8 @@ export const DEFAULT_PROMPTS: Readonly<Record<PromptKey, string>> = {
 /** What Settings says of Nucleus's prompt, in its name (decision 682). */
 export function nucleusAbout(name: string): string {
   return (
-    `${name}'s system prompt, from a conversation's start: appended to Claude Code's, Codex's ` +
-    "developer instructions. The person's words follow, in its terminal. Whatever it says, it " +
+    `${name}’s system prompt, from a conversation’s start: appended to Claude Code’s, Codex’s ` +
+    'developer instructions. The person’s words follow, in its terminal. Whatever it says, it ' +
     'changes no file, and approves or merges only on your Confirm; it starts a workspace only on ' +
     'it too, unless Start workspaces without a Confirm is on, above, or Hive mode is.'
   );

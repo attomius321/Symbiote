@@ -37,7 +37,7 @@
   margin: 0;
   padding: 8px 14px;
   color: #b4b4ba;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .agent-terminal > .error {
@@ -81,9 +81,9 @@
   background: #e6e9ef;
   box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
   color: #090a0d;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   font-weight: 500;
-  line-height: calc(var(--size-small) + 4px);
+  line-height: calc(var(--size-body) + 4px);
   pointer-events: none;
   transform: translateY(-100%);
 }

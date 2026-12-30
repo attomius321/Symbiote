@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 // Texts in one row stand on one line (V119). A row centres its texts, each by its own size: 14 px text
 // in a line of 19.6 px and 13 px text in one of 18.2 end on other fractions of a pixel, and are then
 // drawn a pixel apart. In whole lines (`--leading`, ui/base.css) 13, 14 and 15 px end on the same.
+// And each is in a size of the scale, or it says neither what is read nor what stands beside it
+// (decision 1352): code among words is a pixel under them.
 
 /** The texts of `page` drawn a pixel or two off the one beside them, each with the row they are in. */
 export function unevenRows(page: Page): Promise<string[]> {
@@ -47,5 +49,69 @@ export function unevenRows(page: Page): Promise<string[]> {
       }),
     );
     return [...new Set(uneven)];
+  });
+}
+
+/** The visible texts of `page` in a size the scale does not have, each once. */
+export function oddSizes(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const scale = ['caption', 'body', 'title', 'field', 'heading'].map((name) =>
+      parseFloat(root.getPropertyValue(`--size-${name}`)),
+    );
+    // Code on its own is a pixel under a size of the scale; a line's number beside it is a caption.
+    const code = [...scale.map((size) => size - 1), scale[0]];
+    const odd = new Set<string>();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement!;
+      const words = node.textContent!.trim();
+      // A terminal and the graph have their own.
+      if (!words || el.closest('style, script, .xterm, .react-flow')) continue;
+      if (!el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) continue;
+      const { fontFamily, fontSize } = getComputedStyle(el);
+      const size = parseFloat(fontSize);
+      const among = el.closest('code')?.parentElement;
+      const beside = [...(among?.childNodes ?? [])].some(
+        ({ nodeType, textContent }) => nodeType === Node.TEXT_NODE && textContent!.trim(),
+      );
+      // Among words, it is a pixel under them.
+      const right = beside
+        ? size === parseFloat(getComputedStyle(among!).fontSize) - 1
+        : (/^"?Geist Mono/.test(fontFamily) ? code : scale).includes(size);
+      if (right) continue;
+      odd.add(
+        `${size} px in ${[el.localName, ...el.classList].join('.')}: "${words.slice(0, 40)}"`,
+      );
+    }
+    return [...odd];
+  });
+}
+
+/**
+ * The texts of `page` with code in them whose lines are not one height: the code's box, on the words'
+ * line, stood a pixel past theirs and made its own line taller.
+ */
+export function unevenLines(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const uneven = new Set<string>();
+    for (const code of document.querySelectorAll('code, .mono')) {
+      if (code.closest('pre, .xterm, .react-flow')) continue;
+      if (getComputedStyle(code).display !== 'inline') continue;
+      if (!code.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) continue;
+      let text = code.parentElement!;
+      while (getComputedStyle(text).display === 'inline') text = text.parentElement!;
+      // One text, as tall as its lines: not a block with blocks in it, a table's cell or a row.
+      const inline = [...text.children].every((el) => getComputedStyle(el).display === 'inline');
+      const { display, lineHeight, paddingTop, paddingBottom } = getComputedStyle(text);
+      const line = parseFloat(lineHeight);
+      if (!inline || !line || !/^(block|list-item|inline-block)$/.test(display)) continue;
+      const tall = text.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+      const over = tall % line;
+      if (tall < line || over < 0.05 || line - over < 0.05) continue;
+      const name = [text.localName, ...text.classList].join('.');
+      uneven.add(`${tall} px in lines of ${line}, ${name}: "${text.textContent.slice(0, 60)}"`);
+    }
+    return [...uneven];
   });
 }

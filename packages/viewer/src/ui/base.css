@@ -10,20 +10,19 @@
 :root {
   --sans: 'Inter Variable', monospace;
   --mono: 'Geist Mono Variable', monospace;
-  /* The type scale: the person's design B (V87, decision 760), nothing under 12 px. Every text is
-     sized from it and every line follows its size. Settings' text size (V87c) moves it a step; the
-     graph keeps V32's (`.react-flow`). */
-  --size-caps: 12px; /* captions of captions, one-glyph marks */
-  --size-caption: 13px; /* secondary: a subtitle, a time, a count, a section's name */
-  --size-small: 14px; /* controls, tables, a file's row */
-  --size-body: 15px; /* rows, names, body text, editors, the toolbar's title */
-  --size-title: 17px; /* a dialog's title, a picked thing's name */
+  /* The type scale: as a Mac's, one size for what is read or pressed and one clear step under it for
+     what stands beside it (decision 1352, over the person's 15 px, 760). Two sizes a pixel apart in
+     one row look like a mistake: there is none between these, and a row has two at most. Nothing is
+     under 12 px. Settings' text size (V87c) moves it a step; the graph keeps V32's (`.react-flow`). */
+  --size-caption: 13px; /* beside or under it: a subtitle, a time, a count, a section's name, a key */
+  --size-body: 15px; /* read or pressed: a row, a name, a button, a field, a menu, a table, a text */
+  --size-title: 17px; /* the name of what is shown: a commit's, a file's, an item's of the Overview */
   --size-field: 19px; /* the field that finds anything */
   --size-heading: 22px; /* the heading of a page's own text */
-  --size-code: 14px; /* code: a diff's lines, a file, a commit's message in mono */
-  /* A line of text, a length and not a factor: 13, 14 and 15 px stand on one line in a row that
-     centres them. At 1.4 times each their lines were 18.2, 19.6 and 21 px, and two sizes in one row
-     were drawn a pixel apart (e2e/rows.ts). What is larger, or several lines long, sets its own. */
+  --size-code: 14px; /* code, a pixel under the text beside it: Geist Mono's letters are wide */
+  /* A line of text, a length and not a factor: 13 and 15 px stand on one line in a row that centres
+     them. At 1.4 times each their lines were 18.2 and 21 px, and two sizes in one row were drawn a
+     pixel apart (e2e/rows.ts). What is larger, or several lines long, sets its own. */
   --leading: 20px;
   /* Heights: every control, row and bar takes one (test/tokens.test.ts); 24 px is WCAG 2.2's target
      size (V87, decision 761). */
@@ -57,21 +56,17 @@
 
 /* Settings' text size (V87c, decision 763): a step either side of the default, the text only. */
 :root[data-text-size='compact'] {
-  --size-caps: 12px;
   --size-caption: 12px;
-  --size-small: 13px;
   --size-body: 14px;
   --size-title: 16px;
   --size-field: 18px;
   --size-heading: 20px;
-  --size-code: 14px;
+  --size-code: 13px;
   --leading: 18px;
 }
 
 :root[data-text-size='large'] {
-  --size-caps: 13px;
   --size-caption: 14px;
-  --size-small: 15px;
   --size-body: 16px;
   --size-title: 18px;
   --size-field: 20px;
@@ -474,15 +469,16 @@ body {
   background: var(--bg);
   color: var(--text);
   font: var(--size-body) / var(--leading) var(--sans);
-  /* No tracking (V37): at 1× on Linux glyphs sit on whole pixels, and 0.01em (0.14 px) added up
-     into uneven gaps between letters ("n o commits"). */
+  /* No tracking (V37), Inter's own spacing: a browser at 1× on Linux sets each letter on a whole
+     pixel (Symbiote's window does not), and 0.01em added up into uneven gaps ("n o commits"). */
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* Node widths are estimated from characters (nodeWidth): the chrome's spacing stays off the graph,
-   and so does V61's bigger type (decision 438): the graph keeps V32's scale, and zooms. */
+   and so does V61's bigger type (decision 438): the graph keeps V32's scale, and zooms. Its two
+   sizes between are its own, for its cards alone (graph/). */
 .react-flow {
   --size-caps: 11px;
   --size-caption: 12px;
@@ -539,12 +535,36 @@ strong {
   font-weight: 600;
 }
 
-code {
-  font-family: var(--mono);
+/* A clock ("0:42", "12:04"; ui/clock-words.ts): its digits of one width, or it shakes as it counts.
+   Nothing else has them but numbers under each other in a column: Inter's one of that width has a
+   foot, and stood beside the words' own without one as if from another font (decision 1353). */
+.clock {
+  font-variant-numeric: tabular-nums;
 }
 
+/* Code among words, a pixel under them wherever it stands: at their size its wide letters look
+   larger. An id or a command in a row of its own is no smaller: it is read. */
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: calc(1em - 1px);
+}
+
+/* And its box within their line: as tall as theirs it stands a pixel past it, and the next line of
+   the text goes down by that pixel. */
+code {
+  line-height: calc(1lh - 2px);
+}
+
+/* Code in a block: a browser's own font for it is another, at 13 px. */
 pre {
+  font: var(--size-code) / calc(var(--size-code) + 7px) var(--mono);
   cursor: auto;
+}
+
+pre > code {
+  font-size: inherit;
+  line-height: inherit;
 }
 
 /* Controls in the page's font: a browser's own is the system's (a font-matching miss, V29a). The

@@ -11,6 +11,9 @@
   stroke-linejoin: round;
 }
 
+/* Beside a sentence, which may take more lines, a sign stands in the middle of the first at every text
+   size: `margin-top: calc((1lh - <its height>) / 2)`, where the row sets the line's height. */
+
 /* Right when folded, down when open. */
 .icon.chevron {
   width: 11px;

@@ -19,7 +19,7 @@
   background: var(--input-bg);
   box-shadow: inset 0 0 0 1px var(--field-line);
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   cursor: text;
 }
 
@@ -33,7 +33,7 @@
   border-radius: 14px;
   background: var(--hover);
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .comment-input:focus-visible,
@@ -93,7 +93,7 @@ select,
   background: var(--control) var(--chevron) right 6px center / 14px no-repeat;
   box-shadow: var(--control-shadow);
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-overflow: ellipsis;
 }
 
@@ -156,15 +156,12 @@ select option {
   border-radius: 5px;
   background: var(--fill-2);
   color: var(--text);
-  font-size: var(--size-caps);
-  line-height: calc(var(--size-caps) + 7px);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--size-caption);
+  line-height: calc(var(--size-caption) + 6px);
   white-space: nowrap;
 }
 
 /* Counts in what they count's colour. */
-.chip-added,
-.chip-removed,
 .chip-added {
   color: var(--added);
 }
@@ -345,7 +342,7 @@ input[type='checkbox'][role='switch']:checked::after {
   background: var(--primary);
   box-shadow: var(--primary-shadow);
   color: var(--primary-text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -441,7 +438,7 @@ input[type='checkbox'][role='switch']:checked::after {
   background: var(--hover);
   color: var(--text);
   font: inherit;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   line-height: var(--leading);
   text-decoration: none;
   white-space: nowrap;
@@ -465,12 +462,12 @@ kbd {
   border-radius: 5px;
   background: var(--fill-2);
   color: var(--text);
-  font: 400 var(--size-caps) / calc(var(--size-caps) + 6px) var(--sans);
+  font: 400 var(--size-caption) / calc(var(--size-caption) + 5px) var(--sans);
   text-align: center;
 }
 
 .small {
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* A segmented control: a round track, the one on lifted out of it. */
@@ -481,7 +478,7 @@ kbd {
   padding: 2px;
   border-radius: 15px;
   background: var(--hover);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .scope {
@@ -576,7 +573,7 @@ kbd {
 .more-menu {
   border-radius: 11px;
   padding: 5px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 :is(.checkout-menu, .more-menu) > hr {
@@ -640,8 +637,8 @@ details[open] > summary::before {
 
 .dialog p {
   margin: 0 0 8px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 .dialog pre {
@@ -688,15 +685,17 @@ details[open] > summary::before {
 
 .alert-buttons {
   display: grid;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 8px;
   width: 100%;
   margin-top: 12px;
 }
 
+/* Little room beside their words: "Stop and Send" fits its half at every text size. */
 .alert-buttons > .button {
   height: var(--height-tall);
+  padding: 0 6px;
   border-radius: 8px;
 }
 

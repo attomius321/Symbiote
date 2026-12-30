@@ -6,5 +6,5 @@ import { useSecondsWhile } from './clock.js';
 export function Since({ since, until }: { since: string; until?: string }) {
   const now = useSecondsWhile(until === undefined);
   const end = until === undefined ? now || Date.now() : Date.parse(until);
-  return <>{clockWords(end - Date.parse(since))}</>;
+  return <span className="clock">{clockWords(end - Date.parse(since))}</span>;
 }

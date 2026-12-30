@@ -146,6 +146,14 @@
   --raised: rgb(20 40 60 / 0.045);
 }
 
+/* New Workspace's second half too, where it stands on the page (workspaces/StartPage.css). */
+@container start (max-width: 760px) {
+  :root[data-glass][data-theme='light'] .start-run {
+    --hover: rgb(20 40 60 / 0.06);
+    --raised: rgb(20 40 60 / 0.045);
+  }
+}
+
 /* A state's word on the glass itself: a step further from a ground that is never quite even. On a
    page, nearly solid, the colours are the solid ones. */
 :root[data-glass] :is(.sidenav, .page-head, .inspector, .git-details, .over) {
@@ -219,17 +227,23 @@
 }
 
 /* The toolbar over what scrolls under it, one of the two live blurs. On a layer of its own: blur
-   inside a blurred element would see that element only, and it would hold every fixed child. */
+   inside a blurred element would see that element only, and it would hold every fixed child. The
+   layer has the bar's edge too, its line and the light on it: the bar's own light would be under the
+   layer, and its line on the bare picture, darker than on every other page. */
 :root[data-glass] .under > .page-head {
+  border-bottom-color: transparent;
   background: none;
+  box-shadow: none;
 }
 
 :root[data-glass] .under > .page-head::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 0 -1px;
   z-index: -1;
+  border-bottom: 1px solid var(--line-side);
   background: var(--glass-bar);
+  box-shadow: inset 0 -1px 0 var(--lit-2);
   backdrop-filter: blur(14px) var(--under);
 }
 

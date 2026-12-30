@@ -13,7 +13,7 @@ export const NAME_PX = 12;
 const READABLE_PX = 11;
 
 /** The size of code for each of Settings' text sizes (`--size-code`, `ui/base.css`). */
-const CODE_PX: Record<TextSize, number> = { compact: 14, default: 14, large: 15 };
+const CODE_PX: Record<TextSize, number> = { compact: 13, default: 14, large: 15 };
 
 /**
  * The reading zoom (V99, decision 967; V119): a graph's names at the size code has everywhere else,

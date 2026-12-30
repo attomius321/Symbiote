@@ -19,16 +19,19 @@
   /* The file shown (V70) covers it. */
   position: relative;
   container: git-rows / inline-size;
+  /* 10 px, a SHA, a name or "28 Sept 2025" at any text size, 10 px. */
+  --sha-column: calc(20px + 4 * var(--size-body));
+  --author-column: calc(20px + 7 * var(--size-body));
+  --date-column: calc(20px + 6.5 * var(--size-body));
 }
 
-/* The columns: the lanes as wide as they are, the subject the rest; a SHA, a name and a date have
-   their words' room at any text size. */
+/* The columns: the lanes as wide as they are, the subject the rest. */
 .commits-columns,
 .commit {
   display: grid;
   grid-template-columns:
-    var(--graph) minmax(0, 1fr) calc(var(--size-small) * 6) calc(var(--size-small) * 8.4)
-    calc(var(--size-small) * 8.4);
+    var(--graph) minmax(0, 1fr) var(--sha-column) var(--author-column)
+    var(--date-column);
   align-items: center;
 }
 
@@ -57,6 +60,43 @@
   width: 1px;
   height: 14px;
   background: var(--line);
+}
+
+.commits-rows {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+  isolation: isolate;
+}
+
+/* The ground of the row that is picked, or of the two compared, goes on to the pane's edge: what
+   scrolls ends at its scrollbar, and so did the row. Behind it, so the bar is drawn on it. */
+.commits-rows::before,
+.commits-rows::after {
+  content: '';
+  position: absolute;
+  position-anchor: --commit-on;
+  top: anchor(top);
+  right: 0;
+  z-index: -1;
+  width: var(--bar, 0);
+  height: anchor-size(height);
+  background: var(--on);
+}
+
+.commits-rows::after {
+  position-anchor: --commit-on-too;
+}
+
+.commit.on {
+  anchor-name: --commit-on;
+}
+
+.commit.on ~ .commit.on {
+  anchor-name: --commit-on-too;
 }
 
 .commits-scroll {
@@ -89,7 +129,7 @@
   position: absolute;
   right: 0;
   left: 0;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .commit > .graph {
@@ -141,14 +181,6 @@
   white-space: nowrap;
 }
 
-.commit-sha {
-  font: var(--size-caption) var(--mono);
-}
-
-.commit-date {
-  font-variant-numeric: tabular-nums;
-}
-
 /* HEAD's commit: its subject, as its branch's name at the left. */
 .commit.head .commit-subject {
   font-weight: 600;
@@ -192,10 +224,18 @@
 /* The commit whose details show (while comparing: the commits picked), as a Mac's table: in the accent
    across the pane, its lane white; grey while the words of a commit are written beside it, or the
    window is behind others. */
+.commits {
+  --on: var(--selected);
+}
+
+:root:not([data-window-focus='away']) .commits:not(:has(.git-details :is(textarea, input):focus)) {
+  --on: var(--primary);
+}
+
 .commit.on {
   --muted: var(--muted-on);
 
-  background: var(--selected);
+  background: var(--on);
 }
 
 :root:not([data-window-focus='away'])
@@ -213,7 +253,6 @@
   --chip: rgb(255 255 255 / 0.2);
   --chip-text: var(--primary-text);
 
-  background: var(--primary);
   color: var(--primary-text);
 }
 
@@ -274,9 +313,7 @@
 @container git-rows (max-width: 640px) {
   .commits-columns,
   .commit {
-    grid-template-columns:
-      var(--graph) minmax(0, 1fr) calc(var(--size-small) * 6)
-      calc(var(--size-small) * 8.4);
+    grid-template-columns: var(--graph) minmax(0, 1fr) var(--sha-column) var(--date-column);
   }
 
   .commits-columns > .commit-author,
@@ -296,8 +333,7 @@
   border-radius: 5px;
   background: var(--chip, var(--fill-2));
   color: var(--chip-text, var(--text));
-  font: var(--size-caps) / calc(var(--size-caps) + 7px) var(--sans);
-  font-variant-numeric: normal;
+  font: var(--size-caption) / var(--leading) var(--sans);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -402,9 +438,8 @@
 .ref-review {
   flex: none;
   color: var(--chip-text, var(--review-tone, var(--muted)));
-  font-size: var(--size-caps);
+  font-size: var(--size-caption);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .ref-review-since {
@@ -466,9 +501,9 @@
   align-items: center;
   gap: 8px;
   min-height: var(--height-foot);
-  padding: 7px var(--pad);
+  padding: 7px 18px; /* the commit's details under it start there too */
   border-top: 1px solid var(--line);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .compare-label {
@@ -492,9 +527,8 @@
   order: -1;
 }
 
-.compare-pair,
-.compare-pair .fork-sha {
-  font: var(--size-caption) var(--mono);
+.compare-pair {
+  font: var(--size-code) var(--mono);
 }
 
 .compare-diverged {

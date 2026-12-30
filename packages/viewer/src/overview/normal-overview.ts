@@ -10,6 +10,7 @@ import type {
   WorkspaceSummary,
 } from '@symbiote/core';
 import { plural } from '../ui/plural.js';
+import { capital } from '../ui/title-case.js';
 import { mergeState } from '../workspaces/merges.js';
 import { mergeRowWords, rowWords } from '../workspaces/row-words.js';
 import { modelOf } from '../workspaces/run-choices.js';
@@ -69,8 +70,6 @@ export interface MergedRow {
 /** When a workspace's current state began, as recorded; else when it last acted or started. */
 const sinceOf = (workspace: WorkspaceSummary) =>
   workspace.activity?.since ?? workspace.lastAction ?? workspace.created;
-
-const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 /** The first words of its newest report; without one, of its brief. */
 function firstWords({ activity, brief }: WorkspaceSummary): string | undefined {

@@ -192,7 +192,7 @@ describe("a merge's log in its terminal (V46a)", () => {
 
   it('ends output left without its newline before what follows', () => {
     expect(textOf([step('check', 'x'), out('no newline'), end(true, 1)])).toBe(
-      '\x1b[1m── x\x1b[0m\nno newline\n\x1b[32m✓ passed\x1b[0m \x1b[2min 0.0 s\x1b[0m\n',
+      '\x1b[1m── x\x1b[0m\nno newline\n\x1b[32m✓ passed\x1b[0m \x1b[2min 0.1 s\x1b[0m\n',
     );
   });
 

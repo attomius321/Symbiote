@@ -80,6 +80,11 @@ describe("the nexus page's look", () => {
     for (const size of sizes) expect(size).toMatch(/^var\(--size-[a-z]+\)$/);
     // Fonts are the viewer's (Inter): the nexus names none.
     expect(css).not.toMatch(/font-family|font:/);
+    // Whole lines, as the viewer's (its `tokens.test.ts`): a factor gives them parts of a pixel, and
+    // the lines of one text stood 22, then 23 px apart.
+    const lines = [...css.matchAll(/line-height:\s*([^;]+);/g)].map((match) => match[1]);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).toMatch(/^(var\(--leading\)|calc\(.* \+ \dpx\))$/);
   });
 
   it('draws nothing under way as words alone: each "…ing…" is a loading, its wheel turning', () => {

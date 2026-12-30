@@ -15,10 +15,11 @@ import {
   WaitingIcon,
   WarningIcon,
 } from '../ui/icons.js';
+import { clockClass } from '../ui/clock-words.js';
 import { tip } from '../ui/tip.js';
 import { useSecondsWhile } from '../workspaces/clock.js';
 import { cleanUp, removeMerge } from '../workspaces/cleanup.js';
-import { mergeState, removableOnCard } from '../workspaces/merges.js';
+import { removableOnCard } from '../workspaces/merges.js';
 import { mergeKey, useRemoving, workspaceKey } from '../workspaces/removing.js';
 import {
   mergeRowWords,
@@ -192,7 +193,7 @@ function Row({
             {name}
           </button>
         )}
-        {when && <span className="ws-row-when">{when}</span>}
+        {when && <span className={clockClass('ws-row-when', when)}>{when}</span>}
       </span>
       {state !== undefined && (
         <span className="ws-row-line">
@@ -320,7 +321,7 @@ export function MergeRowItem({
       when={removing ? undefined : words.time}
       branch={entry.branch}
       state={removing ? 'Leaving the queue' : rowState(words)}
-      tipText={`${words.tip}\n${mergeState(entry).text}`}
+      tipText={words.tip}
       picked={picked}
       busy={removing}
       href={hrefOf({ page: 'merge', branch: entry.branch })}

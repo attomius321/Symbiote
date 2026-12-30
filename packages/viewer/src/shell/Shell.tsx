@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { WorkspaceStart } from '@symbiote/core';
 import { HistoryPage } from '../history/HistoryPage.js';
 import { keyIsTaken } from '../ui/keys.js';
+import { readMarkdown } from '../ui/markdown.js';
 import { MergeView } from '../workspaces/Merge.js';
 import {
   GIT_PAGE,
@@ -151,6 +152,9 @@ export function Shell({ repo }: { repo?: string | undefined }) {
     if (steps) window.history.go(-steps);
     else navigate({ page: 'overview' }, { replace: true });
   }, [steps, navigate]);
+
+  // What a thread, a brief or an issue is drawn with, read before one is opened.
+  useEffect(() => void readMarkdown().catch(() => undefined), []);
 
   // Back and Forward: the route at the address.
   useEffect(() => {

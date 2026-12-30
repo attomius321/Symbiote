@@ -89,7 +89,7 @@
   overflow: hidden;
   padding-left: 12px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

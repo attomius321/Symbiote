@@ -26,7 +26,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;

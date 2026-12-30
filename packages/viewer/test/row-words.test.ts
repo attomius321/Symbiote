@@ -377,6 +377,20 @@ describe('mergeRowWords', () => {
     expect(words.title).toBe('Fix order total rounding');
   });
 
+  it('its tip: what the row leaves out, its state in full and once', () => {
+    const tipOf = (over: Partial<MergeEntry>) =>
+      mergeRowWords(entry(over), 'T', NOW).tip?.split('\n').slice(1);
+    const check = { commands: ['npm test', 'npm run build'], source: 'package.json' };
+    expect(tipOf({ state: 'checking', check })).toEqual([
+      'fix/order-total-rounding → main',
+      'Checking: npm test',
+    ]);
+    expect(tipOf({ state: 'merging' })).toEqual([
+      'fix/order-total-rounding → main',
+      'Merging into main',
+    ]);
+  });
+
   it('without a workspace: the subject after its branch, else the branch', () => {
     expect(mergeRowWords(entry(), undefined, NOW).title).toBe('Fix order total rounding');
     expect(mergeRowWords(entry({ title: 'Merge x' }), undefined, NOW).title).toBe(

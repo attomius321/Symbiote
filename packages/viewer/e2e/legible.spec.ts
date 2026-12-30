@@ -183,8 +183,13 @@ for (const theme of THEMES) {
     await page.goto(`${symbiote.url}review/agent/`);
     const row = (name: RegExp) =>
       page.getByRole('navigation', { name: 'To Check' }).getByRole('button', { name });
-    // Its code is there: what it pushes down is read where it stays.
+    // Its code is there: what it pushes down is read where it stays. And the change is analyzed:
+    // Stop left the toolbar between the reading of its words and their picture.
     await expect(page.locator('.check-rows mark')).toBeVisible(POLL);
+    await expect(page.locator('.page-actions').getByText('Stop', { exact: true })).toHaveCount(
+      0,
+      POLL,
+    );
     await expectLegible(page, 'a place', theme);
     await row(/^Older tests/).click();
     await expectLegible(page, 'the older tests', theme);

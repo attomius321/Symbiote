@@ -22,8 +22,7 @@
 .run-when {
   margin-left: 10px;
   color: var(--muted);
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--size-body);
   font-weight: 400;
 }
 
@@ -66,7 +65,7 @@
   align-items: center;
   gap: 8px 12px;
   margin: 10px 0 0;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* ---- the rows under a step ---- */
@@ -111,7 +110,6 @@ a.run-log-row {
 }
 
 .run-wrote.run-ran {
-  font-family: inherit;
   white-space: pre-wrap;
 }
 

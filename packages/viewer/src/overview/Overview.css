@@ -27,7 +27,7 @@
 .inbox-pane > h2 {
   margin: 0 0 6px;
   font-size: var(--size-heading);
-  font-weight: 700;
+  font-weight: 600;
   line-height: calc(var(--size-heading) + 6px);
 }
 
@@ -65,9 +65,9 @@
   margin: -3px -4px;
   padding: 3px 4px;
   overflow: hidden;
-  font-size: calc(var(--size-body) + 1px);
+  font-size: var(--size-title);
   font-weight: 600;
-  line-height: calc(var(--size-body) + 7px);
+  line-height: calc(var(--size-title) + 5px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -84,7 +84,6 @@
 .inbox-at {
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .inbox-what {
@@ -95,12 +94,11 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--size-caption);
-  line-height: calc(var(--size-small) + 6px);
+  line-height: var(--leading);
 }
 
 .inbox-what > b {
   color: var(--you);
-  font-size: var(--size-small);
   font-weight: 400;
 }
 
@@ -119,12 +117,6 @@
   overflow-wrap: anywhere;
 }
 
-.inbox-body code,
-.inbox-body pre {
-  font-family: var(--mono);
-  font-size: 0.93em;
-}
-
 /* The command a permission is for, whole. */
 .inbox-body pre {
   max-height: 176px;
@@ -133,7 +125,6 @@
   overflow: auto;
   border-radius: 8px;
   background: var(--raised);
-  line-height: calc(var(--size-body) + 5px);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -150,8 +141,8 @@
   margin: 4px 0 0;
   padding: 0;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
   list-style: none;
 }
 
@@ -240,10 +231,16 @@
 }
 
 .side-line {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-columns: auto;
+  align-items: start;
+  column-gap: 9px;
   padding: 5px 0;
+}
+
+.side-line > * {
+  grid-row: 1;
 }
 
 .side-line > .icon {
@@ -255,7 +252,6 @@
 
 .side-words {
   display: grid;
-  flex: 1;
   min-width: 0;
 }
 
@@ -268,8 +264,8 @@
 
 .side-name {
   color: var(--text);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
   text-decoration: none;
 }
 
@@ -288,16 +284,16 @@ a.side-name:hover {
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
-  line-height: calc(var(--size-small) + 6px);
+  line-height: var(--leading);
 }
 
 .side-when {
   width: 40px;
 }
 
-/* How far a check is. */
-.side-progress {
+/* How far a check is: under its words and its clock, to the line's end. */
+.side-line > .side-progress {
+  grid-area: 2 / 2 / auto / span 2;
   height: 3px;
   margin-top: 8px;
   border-radius: 2px;
@@ -314,6 +310,7 @@ a.side-name:hover {
 /* ---- Hive's work ----------------------------------------------------------------------------- */
 
 .hive-pane {
+  container-type: inline-size;
   padding: calc(var(--under-bar) + 18px) calc(22px - var(--scrollbar)) 40px 22px;
 }
 
@@ -354,8 +351,8 @@ a.side-name:hover {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
   overflow-wrap: anywhere;
 }
 
@@ -377,8 +374,28 @@ a.side-name:hover {
   margin: 18px 10px 6px;
 }
 
-.hive-pane > section:first-child > .overview-group {
+.hive-tables:first-child > :first-child > .overview-group {
   margin-top: 0;
+}
+
+/* In a wide pane what flies stands beside what landed, as the Overview's items do: over its whole width
+   a row's figures were 1,100 px from its name. */
+@container (min-width: 1300px) {
+  .hive-tables {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 44px;
+  }
+
+  /* A grid's margins do not collapse: with a stopped card's own, the 18 px of one column. */
+  .hive-tables > section > .overview-group {
+    margin-top: 6px;
+  }
+
+  .hive-tables:first-child > section > .overview-group {
+    margin-top: 0;
+  }
 }
 
 .overview-group > h2 {
@@ -391,15 +408,13 @@ a.side-name:hover {
 .overview-none {
   margin: 0 10px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .overview-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--size-small);
-  font-variant-numeric: tabular-nums;
-  table-layout: fixed;
+  font-size: var(--size-body);
 }
 
 .overview-table :is(th, td) {
@@ -409,6 +424,13 @@ a.side-name:hover {
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The names have what is left: every other column is as wide as its words. */
+.overview-table :is(th, td):first-child {
+  width: 100%;
+  min-width: 9em;
+  max-width: 0;
 }
 
 .overview-table th {
@@ -423,6 +445,7 @@ a.side-name:hover {
 }
 
 .overview-table :is(th, td).num {
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -430,14 +453,9 @@ a.side-name:hover {
   color: var(--muted);
 }
 
-.overview-table td code {
-  font-family: var(--mono);
-  font-size: var(--size-caption);
-}
-
 .overview-table.tall td {
   height: var(--height-toolbar);
-  line-height: calc(var(--size-small) + 5px);
+  line-height: calc(var(--size-body) + 4px);
 }
 
 .overview-table td > a {
@@ -466,29 +484,10 @@ a.side-name:hover {
   vertical-align: 3px;
 }
 
-.overview-table .col-stage {
-  width: 104px;
-}
-
-.overview-table .col-round {
-  width: 72px;
-}
-
-.overview-table :is(.col-time, .col-spend) {
-  width: 68px;
-}
-
-.overview-table .col-landed {
-  width: 38%;
-}
-
-.overview-table .col-commit {
-  width: 80px;
-}
-
-/* A landing not pushed, or one by a request, says so after its commit. */
-.overview-table.sent .col-commit {
-  width: 154px;
+/* "59:59" from its start: a clock moves the columns once an hour, not at ten seconds and at ten
+   minutes. */
+.overview-table td.is-clock {
+  min-width: calc(2.8em + 20px);
 }
 
 /* Hive's limits: a window of usage, its meter and where Hive pauses. */
@@ -501,12 +500,11 @@ a.side-name:hover {
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .overview-limit b {
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .overview-limit > small {

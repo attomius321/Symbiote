@@ -4,6 +4,7 @@ import { approveBranch } from './approve.js';
 import { hiveMocks, manyRows, mockOverview, normalMocks, overviewNow } from './overview-data.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 import { collectTargets, crowded } from './targets.js';
+import { tones } from './tones.js';
 
 // The Overview (V91, decisions 848–859; V119, decisions 1267, 1268): first in the sidebar and the page
 // `/` opens, in both modes. What waits says what it takes to decide it, and its action is the workspace
@@ -259,6 +260,54 @@ test("normal mode's page: what waits with its words, and what goes on beside it"
   await expect(done.locator('.workspace-row')).toHaveCount(3);
 });
 
+test("a row's bin stands on the row's own ground, no word under it, whatever its title and its time", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  const now = overviewNow();
+  const mocks = normalMocks(now);
+  const long = 'Record the approved stack and why each part of it was chosen in CLAUDE.md';
+  // Merged a week ago: one line, no time after its title. And a landed merge's: two lines.
+  const earlier = mocks.list.workspaces.find((w) => w.branch === 'fix/webhooks')!;
+  Object.assign(earlier, { title: long, lastAction: new Date(now - 7 * 86_400_000).toISOString() });
+  const landed = mocks.merges.merges.find((m) => m.state === 'landed')!;
+  Object.assign(
+    mocks.list.workspaces.find((w) => w.branch === landed.branch)!,
+    { title: long },
+  );
+  await mockOverview(page, mocks);
+  await page.goto(`${symbiote.url}overview`);
+  await page
+    .locator('.sidenav')
+    .getByRole('button', { name: /^Earlier/ })
+    .click();
+  for (const row of [
+    page.locator(`.sidenav .group-earlier [data-branch="${earlier.branch}"]`),
+    page.locator(`.sidenav [data-merge="${landed.branch}"]`),
+  ]) {
+    await expect(row).toContainText(long);
+    await row.scrollIntoViewIfNeeded();
+    const before = (await row.boundingBox())!;
+    await row.hover();
+    const bin = row.locator('.card-remove');
+    await expect(bin).toHaveCSS('opacity', '1');
+    // Its sign away: what is left in its place is what it was drawn over.
+    await bin.locator('.icon').evaluate((icon) => (icon.style.visibility = 'hidden'));
+    const under = await page.screenshot({ clip: (await bin.boundingBox())! });
+    expect(await tones(page, under), 'a word under the bin').toBeLessThan(12);
+    await bin.locator('.icon').evaluate((icon) => (icon.style.visibility = ''));
+    // It ends where the times and the counts over it do, and the row stays as it was.
+    const [edge, sign] = await row.evaluate((el) => {
+      const mark = el.querySelector('.card-remove path')!.getBoundingClientRect();
+      const words = el.querySelector('.ws-row-head')!.getBoundingClientRect();
+      return [words.right, mark.right];
+    });
+    expect(Math.abs(edge - sign), 'the bin from the line of the times').toBeLessThanOrEqual(1);
+    expect(await row.boundingBox()).toEqual(before);
+    await page.mouse.move(800, 600);
+  }
+});
+
 test('a change that Symbiote checks is not the person’s turn yet; once it has, its rows say how much is left', async ({
   page,
 }) => {
@@ -361,6 +410,60 @@ const SIZES = [
   [1000, 700],
 ] as const;
 
+// fix/look-pass: columns of a fixed width cut a time of hours ("1:0…"), and names beside free room.
+test("Hive's tables: each column as wide as its words, a name cut only where none has room", async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}git`);
+  await post(page, '/api/hive', { on: true });
+  const mocks = hiveMocks();
+  const slow = mocks.list.workspaces.find((w) => w.hive?.live)!;
+  slow.created = new Date(Date.now() - 3_753_000).toISOString();
+  await mockOverview(page, mocks);
+  await page.goto(`${symbiote.url}overview`);
+  const flight = part(page, 'In flight').locator('tbody tr');
+  await expect(flight.filter({ hasText: /1:02:\d\d/ })).toHaveCount(1);
+  for (const [width, size] of [
+    [1440, 'default'],
+    [1440, 'large'],
+    [1100, 'large'],
+    [2560, 'large'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const read = await page.evaluate((to) => {
+      document.documentElement.dataset.textSize = to;
+      const wordsOf = (cell: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return Math.max(...[...range.getClientRects()].map((box) => box.width), 0);
+      };
+      return [...document.querySelectorAll('.overview-table')].map((table) => {
+        const rows = [...table.querySelectorAll('tr')].map((row) => [...row.children]);
+        const cut = (cell: Element) =>
+          [cell, ...cell.children].some((box) => box.scrollWidth > box.clientWidth + 1);
+        return {
+          cut: rows.flatMap((row) => row.slice(1).filter(cut)).map((cell) => cell.textContent),
+          names: rows.filter((row) => cut(row[0]!)).length,
+          free: rows[0]!
+            .slice(1)
+            .map((head, i) =>
+              Math.round(
+                head.clientWidth - 20 - Math.max(...rows.map((row) => wordsOf(row[i + 1]!))),
+              ),
+            ),
+        };
+      });
+    }, size);
+    for (const [i, { cut, names, free }] of read.entries()) {
+      const at = `table ${i + 1} at ${width} px, ${size} text`;
+      expect.soft(cut, `${at}: cut beside its name`).toEqual([]);
+      if (names > 0)
+        expect.soft(Math.max(...free), `${at}: free beside a cut name`).toBeLessThan(6);
+    }
+  }
+});
+
 test('the page fits its window: each pane scrolls, what waits under the toolbar; two columns where it is wide', async ({
   page,
 }) => {
@@ -391,6 +494,11 @@ test('the page fits its window: each pane scrolls, what waits under the toolbar;
             clear: first.top - bar.bottom,
             scrolled: pane.scrollTop,
             columns: new Set(rows.slice(0, 2).map((r) => Math.round(r.x))).size,
+            tables: new Set(
+              [...pane.querySelectorAll('table')].map((t) =>
+                Math.round(t.getBoundingClientRect().x),
+              ),
+            ).size,
             feet: feet.slice(0, 2).map((r) => Math.round(r.bottom)),
           };
         },
@@ -401,7 +509,11 @@ test('the page fits its window: each pane scrolls, what waits under the toolbar;
       expect.soft(read.top, `${at}: its scroller begins at the toolbar's top`).toBeCloseTo(0, 0);
       expect.soft(read.clear, `${at}: its first words are clear of the toolbar`).toBeGreaterThan(8);
       expect.soft(read.scrolled, `${at}: the pane scrolls`).toBeGreaterThan(0);
-      if (mode !== 'normal mode') continue;
+      if (mode !== 'normal mode') {
+        // What flies beside what landed: over 1,750 px a row's figures stood far from its name.
+        expect.soft(read.tables, `${at}: tables side by side`).toBe(width >= 2000 ? 2 : 1);
+        continue;
+      }
       expect.soft(read.columns, `${at}: columns`).toBe(width >= 2000 ? 2 : 1);
       if (width >= 2000) expect.soft(read.feet[0], `${at}: buttons on one line`).toBe(read.feet[1]);
     }

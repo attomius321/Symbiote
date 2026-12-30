@@ -117,11 +117,15 @@
   line-height: calc(var(--size-caption) + 5px);
 }
 
+/* A "?" makes its line no taller, and ends where the section's lines end. */
+.section-head .help-button {
+  margin: -3px -5px -3px 0;
+}
+
 .section-head > .count {
   margin: 0;
   color: var(--muted);
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 
 .section-head > .end {
@@ -134,8 +138,8 @@
 
 .inspector-section > p {
   margin: 0;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 .inspector-section > p.small {
@@ -384,7 +388,8 @@
     clip-path: inset(50%);
   }
 
-  .page-head .capsule > .button {
+  /* How far has no room round a sign: a blue scrap in the corner. */
+  .page-head .capsule > :is(.button, .capsule-line) {
     display: none;
   }
 }

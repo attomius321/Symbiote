@@ -201,12 +201,12 @@ export function AskCapsule({ state }: { state: AskState }) {
         {error && <p className="error">{error}</p>}
         <div className="capsule-buttons">
           <span className="muted">
-            {[
-              doing && !items ? 'Doing it' : lapsed ? '' : whenOf(ask, now),
-              more > 0 ? `${more} more after it` : '',
-            ]
-              .filter(Boolean)
-              .join(', ')}
+            {doing && !items
+              ? `Doing it${more > 0 ? ', ' : ''}`
+              : !lapsed && (
+                  <span className="ask-when">{`${whenOf(ask, now)}${more > 0 ? ', ' : ''}`}</span>
+                )}
+            {more > 0 && `${more} more after it`}
           </span>
           {buttons}
         </div>

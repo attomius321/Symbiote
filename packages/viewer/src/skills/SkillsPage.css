@@ -41,7 +41,7 @@
   margin: 0;
   padding: 12px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .skills-codex > .icon-button {
@@ -158,7 +158,7 @@
 .skills-stale {
   padding-top: 6px;
   padding-bottom: 6px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .skills-stale > .icon {
@@ -193,7 +193,7 @@
   flex: none;
   margin: 2px 0 4px;
   font-size: var(--size-heading);
-  font-weight: 700;
+  font-weight: 600;
   line-height: calc(var(--size-heading) + 6px);
   overflow-wrap: anywhere;
 }
@@ -296,25 +296,32 @@
 .skills-library > .library-git-note {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   overflow-wrap: anywhere;
-}
-
-.library-git-note code {
-  font-family: var(--mono);
 }
 
 /* ---- Scribe (V41b): what it does where, in its strip; its terminal to the pane's edges ---- */
 
+.scribe-pane {
+  container: scribe / inline-size;
+}
+
 .scribe-about {
   flex: 1;
   min-width: 0;
-  margin: 0 8px;
+  margin: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* No room for the sentence beside its button: three words of it say nothing. */
+@container scribe (max-width: 600px) {
+  .scribe-about {
+    visibility: hidden;
+  }
 }
 
 /* ---- the inspector ---- */
@@ -325,8 +332,8 @@
   margin: 0;
   padding: 0;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
   list-style: none;
 }
 
@@ -340,7 +347,7 @@
 :is(.skills-checks li, .skills-checks-none) > .icon {
   width: 15px;
   height: 15px;
-  margin-top: 2px;
+  margin-top: calc((1lh - 15px) / 2);
 }
 
 .skills-checks li > span {

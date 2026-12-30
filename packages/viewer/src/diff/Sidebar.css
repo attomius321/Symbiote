@@ -17,7 +17,6 @@
   margin-left: -2px;
   color: inherit;
   font-weight: inherit;
-  font-variant-numeric: tabular-nums;
 }
 
 .search {
@@ -36,7 +35,6 @@
   gap: 2px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .search-clear {
@@ -139,7 +137,6 @@
   gap: 4px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Over the row's first 25 px, a button of its own. */
@@ -198,13 +195,13 @@
   border-radius: 8px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 7px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 7px);
   text-align: left;
 }
 
 .finding-row > .finding-icon {
-  margin-top: 2px;
+  margin-top: calc((1lh - 16px) / 2);
 }
 
 .finding-row-message {
@@ -214,11 +211,6 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
-}
-
-/* A name in a sentence: mono, a little smaller than the words beside it, and never a taller line. */
-:is(.finding-row-message, .finding-message, .file-issue-words, .summary-check) code {
-  font: 0.93em / 1 var(--mono);
 }
 
 .draft-row {
@@ -239,15 +231,15 @@
   border-radius: 8px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 7px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 7px);
   text-align: left;
 }
 
 .draft-open > .icon {
   width: 15px;
   height: 15px;
-  margin-top: 2px;
+  margin-top: calc((1lh - 15px) / 2);
   color: var(--accent);
 }
 
@@ -354,7 +346,7 @@
   border: 0;
   background: none;
   color: var(--text);
-  font: var(--size-small) var(--mono);
+  font: var(--size-code) var(--mono);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -399,7 +391,6 @@
   gap: 4px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .commented > .icon {
@@ -437,7 +428,6 @@
   gap: 8px;
   margin-left: auto;
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .list-sheet-mark {
@@ -498,7 +488,6 @@
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* There while the row is under the pointer, or it narrows the list. */
@@ -577,7 +566,6 @@
   min-width: 0;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .review-progress-words {
