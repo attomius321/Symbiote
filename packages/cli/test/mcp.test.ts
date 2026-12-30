@@ -8,6 +8,7 @@ import type {
 import { describe, expect, it } from 'vitest';
 import { IssueRefused } from '../src/issue-classifier.js';
 import { issueStarter } from '../src/issue-start.js';
+import type { McpServices } from '../src/mcp-context.js';
 import { MCP_TOOLS } from '../src/mcp-tools.js';
 import { parseSuggestRequest } from '../src/server-requests.js';
 import { WorkspaceRefused } from '../src/workspace-record.js';
@@ -97,7 +98,11 @@ describe("Symbiote's MCP: the protocol (MC1, decision 359)", () => {
       preview: () => Promise.reject(new Error('unused')),
       mark: () => Promise.reject(new Error('unused')),
     };
-    const mcp = server({ ...fakes().services, marks });
+    // set_up_repository where the first commit or origin is missing (NU11).
+    const setup = {
+      missing: () => Promise.resolve({ commit: false, origin: true }),
+    } as unknown as NonNullable<McpServices['setup']>;
+    const mcp = server({ ...fakes().services, marks, setup });
     const answer = (await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, NUCLEUS)) as {
       result: { tools: { name: string; description: string; inputSchema: { type: string } }[] };
     };
@@ -128,6 +133,7 @@ describe("Symbiote's MCP: the protocol (MC1, decision 359)", () => {
       'retry_merge',
       'recheck_merge',
       'mark_merged',
+      'set_up_repository',
       'remove_merge',
       'usage',
       'code_map',
@@ -149,6 +155,7 @@ describe("Symbiote's MCP: the protocol (MC1, decision 359)", () => {
       'retry_merge',
       'recheck_merge',
       'mark_merged',
+      'set_up_repository',
       'remove_merge',
     ]);
   });

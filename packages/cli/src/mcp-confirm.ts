@@ -156,7 +156,15 @@ export function mcpConfirm({
         changed();
         resolve({ answer, ...(items ? { items } : {}) });
       }
-      const entry: Held = { ask, settle, finished, again, recording, same };
+      const entry: Held = {
+        ask,
+        settle,
+        finished,
+        again,
+        recording,
+        same,
+        ...(prepared.holds === undefined ? {} : { holds: prepared.holds }),
+      };
       if (signal.aborted) return settle('gone');
       signal.addEventListener('abort', gone);
       held.set(ask.id, entry);
@@ -265,6 +273,11 @@ export function mcpConfirm({
       prepared = await h.again();
     } catch (error) {
       return failed((error as Error).message);
+    }
+    if (prepared.holds !== h.holds) {
+      return failed(
+        'What this was asked for changed since: nothing was done. Ask again to see it as it is now.',
+      );
     }
     if ('items' in prepared) {
       // Its rows as checked now: the same items, in the same order (its arguments are the same).

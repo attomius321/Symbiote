@@ -46,6 +46,7 @@ export type Need =
   | 'usage'
   | 'monitor'
   | 'marks'
+  | 'setup'
   | 'issueClassifier'
   | 'issueStart';
 
@@ -508,6 +509,32 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
       },
     }),
     needs: ['marks'],
+    asks: true,
+  },
+  {
+    name: 'set_up_repository',
+    annotations: ACTS,
+    description:
+      "Sets up a new project's repository, which you cannot do with git: makes its first commit (every file but dependencies, secrets such as .env, repositories inside it and files over 100 MB, which it adds to .gitignore; an empty commit of an empty folder), where github is given makes a GitHub repository in the person's account as origin, and pushes. Where there is a commit or an origin already, it does the rest alone. Listed only while the first commit or origin is missing." +
+      ASKS,
+    inputSchema: object({
+      message: {
+        type: 'string',
+        description: 'The first commit\'s message; "Initial commit" unless given',
+      },
+      github: {
+        type: 'string',
+        enum: ['private', 'public'],
+        description:
+          'Makes a GitHub repository anyone (public) or the person alone (private) can read; leave it out unless they want one, and private unless they say public',
+      },
+      name: {
+        type: 'string',
+        description: "The GitHub repository's name; the folder's unless given",
+      },
+      push: { type: 'boolean', description: 'false: nothing is pushed to origin' },
+    }),
+    needs: ['setup'],
     asks: true,
   },
   {

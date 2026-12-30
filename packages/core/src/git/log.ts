@@ -38,6 +38,8 @@ export interface HistoryState {
   branch: string | null;
   /** HEAD's commit; null in a repository without commits. */
   head: string | null;
+  /** No commit at all: none at HEAD, on a branch or on a remote's (NU11). */
+  empty?: true;
   /** Changes when HEAD or a branch moves, so a history listed before is stale. */
   version: string;
 }
@@ -260,7 +262,7 @@ export async function historyState(
     )
     .digest('hex')
     .slice(0, 12);
-  return { branch, head, version };
+  return { branch, head, ...(!head && refs === '' ? { empty: true as const } : {}), version };
 }
 
 /** Whether git keeps a commit-graph file, with which it lists a history in graph order at once. */

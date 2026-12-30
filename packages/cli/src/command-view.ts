@@ -25,6 +25,7 @@ import { codeMaps } from '@symbiote/monitor';
 import { Diffs, pairKey } from './diffs.js';
 import { Histories, slowListingHint } from './history.js';
 import { gitPage } from './git-page.js';
+import { repoSetup } from './repo-setup.js';
 import { hiveLandingService, hiveRequests, originForge } from './hive-request.js';
 import { issuesService } from './issues.js';
 import { viewIssueClassifier } from './issue-classifier.js';
@@ -437,6 +438,8 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
         revisions: join(cacheDir, 'state', repo.id, 'revisions'),
         hidden,
       }),
+      // A new project (NU11): its first commit, a GitHub repository, for the page and Nucleus.
+      setup: repoSetup(repo, { env: ctx.env }),
       terminals,
       merges: repoMerges,
       live,

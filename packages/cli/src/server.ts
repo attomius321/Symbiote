@@ -20,6 +20,7 @@ import {
   parseQueueChange,
   parseLandsBy,
   parseSandboxDomains,
+  parseSetupRequest,
   parseHivePacing,
   parseModelChange,
   parseEffortChange,
@@ -30,6 +31,7 @@ import {
   SHA,
   sourceFiles,
 } from './server-requests.js';
+import { SETTING_UP } from './repo-setup.js';
 import { parsePromptChange } from './prompt-settings.js';
 import { parseCheckChange } from './check-setting.js';
 import { parseAgentSettingChange } from './agent-setting.js';
@@ -140,7 +142,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   const streams = new Set<ServerResponse>();
   const keys = options.keys ?? serverKeys();
   const http = serverHttp({ hosts, busy, streams, keys });
-  const { sameSite, written, writtenOpen, exclusive } = http;
+  const { sameSite, written, writtenOpen, exclusive, oneAtATime } = http;
   /** Nucleus's start without a Confirm (NU8): the person's setting with Hive mode over it. */
   const startSetting = options.nucleusStart
     ? nucleusStart(options.nucleusStart, options.hive)
@@ -452,6 +454,18 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     if (url.pathname === '/api/history/shape') return historyShape(req, res, url, repository);
     if (url.pathname === '/api/history/refs') return historyRefs(req, res, url, repository);
     if (url.pathname === '/api/history/rows') return historyRowsOf(req, res, url, repository);
+    // A new project set up (NU11), a page of the shell's; the MCP's tool holds the same lock.
+    const { setup } = repository;
+    if (setup) {
+      if (url.pathname === '/setup') return serveSite(req, res, url, '/', undefined);
+      if (url.pathname === '/api/setup/github') return read(req, res, () => setup.account());
+      if (url.pathname === '/api/setup') {
+        if (req.method === 'GET') return answer(res, () => setup.read());
+        return written(req, res, parseSetupRequest, (request) =>
+          oneAtATime(res, SETTING_UP, () => setup.run(request)),
+        );
+      }
+    }
     if (url.pathname.startsWith('/api/git/') && repository.git)
       return gitApi(req, res, url, repository, repository.git);
     if (url.pathname === '/api/status') return read(req, res, () => repository.status());

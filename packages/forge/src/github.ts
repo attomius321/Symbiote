@@ -28,8 +28,10 @@ import type {
   IssueSummary,
   IssueWriteState,
   LabelSetter,
+  MadeRepository,
   NewChangeRequest,
   NewLabel,
+  NewRepository,
   Review,
   TokenAccount,
 } from './types.js';
@@ -381,6 +383,29 @@ export class GitHubForge implements Forge {
           : listed.includes('repo') || listed.includes('public_repo')
             ? 'yes'
             : 'no',
+    };
+  }
+
+  /**
+   * Makes an empty repository in the account the token is for (NU11, decision 1345): no first
+   * commit of GitHub's, over which the project's own could not be pushed. Its visibility as GitHub
+   * made it.
+   */
+  async createRepository({ name, visibility }: NewRepository): Promise<MadeRepository> {
+    this.requireToken('Making a repository');
+    const made = await this.request<{
+      full_name: string;
+      html_url: string;
+      ssh_url: string;
+      clone_url: string;
+      private: boolean;
+    }>('/user/repos', 'POST', { name, private: visibility === 'private' });
+    return {
+      project: made.full_name,
+      url: made.html_url,
+      ssh: made.ssh_url,
+      https: made.clone_url,
+      visibility: made.private ? 'private' : 'public',
     };
   }
 

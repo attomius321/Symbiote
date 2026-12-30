@@ -67,6 +67,10 @@ GET /api/git/commit → 404 not found
 GET /api/status → 404 not found
 GET /api/refs → 404 not found
 GET /api/checkout → 404 not found
+GET /setup → 404 not found
+GET /api/setup → 404 not found
+GET /api/setup/github → 404 not found
+GET /api/setup/nope → 404 not found
 GET /api/workspaces/findings → 404 not found
 GET /api/diffs → 404 not found
 GET /api/diffs/stop → 404 not found
@@ -254,6 +258,10 @@ POST /api/git/commit → 405 method not allowed
 POST /api/status → 405 method not allowed
 POST /api/refs → 405 method not allowed
 POST /api/checkout → 405 method not allowed
+POST /setup → 405 method not allowed
+POST /api/setup → 405 method not allowed
+POST /api/setup/github → 405 method not allowed
+POST /api/setup/nope → 405 method not allowed
 POST /api/workspaces/findings → 405 method not allowed
 POST /api/diffs → 405 method not allowed
 POST /api/diffs/stop → 405 method not allowed

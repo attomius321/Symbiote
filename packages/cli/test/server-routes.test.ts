@@ -52,6 +52,7 @@ function everything(): ViewServerOptions {
     checkout: () => Promise.resolve(fake({ fake: 'checkout' })),
     isCommit: () => Promise.resolve(true),
     diffs: fake({ status: () => undefined, start: () => undefined, findings: () => [] }),
+    setup: fake(),
     readFile: () => Promise.resolve('text'),
     files: fake({ diff: () => Promise.resolve('a diff') }),
     git: fake({
@@ -234,6 +235,10 @@ const PATHS = [
   '/api/status',
   '/api/refs',
   '/api/checkout',
+  '/setup',
+  '/api/setup',
+  '/api/setup/github',
+  '/api/setup/nope',
   '/api/workspaces/findings',
   '/api/diffs',
   '/api/diffs/stop',

@@ -180,6 +180,23 @@ export {
   renameBranch,
 } from './git/ref-edits.js';
 export {
+  addOrigin,
+  authorIdentity,
+  firstCommitPlan,
+  makeFirstCommit,
+  type FirstCommitPlan,
+} from './git/first-commit.js';
+export type {
+  RepositorySetup,
+  SetupAccount,
+  SetupDone,
+  SetupFirstCommit,
+  SetupLeftOut,
+  SetupLeftOutWhy,
+  SetupRequest,
+  SetupVisibility,
+} from './setup.js';
+export {
   commitStaged,
   parseWorkingStatus,
   stageFiles,

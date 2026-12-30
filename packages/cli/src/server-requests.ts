@@ -26,6 +26,7 @@ import {
   type EffortChange,
   type ModelChange,
   type PageAgentTerminalRequest,
+  type SetupRequest,
   type SuggestRequest,
   type ToCheckSettingChange,
   type WorkKind,
@@ -237,6 +238,28 @@ export function parseHiveChange(text: string): { on: boolean } {
   const value = JSON.parse(text) as Record<string, unknown> | null;
   if (typeof value?.on !== 'boolean') throw new Error('on: true or false');
   return { on: value.on };
+}
+
+/** `{ id, message?, github?, push? }`: what a new project's set-up does (NU11). */
+export function parseSetupRequest(text: string): SetupRequest {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  const { id, message, github, push } = value ?? {};
+  if (typeof id !== 'string' || id === '') throw new Error('id: the state shown (GET /api/setup)');
+  if (message !== undefined && typeof message !== 'string') throw new Error('message: a text');
+  if (push !== undefined && typeof push !== 'boolean') throw new Error('push: true or false');
+  let repository: SetupRequest['github'];
+  if (github !== undefined) {
+    const { name, visibility } = (github ?? {}) as Record<string, unknown>;
+    if (typeof name !== 'string' || (visibility !== 'private' && visibility !== 'public'))
+      throw new Error('github: a name, and a visibility, private or public');
+    repository = { name, visibility };
+  }
+  return {
+    id,
+    ...(message === undefined ? {} : { message }),
+    ...(repository ? { github: repository } : {}),
+    ...(push === undefined ? {} : { push }),
+  };
 }
 
 /** `{ action }`: a branch's change checked, or its check stopped (V120). */

@@ -165,6 +165,8 @@ export interface CommitRequest {
   /** Subject, a blank line, body. Empty with `amend`: the last commit's message kept. */
   message: string;
   amend?: boolean;
+  /** Commits with nothing staged too: an empty folder's first commit (NU11, decision 1343). */
+  allowEmpty?: boolean;
 }
 
 /**
@@ -174,16 +176,17 @@ export interface CommitRequest {
  */
 export async function commitStaged(
   repo: GitRepo,
-  { message, amend = false }: CommitRequest,
+  { message, amend = false, allowEmpty = false }: CommitRequest,
 ): Promise<{ sha: string }> {
   const empty = message.trim() === '';
-  if (!amend && (await workingChanges(repo)).staged.length === 0)
+  if (!amend && !allowEmpty && (await workingChanges(repo)).staged.length === 0)
     throw new GitRefused('nothing is staged: stage a file to commit it');
   if (!amend && empty) throw new GitRefused('a commit needs a message');
   const args = [
     'commit',
     '--quiet',
     ...(amend ? ['--amend'] : []),
+    ...(allowEmpty ? ['--allow-empty'] : []),
     // A line starting with "#" is the message's, not a comment.
     ...(empty ? ['--no-edit'] : ['--cleanup=whitespace', '--file=-']),
   ];
