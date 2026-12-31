@@ -12,7 +12,7 @@ import type {
   WorkspaceCommit,
   WorkspaceHiveDetail,
 } from '@symbiote/core';
-import { clockWords } from './hive-live.js';
+import { clockWords, tryWords } from './hive-live.js';
 import {
   costWords,
   foundBy,
@@ -367,7 +367,7 @@ export function checkRows(check: HiveCheck): RunCommand[] {
   const ran = steps.map((step): RunCommand => ({
     command: step.command,
     mark: step.ok ? 'passed' : 'failed',
-    time: clockWords(step.ms),
+    time: tryWords(step, clockWords(step.ms)),
   }));
   const rest = (check.commands ?? []).slice(steps.length);
   return [...ran, ...rest.map((command): RunCommand => ({ command, mark: 'skipped' }))];
@@ -376,16 +376,25 @@ export function checkRows(check: HiveCheck): RunCommand[] {
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const sentence = (text: string) => capital(text.replace(/[.\s]+$/, '')) + '.';
 
-/** Why Hive stopped a workspace (decision 865): its round cap, its budget, else its note. */
+/**
+ * Why Hive stopped a workspace (decision 865): its round cap, its budget, a check that fails with
+ * nothing changed, else its note; by the kind of stop (1361), an older record's by its rounds.
+ */
 export function stopWords(
-  detail: Pick<WorkspaceHiveDetail, 'step' | 'round' | 'rounds' | 'note'>,
+  detail: Pick<WorkspaceHiveDetail, 'step' | 'round' | 'rounds' | 'note' | 'stop'>,
 ): { title: string; why: string } | null {
   if (detail.step !== 'stuck') return null;
-  const note = detail.note ?? 'Hive cannot go on';
+  const { stop, note = 'Hive cannot go on' } = detail;
   if (note.startsWith('its spend reached its budget')) {
     return { title: 'Hive stopped at its budget', why: sentence(note) };
   }
-  if (detail.round >= detail.rounds && detail.rounds > 0) {
+  if (stop === 'check') {
+    return {
+      title: 'Hive stopped: its check keeps failing',
+      why: `${sentence(note)} Look at what it needs on this machine, then message the writer.`,
+    };
+  }
+  if (stop ? stop === 'rounds' : detail.round >= detail.rounds && detail.rounds > 0) {
     return {
       title: `Hive stopped after ${plural(detail.rounds, 'round')}`,
       why: `${sentence(note)} Each failure went back to the writer, and nothing landed.`,

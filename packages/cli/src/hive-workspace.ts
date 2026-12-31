@@ -93,6 +93,8 @@ export function hiveWorkspace(
         on,
         ...(record.checked ? { checked: record.checked } : {}),
         ...(record.note ? { note: record.note } : {}),
+        ...(record.step === 'stuck' && record.stop ? { stop: record.stop } : {}),
+        ...(record.open ? { open: record.open } : {}),
         checks: runs.checks,
         reviews: runs.reviews,
         ...(live ? { live } : {}),

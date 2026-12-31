@@ -307,16 +307,22 @@ const HIVE_QUEUE =
 
 /** What Hive sends the writer when the check failed (HV2). */
 const HIVE_CHECK = [
-  'Symbiote ran the check on {branch} at {at} (round {round} of {rounds}): `{command}` failed. ' +
-    'Its last lines:',
+  'Symbiote ran the check on {branch} at {at} (round {round} of {rounds}): `{command}` ' +
+    '{failed}. Its last lines:',
   '',
   '```',
   '{output}',
   '```',
   '',
+  // Decision 1365: a test database that never answered was sent as a problem of the code.
+  'Say first whether your change causes it.',
+  '',
   // AR2 (decision 739): "run the check yourself" had the writer run it before Symbiote did.
-  'Fix the cause and run the tests that failed, and the ones your fix touches, until they pass. ' +
-    'Then commit and end your turn: Symbiote runs the whole check again.',
+  '- If it does: fix the cause and run the tests that failed, and the ones your fix touches, ' +
+    'until they pass. Then commit and end your turn: Symbiote runs the whole check again.',
+  '- If it does not (a service of this machine that does not answer, no space left, a test your ' +
+    'change cannot reach): change nothing, say why in a few lines, and end your turn. Symbiote ' +
+    'runs the check again on the same commit, after a while if it fails again.',
 ].join('\n');
 
 /**

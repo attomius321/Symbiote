@@ -482,6 +482,23 @@ describe("a finished check's commands (decision 862)", () => {
     ]);
   });
 
+  it('says which command ran a second time (decision 1360)', () => {
+    expect(
+      checkRows(
+        check({
+          commands: ['pnpm check', 'pnpm test:e2e'],
+          steps: [
+            { command: 'pnpm check', ok: true, ms: 111_000, first: 90_000 },
+            { command: 'pnpm test:e2e', ok: false, ms: 408_000, first: 400_000 },
+          ],
+        }),
+      ),
+    ).toEqual([
+      { command: 'pnpm check', mark: 'passed', time: 'Second try, 1:51' },
+      { command: 'pnpm test:e2e', mark: 'failed', time: 'Second try, 6:48' },
+    ]);
+  });
+
   it('reads a check recorded before its steps (decision 693) as one row', () => {
     expect(checkRows(check({ ok: false, failed: 'npm test', ms: 12_000 }))).toEqual([
       { command: 'npm test', mark: 'failed', time: '0:12' },
@@ -552,6 +569,24 @@ describe('a stop and a landing in words (decisions 865, 866)', () => {
         }),
       )?.title,
     ).toBe('Hive stopped at its budget');
+    // The kind of stop says it (decision 1361), whatever the round.
+    expect(
+      stopWords(
+        detail({
+          step: 'stuck',
+          round: 3,
+          stop: 'check',
+          note: 'the check failed 5 times on the same commit, with nothing changed: npm test',
+        }),
+      ),
+    ).toEqual({
+      title: 'Hive stopped: its check keeps failing',
+      why: 'The check failed 5 times on the same commit, with nothing changed: npm test. Look at what it needs on this machine, then message the writer.',
+    });
+    expect(
+      stopWords(detail({ step: 'stuck', round: 3, stop: 'failed', note: 'its agent failed twice' }))
+        ?.title,
+    ).toBe('Hive stopped');
     expect(stopWords(detail({ step: 'stuck', note: 'its agent failed twice: exit 1' }))).toEqual({
       title: 'Hive stopped',
       why: 'Its agent failed twice: exit 1.',

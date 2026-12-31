@@ -132,6 +132,10 @@ export function pauseWords(reason: unknown): HiveWords {
     return { icon: 'trust', tone: 'you', what: 'Start held: folder not trusted' };
   }
   if (reason === 'unknown') return { icon: 'pause', tone: 'info', what: 'Paused: usage not known' };
+  // Decision 1365.
+  if (reason === 'check') {
+    return { icon: 'pause', tone: 'info', what: 'Paused: its check fails with nothing changed' };
+  }
   return { icon: 'pause', tone: 'info', what: 'Paused for usage' };
 }
 
@@ -169,7 +173,14 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
     }
     case 'check':
       return data.ok === true
-        ? { icon: 'check', tone: 'ok', what: 'Check passed' }
+        ? {
+            icon: 'check',
+            tone: 'ok',
+            what: 'Check passed',
+            ...(number(data, 'back')
+              ? { detail: 'nothing had changed, its round is given back' }
+              : {}),
+          }
         : {
             icon: 'check',
             tone: 'fail',

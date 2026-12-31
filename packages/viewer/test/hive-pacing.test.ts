@@ -9,6 +9,7 @@ import type {
 } from '@symbiote/core';
 import {
   goesOnWords,
+  pauseShort,
   pauseWords,
   spendWords,
   stepWords,
@@ -68,6 +69,24 @@ describe('the pause in words', () => {
     // A window that does not say when it resets.
     expect(pauseWords(pause({ until: undefined }), NOW)).toBe(
       'Paused: usage 92 % of the 5-hour window',
+    );
+  });
+
+  it('says what fails and when it is checked again, for a check that fails with nothing changed', () => {
+    const held = pause({
+      reason: 'check',
+      pauseAt: 0,
+      why: 'npm test',
+      until: iso(local(2026, 11, 2, 14, 15)),
+    });
+    expect(pauseWords(held, NOW)).toBe(
+      'Paused: npm test fails with nothing changed, it runs again at 14:15',
+    );
+    expect(pauseShort(held, NOW)).toBe('Paused, checks again at 14:15');
+    // A command long enough to hide the time.
+    const long = { ...held, why: `npx vitest run ${'packages/a/test '.repeat(8)}` };
+    expect(pauseWords(long, NOW)).toBe(
+      'Paused: the check fails with nothing changed, it runs again at 14:15',
     );
   });
 

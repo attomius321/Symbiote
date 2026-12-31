@@ -72,6 +72,19 @@ describe("Hive's words", () => {
     );
   });
 
+  it('says a check held on a commit it failed on before, and the round its pass gives back', () => {
+    expect(hiveWords('paused', { reason: 'check' })).toEqual({
+      ...{ icon: 'pause', tone: 'info', what: 'Paused: its check fails with nothing changed' },
+    });
+    expect(hiveWords('check', { ok: true, back: 1 })).toEqual({
+      ...{ icon: 'check', tone: 'ok', what: 'Check passed' },
+      detail: 'nothing had changed, its round is given back',
+    });
+    expect(hiveWords('check', { ok: true })).toEqual({
+      ...{ icon: 'check', tone: 'ok', what: 'Check passed' },
+    });
+  });
+
   it('leaves out what Hive writes for its own bookkeeping', () => {
     for (const kind of [
       'reviewing',

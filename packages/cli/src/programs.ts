@@ -1,6 +1,9 @@
 // How the CLI runs other programs: without a shell, with what they wrote (`runProgram`), with
 // input on their stdin (`runWithInput`), or through the shell as a terminal would (`runShell`).
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import type { Socket } from 'node:net';
+import { CHECK_MARK, stopCheckProcesses, type ProcessStopped } from './writer-processes.js';
 
 /** A program's run: its exit code (null when it could not start) and what it wrote. */
 export type Run = (
@@ -90,52 +93,45 @@ export const runWithInput: RunWithInput = (command, args, { cwd, input, timeoutM
 
 /**
  * Runs one check command in `cwd` through the shell: its exit code and what it wrote, and what it
- * writes as it comes (`onOutput`, V46a).
+ * writes as it comes (`onOutput`, V46a); `timedOut` when it was ended for its time.
  */
 export type RunCheck = (
   command: string,
   cwd: string,
   onOutput?: (chunk: string) => void,
-) => Promise<{ code: number | null; output: string }>;
+) => Promise<{ code: number | null; output: string; timedOut?: true }>;
 
 /** A check may take long (this repository's check, build and e2e: about 2.5 min). */
-const CHECK_TIMEOUT_MS = 60 * 60_000;
+export const CHECK_MINUTES = 60;
+const CHECK_TIMEOUT_MS = CHECK_MINUTES * 60_000;
 
-/** The shell's run of a command, its output and errors together, as a terminal shows them. */
-export const runShell: RunCheck = (command, cwd, onOutput) =>
-  new Promise((done) => {
-    let output = '';
-    const child = spawn(command, {
-      cwd,
-      shell: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    });
-    const timer = setTimeout(() => child.kill(), CHECK_TIMEOUT_MS);
-    const keep = (chunk: string) => {
-      onOutput?.(chunk);
-      output += chunk;
-      // Only the end is kept: a check can write megabytes.
-      if (output.length > 1_000_000) output = output.slice(-200_000);
-    };
-    child.stdout.setEncoding('utf8').on('data', keep);
-    child.stderr.setEncoding('utf8').on('data', keep);
-    child.on('error', (error) => {
-      clearTimeout(timer);
-      onOutput?.(`${error.message}\n`);
-      done({ code: null, output: `${output}${error.message}\n` });
-    });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      done({ code, output });
-    });
-  });
+/**
+ * The shell's run of a command, its output and errors together, as a terminal shows them; what it
+ * leaves running in `cwd` is stopped at its end (decision 1369). In this process's group: Ctrl+C
+ * in the terminal of `symbiote view` ends it too.
+ */
+export const runShell: RunCheck = async (command, cwd, onOutput) => {
+  const { code, output, timedOut } = await runCommand(command, cwd, {
+    group: false,
+    mark: randomUUID(),
+    ...(onOutput ? { onOutput } : {}),
+  }).done;
+  return { code, output, ...(timedOut ? { timedOut } : {}) };
+};
 
 /** A command running in a process group of its own (HV2): its leader's pid, its end, and a stop. */
 export interface GroupRun {
   pid: number | undefined;
-  /** Its exit code (null when it could not start, or was killed) and its output's end. */
-  done: Promise<{ code: number | null; output: string }>;
+  /**
+   * Its exit code (null when it could not start, or was killed) and its output's end; ended for its
+   * time (`timedOut`); with a `mark`, what it left running and was stopped (`left`).
+   */
+  done: Promise<{
+    code: number | null;
+    output: string;
+    timedOut?: true;
+    left?: ProcessStopped[];
+  }>;
   /** Ends the whole group: SIGTERM, then SIGKILL after `graceMs`. */
   kill(graceMs?: number): void;
 }
@@ -150,56 +146,125 @@ export type RunGroup = (
     onOutput?: (chunk: string) => void;
     /** Its environment; else this process's. */
     env?: Readonly<Record<string, string | undefined>>;
+    /**
+     * Its processes' mark (decision 1369): what it leaves running in `cwd`, out of its group too, is
+     * stopped before its end is told.
+     */
+    mark?: string;
   },
 ) => GroupRun;
 
 /**
- * Runs a command through the shell in a process group of its own (HV2, decision 654): Hive's
- * check, which Hive off or a resume after a killed `symbiote view` ends whole, its children
- * (`pnpm`, `vitest`, a browser) with it. The output's end is kept, as `runShell` keeps it.
+ * How long a command's output may stay silent after its shell ended before it counts as held by
+ * what the command left running (decision 1369), and how long at most.
  */
-export const runGroup: RunGroup = (
-  command,
-  cwd,
-  { timeoutMs = CHECK_TIMEOUT_MS, onOutput, env } = {},
-) => {
+const HELD_SILENT_MS = 1_000;
+const HELD_MS = 10_000;
+
+/**
+ * Starts a command through the shell, in a process group of its own or in this one's: the output's
+ * end kept, a time limit, its stop. A server it leaves running with its output (`npm start &`) does
+ * not keep it from ending: that lasted until its time ran out.
+ */
+function runCommand(
+  command: string,
+  cwd: string,
+  {
+    group,
+    timeoutMs = CHECK_TIMEOUT_MS,
+    onOutput,
+    env,
+    mark,
+  }: { group: boolean } & NonNullable<Parameters<RunGroup>[2]>,
+): GroupRun {
   let output = '';
+  let timedOut = false;
+  let lastOutput = 0;
+  const marked = mark ? { env: { ...(env ?? process.env), [CHECK_MARK]: mark } } : { env };
   const child = spawn(command, {
     cwd,
-    ...(env ? { env } : {}),
+    ...(marked.env ? marked : {}),
     shell: true,
-    detached: true,
+    detached: group,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
-  const kill = (graceMs = 3_000) => {
+  const signal = (name: NodeJS.Signals) => {
     if (child.pid === undefined) return;
-    killGroup(child.pid, 'SIGTERM');
+    if (group) killGroup(child.pid, name);
+    else child.kill(name);
+  };
+  const kill = (graceMs = 3_000) => {
+    signal('SIGTERM');
     setTimeout(() => {
-      if (child.exitCode === null && child.signalCode === null)
-        killGroup(child.pid ?? 0, 'SIGKILL');
+      if (child.exitCode === null && child.signalCode === null) signal('SIGKILL');
     }, graceMs).unref();
   };
-  const timer = setTimeout(() => kill(), timeoutMs);
+  const timer = setTimeout(() => {
+    timedOut = true;
+    kill();
+  }, timeoutMs);
   const keep = (chunk: string) => {
+    lastOutput = Date.now();
     output += chunk;
+    // Only the end is kept: a check can write megabytes.
     if (output.length > 1_000_000) output = output.slice(-200_000);
     onOutput?.(chunk);
   };
-  child.stdout.setEncoding('utf8').on('data', keep);
-  child.stderr.setEncoding('utf8').on('data', keep);
-  const done = new Promise<{ code: number | null; output: string }>((resolve) => {
+  const streams = [child.stdout, child.stderr];
+  for (const stream of streams) stream.setEncoding('utf8').on('data', keep);
+  const ended = new Promise<number | null>((resolve) => {
+    let held: ReturnType<typeof setInterval> | undefined;
+    const answer = (code: number | null) => {
+      clearTimeout(timer);
+      clearInterval(held);
+      resolve(code);
+    };
     child.on('error', (error) => {
-      clearTimeout(timer);
-      resolve({ code: null, output: `${output}${error.message}\n` });
+      keep(`${error.message}\n`);
+      answer(null);
     });
-    child.on('close', (code) => {
+    child.on('close', answer);
+    child.on('exit', (code) => {
       clearTimeout(timer);
-      resolve({ code, output });
+      const at = Date.now();
+      held = setInterval(() => {
+        const now = Date.now();
+        if (now - Math.max(at, lastOutput) >= HELD_SILENT_MS || now - at >= HELD_MS) answer(code);
+      }, HELD_SILENT_MS / 4);
     });
   });
+  const done = ended.then(async (code) => {
+    let left: ProcessStopped[] = [];
+    if (mark) {
+      // What it started with `&` in its group, then what left the group, by its mark.
+      if (group && child.pid !== undefined) killGroup(child.pid, 'SIGTERM');
+      left = await stopCheckProcesses({ worktree: cwd, check: mark }).catch(() => []);
+    }
+    // A process it left that is spared may hold the pipes: open they stay, since a write to a
+    // closed one would end it, but nothing here waits on them.
+    for (const stream of streams) {
+      stream.removeListener('data', keep);
+      stream.resume();
+      (stream as Partial<Socket>).unref?.();
+    }
+    return {
+      code,
+      output,
+      ...(timedOut ? { timedOut: true as const } : {}),
+      ...(left.length > 0 ? { left } : {}),
+    };
+  });
   return { pid: child.pid, done, kill };
-};
+}
+
+/**
+ * Runs a command through the shell in a process group of its own (HV2, decision 654): Hive's
+ * check, which Hive off or a resume after a killed `symbiote view` ends whole, its children
+ * (`pnpm`, `vitest`, a browser) with it.
+ */
+export const runGroup: RunGroup = (command, cwd, options = {}) =>
+  runCommand(command, cwd, { ...options, group: true });
 
 /** A program running in a process group of its own, its output and errors apart (HV3). */
 export interface ProgramGroupRun {

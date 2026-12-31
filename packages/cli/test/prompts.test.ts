@@ -233,7 +233,7 @@ describe('with no prompts set (V28)', () => {
     );
     expect(DEFAULT_PROMPTS['hive.start']).not.toContain('So commit everything');
     expect(DEFAULT_PROMPTS['hive.check']).toContain(
-      'Fix the cause and run the tests that failed, and the ones your fix touches, until they ' +
+      'fix the cause and run the tests that failed, and the ones your fix touches, until they ' +
         `pass. Then commit and end your turn: ${again}`,
     );
     expect(DEFAULT_PROMPTS['hive.review']).toContain(`Then commit and end your turn: ${again}`);
@@ -930,13 +930,19 @@ describe("Hive's prompts (HV2, decision 657)", () => {
       round: '1',
       rounds: '3',
       command: 'pnpm check',
+      failed: 'failed twice in a row',
       output: 'FAIL a.test.ts',
     });
     expect(text).toBe(
-      'Symbiote ran the check on feature/one at abc1234 (round 1 of 3): `pnpm check` failed. ' +
-        'Its last lines:\n\n```\nFAIL a.test.ts\n```\n\n' +
-        'Fix the cause and run the tests that failed, and the ones your fix touches, until they ' +
-        'pass. Then commit and end your turn: Symbiote runs the whole check again.',
+      'Symbiote ran the check on feature/one at abc1234 (round 1 of 3): `pnpm check` failed ' +
+        'twice in a row. Its last lines:\n\n```\nFAIL a.test.ts\n```\n\n' +
+        'Say first whether your change causes it.\n\n' +
+        '- If it does: fix the cause and run the tests that failed, and the ones your fix ' +
+        'touches, until they pass. Then commit and end your turn: Symbiote runs the whole check ' +
+        'again.\n' +
+        '- If it does not (a service of this machine that does not answer, no space left, a test ' +
+        'your change cannot reach): change nothing, say why in a few lines, and end your turn. ' +
+        'Symbiote runs the check again on the same commit, after a while if it fails again.',
     );
   });
 });

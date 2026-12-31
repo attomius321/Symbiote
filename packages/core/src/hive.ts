@@ -218,8 +218,12 @@ export interface HiveSandboxSetting {
  * (`unknown`), until a read succeeds. Kept in Hive's record of each workspace it held (`paused`).
  */
 export interface HivePause {
-  /** `trust` (HV7a, decision 1098): Claude Code does not trust `folder`; a writer's start waits. */
-  reason: 'usage' | 'unknown' | 'trust';
+  /**
+   * `trust` (HV7a, decision 1098): Claude Code does not trust `folder`; a writer's start waits.
+   * `check` (1365, 1368): the check failed again where nothing changed, `why` its command; this
+   * workspace's next check, or landing, waits `until` then.
+   */
+  reason: 'usage' | 'unknown' | 'trust' | 'check';
   /** The window over the threshold: its length (300: 5 hours, 10,080: a week), a model's scope. */
   minutes?: number;
   scope?: string;
@@ -229,7 +233,7 @@ export interface HivePause {
   pauseAt: number;
   /** When Hive goes on: the window's reset; absent when not known. */
   until?: string;
-  /** Why usage is not known: the read's words. */
+  /** Why usage is not known: the read's words; for `check`, the command that failed. */
   why?: string;
   /** The folder Claude Code does not trust (`trust`). */
   folder?: string;
@@ -377,6 +381,8 @@ export interface HiveCheckStep {
   command: string;
   ok: boolean;
   ms: number;
+  /** It failed at first, after this long, and ran once more (decision 1360): `ok` and `ms` are that run's. */
+  first?: number;
 }
 
 /** A check Hive ran on a workspace's branch (decision 654). */

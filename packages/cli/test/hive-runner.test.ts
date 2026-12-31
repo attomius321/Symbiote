@@ -1531,7 +1531,8 @@ describe('A check that passed is not run again on its commit (decision 716)', ()
     await runner.tick();
     await runner.idle();
     expect(await readHive(s.where, 'feature/flaky')).toMatchObject({ step: 'landing', round: 2 });
-    expect(runsOf(runs)).toBe(2);
+    // Two tries of the check that failed (decision 1360), one of the check that passed.
+    expect(runsOf(runs)).toBe(3);
   });
 });
 
@@ -1835,9 +1836,10 @@ describe('Hive lands on its own (HV4, decisions 767–770)', () => {
   });
 
   it("the merge's check fails: the writer is told; answered not its branch's, the same commit lands", async () => {
-    const flag = join(cache, 'flaky-once');
+    // Its first landing's two tries fail (decision 1368), its second landing passes.
+    const runs = join(cache, 'flaky-twice');
     const repo = repository([
-      `case "$PWD" in */merge) test -f ${flag} || { touch ${flag}; echo flaky e2e; exit 1; };; esac`,
+      `case "$PWD" in */merge) ${counted(runs)}; test "$(wc -l < '${runs}')" -gt 2 || { echo flaky e2e; exit 1; };; esac`,
     ]);
     const s = await setup(repo, { land: true });
     await s.turn(true);
@@ -1855,7 +1857,7 @@ describe('Hive lands on its own (HV4, decisions 767–770)', () => {
     expect(text).toContain('flaky e2e');
     expect((await readHive(s.where, 'feature/four'))?.landings?.[0]).toMatchObject({
       outcome: 'check-failed',
-      failed: expect.stringContaining('flaky-once') as unknown,
+      failed: expect.stringContaining('flaky-twice') as unknown,
     });
     const checks = (await readHive(s.where, 'feature/four'))?.checks.length;
     // "Not my branch's": no change.

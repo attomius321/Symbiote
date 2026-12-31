@@ -22,6 +22,7 @@ import { openCopy } from '../src/hive-folder.js';
 import type { ReviewDeps } from '../src/hive-review.js';
 import { type HiveRequests } from '../src/hive-request.js';
 import { merger, type Merger } from '../src/merges.js';
+import type { RunGroup } from '../src/programs.js';
 import {
   branchReviews,
   readReview,
@@ -54,10 +55,13 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
-/** A clock that moves a second each time it is read: every record and hook in order. */
+/**
+ * A clock that moves a second each time it is read, so every record and hook is in order, and as
+ * far as `skip` says.
+ */
 export function clock() {
   let at = Date.parse('2026-10-31T10:00:00.000Z');
-  return () => new Date((at += 1000));
+  return Object.assign(() => new Date((at += 1000)), { skip: (ms: number) => void (at += ms) });
 }
 
 /** Whether a process (a check's group leader) is still there. */
@@ -378,11 +382,18 @@ export interface Setup {
   /** Where the reviews' copies are, in Symbiote's cache. */
   copies: string;
   now: () => Date;
+  /** Moves that clock on. */
+  skip: (ms: number) => void;
   /** The merge queue's entries, as the runner reads them (decision 717). */
   queue: MergeEntry[];
   /** With `land` (HV4): the real merge queue Hive lands through. */
   merges?: Merger;
-  runner: (options?: { pid?: number; unseenMs?: number; requestPollMs?: number }) => HiveRunner;
+  runner: (options?: {
+    pid?: number;
+    unseenMs?: number;
+    requestPollMs?: number;
+    run?: RunGroup;
+  }) => HiveRunner;
   /** Turns Hive on or off as Settings does: the record, then this process's runner told. */
   turn: (on: boolean, runner?: HiveRunner) => Promise<void>;
   start: (branch: string, more?: { planFirst?: boolean; kind?: 'spike' }) => Promise<string>;
@@ -427,7 +438,8 @@ export async function setup(
     pid,
     unseenMs,
     requestPollMs = 0,
-  }: { pid?: number; unseenMs?: number; requestPollMs?: number } = {}) => {
+    run,
+  }: { pid?: number; unseenMs?: number; requestPollMs?: number; run?: RunGroup } = {}) => {
     const made = hiveRunner(git, cache, {
       hive,
       workspaces: service,
@@ -443,6 +455,7 @@ export async function setup(
         : {}),
       ...(pid ? { pid } : {}),
       ...(unseenMs === undefined ? {} : { unseenMs }),
+      ...(run ? { run } : {}),
       reviewer: {
         claude: () => Promise.resolve(reviewer.script),
         folders: () => Promise.resolve(folders),
@@ -460,6 +473,7 @@ export async function setup(
     reviewer,
     copies: join(cache, 'worktrees', git.id, 'hive-review'),
     now,
+    skip: now.skip,
     queue,
     ...(merges ? { merges } : {}),
     runner,

@@ -6,6 +6,7 @@ import { killGroup } from './programs.js';
 import type { ReviewPlace } from './reviews.js';
 import type { HiveContext } from './hive-context.js';
 import type { HiveRoundSteps } from './hive-round.js';
+import { stopCheckProcesses } from './writer-processes.js';
 
 /** The off step's functions. */
 export function hiveOff(
@@ -26,6 +27,24 @@ export function hiveOff(
   }: Pick<HiveRoundSteps, 'event' | 'queue' | 'save' | 'stopLeft' | 'turnOf'>,
 ) {
   /**
+   * Ends a check that another runner started, with what it left running in its worktree (decision
+   * 1369), out of its group too; whether it still ran.
+   */
+  async function endCheck(where: ReviewPlace, { branch, check }: HiveFile): Promise<boolean> {
+    if (!check) return false;
+    const killed = killGroup(check.pid, 'SIGKILL');
+    const summary = await workspaces.summaryOf(branch).catch(() => null);
+    if (check.log && summary) {
+      const worktree = summary.worktree.path;
+      const processes = await stopCheckProcesses({ worktree, check: check.log }).catch(() => []);
+      if (processes.length > 0) {
+        await event(where, branch, 'processes-stopped', { by: 'check', processes });
+      }
+    }
+    return killed;
+  }
+
+  /**
    * Hive turned off (decision 655): its checks killed, its working writers to stop, then what
    * every writer left running in its worktree (HV7a, decision 1096).
    */
@@ -35,8 +54,8 @@ export function hiveOff(
       if (running) {
         running.stopped = 'off';
         running.run.kill();
-      } else if (record.step === 'checking' && record.check) {
-        killGroup(record.check.pid, 'SIGKILL');
+      } else if (record.step === 'checking') {
+        await endCheck(where, record);
       }
       const review = reviews.get(record.branch);
       if (review) {
@@ -99,8 +118,8 @@ export function hiveOff(
         continue;
       }
       if (record.step === 'checking' && !checks.has(record.branch)) {
-        if (record.check && killGroup(record.check.pid, 'SIGKILL')) {
-          await event(where, record.branch, 'orphan-killed', { pid: record.check.pid });
+        if (await endCheck(where, record)) {
+          await event(where, record.branch, 'orphan-killed', { pid: record.check?.pid });
         }
         if (record.check || record.interrupted) {
           const again: HiveFile = { ...record };

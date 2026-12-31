@@ -91,7 +91,10 @@ describe('A turn nobody recorded (decision 1364)', () => {
     const s = await setup(repository(['test -f fixed.txt']));
     await s.turn(true);
     const { runner } = await unrecorded(s, 'feature/works');
-    await look(runner, 60);
+    for (let i = 0; i < 3; i++) {
+      s.skip(20 * 60_000);
+      await look(runner, 2);
+    }
     expect(await readHive(s.where, 'feature/works')).toMatchObject({
       step: 'writing',
       round: 2,

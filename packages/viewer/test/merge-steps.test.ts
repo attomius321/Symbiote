@@ -77,6 +77,18 @@ describe("a merge's page (V119)", () => {
     expect(page.commands).toEqual([{ command: 'npm test', mark: 'running', time: '0:12' }]);
   });
 
+  it('a command that ran a second time (decision 1368): said so, and the next one’s clock is its own', () => {
+    const commands = ['npm run lint', 'npm test'];
+    const steps = [{ command: 'npm run lint', ok: true, ms: 3_000, first: 5_000 }];
+    const again = checking({
+      check: { commands, source: 'package.json', started: iso(NOW - 12_000), steps },
+    });
+    expect(mergePage(again, { queue: [again], verdict, now: NOW }).commands).toEqual([
+      { command: 'npm run lint', mark: 'passed', time: 'Second try, 0:03' },
+      { command: 'npm test', mark: 'running', time: '0:04' },
+    ]);
+  });
+
   it('says where it is in the queue', () => {
     const first = checking();
     const second = entry({ id: 'm2', queued: iso(OK + 5000) });

@@ -226,10 +226,14 @@ export function goesOnWords(until: string, now: number): string {
   return `${DAYS[at.getDay()]} ${at.getDate()} ${MONTHS[at.getMonth()]} at ${time}`;
 }
 
+/** A longer command than this is "the check" in a pause's line, whose end says until when. */
+const NAMED = 40;
+
 /**
  * Hive's pause in words (HV5, decision 802): "Paused: usage 92 % of the 5-hour window, goes on at
  * 16:10"; "Paused: usage unknown (Claude's usage answered 429)"; "Paused: Claude Code does not
- * trust /tmp/hv12/loc" (HV7a).
+ * trust /tmp/hv12/loc" (HV7a); "Paused: npm test fails with nothing changed, it runs again at
+ * 14:15" (1365).
  */
 export function pauseWords(pause: HivePause, now: number): string {
   // HV7a (decision 1098): the writer's start waits until Claude Code trusts the folder.
@@ -239,6 +243,11 @@ export function pauseWords(pause: HivePause, now: number): string {
   if (pause.reason === 'unknown') {
     return `Paused: usage unknown${pause.why ? ` (${pause.why})` : ''}`;
   }
+  if (pause.reason === 'check') {
+    const what = pause.why && pause.why.length <= NAMED ? pause.why : 'the check';
+    const again = pause.until ? `, it runs again ${goesOnWords(pause.until, now)}` : '';
+    return `Paused: ${what} fails with nothing changed${again}`;
+  }
   const used = `usage ${Math.round(pause.percent ?? pause.pauseAt)} % of ${windowWords(pause.minutes, pause.scope)}`;
   return `Paused: ${used}${pause.until ? `, goes on ${goesOnWords(pause.until, now)}` : ''}`;
 }
@@ -247,6 +256,9 @@ export function pauseWords(pause: HivePause, now: number): string {
 export function pauseShort(pause: HivePause, now: number): string {
   if (pause.reason === 'trust') return 'Paused, its folder is not trusted';
   if (pause.reason === 'unknown') return 'Paused, usage not known';
+  if (pause.reason === 'check') {
+    return `Paused, checks again${pause.until ? ` ${goesOnWords(pause.until, now)}` : ''}`;
+  }
   return pause.until ? `Paused, goes on ${goesOnWords(pause.until, now)}` : 'Paused for usage';
 }
 

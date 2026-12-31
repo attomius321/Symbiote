@@ -122,6 +122,11 @@ export interface HiveFile {
   };
   checks: HiveCheck[];
   /**
+   * Rounds given back in this run (decision 1365): a check that failed passed later on the same
+   * commit, so the change had not caused it. `rounds` holds them.
+   */
+  given?: number;
+  /**
    * The commit the last check passed on: the one the running review is of (HV3), and the one
    * landing is asked for.
    */
@@ -159,7 +164,8 @@ export interface HiveFile {
   request?: HiveRequest;
   /**
    * Hive holds its next start of an agent for usage (HV5, decision 800): a window at or over the
-   * threshold until it resets, or usage unknown. Removed once the gate lets it start.
+   * threshold until it resets, or usage unknown. Removed once the gate lets it start. Or its next
+   * check, or landing, where the last ones failed with nothing changed (`check`, 1365, 1368).
    */
   paused?: HivePause;
   /** Its writer was never started: the gate held it at the workspace's start (HV5). */
@@ -229,8 +235,10 @@ function endOf(value: unknown): { ok: boolean; ms: number } | null {
 
 function stepOf(value: unknown): HiveCheckStep | null {
   const end = endOf(value);
-  const command = text((value as Record<string, unknown> | null)?.command);
-  return end && command ? { command, ...end } : null;
+  const v = value as Record<string, unknown> | null;
+  const command = text(v?.command);
+  if (!end || !command) return null;
+  return { command, ...end, ...(typeof v?.first === 'number' ? { first: v.first } : {}) };
 }
 
 const ends = (x: unknown) =>
@@ -407,12 +415,13 @@ function requestOf(value: unknown): HiveRequest | null {
   };
 }
 
+const PAUSES: readonly HivePause['reason'][] = ['usage', 'unknown', 'trust', 'check'];
+
 /** A pause as the record keeps it (HV5); null when it is not one. */
 export function pauseOf(value: unknown): HivePause | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
-  const reason =
-    v.reason === 'usage' || v.reason === 'unknown' || v.reason === 'trust' ? v.reason : null;
+  const reason = PAUSES.find((known) => known === v.reason) ?? null;
   const number = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null);
   const pauseAt = number(v.pauseAt);
   if (!reason || pauseAt === null || !text(v.since)) return null;
@@ -529,6 +538,7 @@ export function parseHive(value: unknown): HiveFile | null {
     ...(Array.isArray(v.landings)
       ? { landings: v.landings.map(landingOf).filter((l): l is HiveLanding => l !== null) }
       : {}),
+    ...(count(v.given) ? { given: count(v.given) } : {}),
     ...(count(v.merges) ? { merges: count(v.merges) } : {}),
     ...(count(v.decided) ? { decided: count(v.decided) } : {}),
     ...(count(v.restarted) ? { restarted: count(v.restarted) } : {}),
@@ -564,12 +574,13 @@ function spentOf(value: unknown): { writer: number; at: string } | null {
 
 /**
  * A pause the card shows (HV5): the record's, while its step waits to start an agent (the writer's
- * turn or the running review).
+ * turn or the running review), or to check or land again (decisions 1365, 1368).
  */
-export const shownPause = (record: HiveFile): HivePause | undefined =>
-  record.paused && (record.step === 'writing' || record.step === 'reviewing')
-    ? record.paused
-    : undefined;
+export const shownPause = (record: HiveFile): HivePause | undefined => {
+  const held: readonly HiveStep[] =
+    record.paused?.reason === 'check' ? ['checking', 'landing'] : ['writing', 'reviewing'];
+  return held.includes(record.step) ? record.paused : undefined;
+};
 
 /** A Hive workspace's record; null when there is none, or it is not one. */
 export async function readHive(where: ReviewPlace, branch: string): Promise<HiveFile | null> {

@@ -279,6 +279,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     placeholders: [
       { name: 'output', about: 'the last lines of the check’s output', required: true },
       { name: 'command', about: 'the command that failed' },
+      { name: 'failed', about: '“failed twice in a row” or “did not end within 60 minutes”' },
       { name: 'branch', about: 'the workspace’s branch' },
       { name: 'at', about: 'the commit checked, short' },
       { name: 'round', about: 'the writer’s round' },

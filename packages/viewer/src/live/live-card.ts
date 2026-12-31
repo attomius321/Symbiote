@@ -6,6 +6,7 @@
 // first. Pure: `liveCardReads` says what to read, `liveCard` what the details say once it is read.
 import type {
   ActivityEntry,
+  HiveCheckStep,
   HiveLogLine,
   HiveSpend,
   IssueRecord,
@@ -24,7 +25,7 @@ import { timeOfDay } from '../ui/clock-words.js';
 import { plural } from '../ui/plural.js';
 import { shownCommand } from '../workspaces/activity/classify.js';
 import { durationText } from '../workspaces/activity/words.js';
-import { checkSteps, clockWords } from '../workspaces/hive-live.js';
+import { checkSteps, clockWords, tryWords } from '../workspaces/hive-live.js';
 import {
   costWords,
   durationWords,
@@ -322,15 +323,17 @@ export function checkLines(
   if (!check) return { lines: [] };
   const end = `On ${short(check.at)}`;
   const steps = check.steps ?? [];
-  const how = (ok: boolean, ms: number): Pick<LiveSaid, 'mark' | 'end'> => ({
-    mark: ok ? 'passed' : 'failed',
-    end: { words: checkTime(ms), tone: ok ? 'idle' : 'fail' },
+  const how = (
+    step: Pick<HiveCheckStep, 'ok' | 'ms' | 'first'>,
+  ): Pick<LiveSaid, 'mark' | 'end'> => ({
+    mark: step.ok ? 'passed' : 'failed',
+    end: { words: tryWords(step, checkTime(step.ms)), tone: step.ok ? 'idle' : 'fail' },
   });
   if (steps.length === 0) {
     const words = check.ok ? 'Passed' : `Failed${check.failed ? `: ${check.failed}` : ''}`;
-    return { lines: [{ words, ...how(check.ok, check.ms) }], end };
+    return { lines: [{ words, ...how({ ok: check.ok, ms: check.ms }) }], end };
   }
-  const ran = steps.map((step): LiveSaid => ({ words: step.command, ...how(step.ok, step.ms) }));
+  const ran = steps.map((step): LiveSaid => ({ words: step.command, ...how(step) }));
   const rest = (check.commands ?? [])
     .slice(steps.length)
     .map((command): LiveSaid => ({ mark: 'waiting', words: command }));
@@ -820,8 +823,9 @@ function heldRows(input: LiveCardInput): Row[] {
   for (const g of input.groups) {
     const workspace = g.branch !== undefined ? workspaceOf(input, g.branch) : undefined;
     const pause = workspace?.hive?.pause;
-    if (!workspace || !pause || pause.reason === 'trust' || workspace.agent.state === 'working')
-      continue;
+    // A folder to trust and a check that fails again are not the limits' to hold.
+    if (!workspace || !pause || pause.reason === 'trust' || pause.reason === 'check') continue;
+    if (workspace.agent.state === 'working') continue;
     rows.push({
       tone: 'info',
       words: input.groupWords[g.key]?.title ?? workspaceName(workspace),
