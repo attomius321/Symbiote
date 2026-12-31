@@ -374,11 +374,13 @@ test('Settings lists Hive’s prompts only while Hive is on', async ({ page }) =
   // Hive mode under This repository.
   await group.locator('.settings-fold-head').click();
   await expect(group.getByRole('button')).toHaveText([
-    'Hive12',
+    'Hive13',
     // The classifier's (HV9b): the first step of Hive's loop from an issue.
     'Classifier',
     'Start',
     'Start from an Issue',
+    // What an agent started again is told besides its brief (decision 1390).
+    'Start Again',
     'Check Failed',
     'Defects Proven',
     'Not Committed',
@@ -396,5 +398,5 @@ test('Settings lists Hive’s prompts only while Hive is on', async ({ page }) =
   await group.getByRole('button', { name: 'Check failed' }).click();
   await expect(
     page.locator('.settings-editor').getByRole('textbox', { name: 'Check failed prompt' }),
-  ).toHaveValue(/`\{command\}` failed/);
+  ).toHaveValue(/`\{command\}` \{failed\}/);
 });

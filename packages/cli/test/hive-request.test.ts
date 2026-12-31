@@ -14,6 +14,7 @@ import {
   requestBody,
   setIssueLandsBy,
   setLandsBy,
+  smallOnes,
 } from '../src/hive-request.js';
 
 const repos: TestRepo[] = [];
@@ -171,6 +172,21 @@ describe("the request's description", () => {
         "Opened by Symbiote's Hive. Merge this pull request to land it; close it to stop the workspace. The forge's CI is not waited on.",
       ].join('\n\n'),
     );
+  });
+});
+
+describe('the small defects that reviews named and left (decision 1393)', () => {
+  const review = (round: number, minor?: string[]) => ({
+    ...{ round, at: 'a'.repeat(40), verdict: 'approved' as const, ms: 1, findings: [] },
+    ...(minor ? { minor } : {}),
+  });
+
+  it('are listed once each with their round, in the request’s description too', () => {
+    const record = { checks: [], reviews: [review(1), review(2, ['a', 'b']), review(3, ['b'])] };
+    const small = smallOnes(record);
+    expect(small).toEqual(['Round 2: a', 'Round 2: b']);
+    const body = requestBody(record, { brief: 'B', approval: 'A', small, kind: 'github' });
+    expect(body).toContain('named and left as they are:\n\n- Round 2: a\n- Round 2: b\n\n**A**');
   });
 });
 

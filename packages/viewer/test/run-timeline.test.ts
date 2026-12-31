@@ -520,6 +520,12 @@ describe("a round's review as its step (decision 864, V119)", () => {
     expect(
       reviewStep(review({ model: 'claude-opus-5-5', effort: 'high', ms: 192_000 }), check({})),
     ).toEqual({ state: 'ok', words: 'No defect proven', end: 'Opus 5.5, high, 3:12, $0.42' });
+    // The small defects it named and did not send (decision 1393).
+    const left = review({ minor: ['a', 'b'] });
+    expect(reviewStep(left, check({})).words).toBe('No defect proven, 2 small ones left');
+    expect(reviewStep(review({ minor: ['a'] }), check({})).words).toBe(
+      'No defect proven, 1 small one left',
+    );
     expect(
       reviewStep(
         review({ verdict: 'changes', findings: [finding('a'), finding('b', false)] }),

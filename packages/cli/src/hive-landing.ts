@@ -12,6 +12,7 @@ import type { HiveContext } from './hive-context.js';
 import { awaiting, type HiveRoundSteps, lastLines, QUEUED } from './hive-round.js';
 import type { HiveCheckSteps } from './hive-checking.js';
 import { requestWords, type HiveForgeSteps, approvalOf } from './hive-forge.js';
+import { smallOnes, smallOnesText } from './hive-request.js';
 import { refusedByCheckout } from './merge-land.js';
 
 /** The merge queue's states while a merge runs or waits its turn. */
@@ -199,7 +200,12 @@ export function hiveLand(
     }
     await lander.reviews.finish(
       info,
-      { event: 'approve', body: approvalOf(record, tip), comments: [], via: 'hive' },
+      {
+        event: 'approve',
+        body: [approvalOf(record, tip), ...smallOnesText(smallOnes(record))].join('\n\n'),
+        comments: [],
+        via: 'hive',
+      },
       () => Promise.reject(new Error('a landing has no comment')),
     );
     if (requests && forge)

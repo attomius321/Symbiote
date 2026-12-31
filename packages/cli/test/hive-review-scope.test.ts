@@ -1,8 +1,20 @@
 // What each running review of a branch is asked to look at (fix/hive-night-problems, decision
 // 1391). In the records of this machine 32 of 52 later reviews found defects again, most of them
 // small cases in code the first review had been through: rounds ran out with nothing serious left.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { gitIn, ONE_FINDING, ONE_TEST, repository, setup, type Setup } from './hive-harness.js';
+import { approvalOf } from '../src/hive-forge.js';
+import { hiveEventsPath, readHive } from '../src/hive-record.js';
+import { smallOnes } from '../src/hive-request.js';
+import {
+  gitIn,
+  lastVerdict,
+  ONE_FINDING,
+  ONE_TEST,
+  repository,
+  setup,
+  type Setup,
+} from './hive-harness.js';
 
 /** A defect that Symbiote's rerun proves on any commit. */
 const found = {
@@ -11,12 +23,12 @@ const found = {
 };
 
 /** A workspace whose first review found a defect, its writer at work again. */
-async function reviewedOnce(branch: string) {
+async function reviewedOnce(branch: string, next: object = {}, land = false) {
   const repo = repository(['true']);
-  const s = await setup(repo);
+  const s = await setup(repo, { land });
   await s.turn(true);
   const worktree = await s.start(branch);
-  s.reviewer.answers([found, {}]);
+  s.reviewer.answers([found, next]);
   const runner = s.runner();
   await s.fake.endTurn(worktree, { files: { 'one.txt': 'uno\n' } });
   await look(runner);
@@ -46,6 +58,28 @@ describe('A running review', () => {
     expect(prompt).toMatch(/Files: fixed\.txt\./);
     expect(prompt).not.toContain('Theirs, on main');
     expect(prompt).not.toMatch(/Files: .*theirs\.txt/);
+  });
+
+  it('names small defects in the rest of the change: kept, said in the approval, not sent', async () => {
+    const small = 'A name of 200 letters is cut without a sign.';
+    const answer = { summary: 'Fixed.', ran: 'all', findings: [], minor: [small] };
+    const { s, worktree, runner } = await reviewedOnce('feature/small', { answer }, true);
+    await s.fake.endTurn(worktree, { files: { 'fixed.txt': 'yes\n' } });
+    await look(runner);
+    const record = await readHive(s.where, 'feature/small');
+    expect(record).toMatchObject({ step: 'landing', round: 2 });
+    expect(record?.reviews[1]).toMatchObject({ verdict: 'approved', minor: [small] });
+    const lines = readFileSync(hiveEventsPath(s.where, 'feature/small'), 'utf8').trim().split('\n');
+    const told = lines.map((line) => JSON.parse(line) as { kind: string });
+    expect(told.findLast((event) => event.kind === 'review')).toMatchObject({ minor: 1 });
+    // The approval that Hive writes says it, with each one's words.
+    await look(runner);
+    expect(approvalOf(record!, record!.reviews[1]!.at)).toMatch(
+      /reviewed \(approved, round 2\); 1 small defect left as it is\.$/,
+    );
+    expect(smallOnes(record!)).toEqual([`Round 2: ${small}`]);
+    const verdict = await lastVerdict(s, 'feature/small');
+    expect(verdict?.summary).toContain(`left as they are:\n\n- Round 2: ${small}`);
   });
 
   it('goes through all of a branch whose history was written anew', async () => {

@@ -217,7 +217,13 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
         return { icon: 'bug', tone: 'idle', what };
       }
       if (data.verdict === 'approved') {
-        return { icon: 'review', tone: 'ok', what: 'Review passed: no defect proven' };
+        const minor = number(data, 'minor') ?? 0;
+        return {
+          icon: 'review',
+          tone: 'ok',
+          what: 'Review passed: no defect proven',
+          ...(minor > 0 ? { detail: `${plural(minor, 'small one')} left` } : {}),
+        };
       }
       return { icon: 'review', tone: 'fail', what: 'Review failed' };
     }

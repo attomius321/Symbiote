@@ -310,6 +310,7 @@ function reviewOf(value: unknown): HiveReview | null {
     ...(typeof v.cost === 'number' && v.cost >= 0 ? { cost: v.cost } : {}),
     ...(text(v.summary) ? { summary: text(v.summary) } : {}),
     ...(text(v.ran) ? { ran: text(v.ran) } : {}),
+    ...(texts(v.minor).length > 0 ? { minor: texts(v.minor) } : {}),
     ...(text(v.error) ? { error: text(v.error) } : {}),
     ...(text(v.model) ? { model: text(v.model) } : {}),
     ...(text(v.effort) ? { effort: text(v.effort) } : {}),

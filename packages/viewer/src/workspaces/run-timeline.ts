@@ -125,6 +125,9 @@ function writerWords(
 const defects = (n: number) => (n === 1 ? 'a defect' : plural(n, 'defect'));
 const testsOf = (n: number) => (n === 1 ? 'its test' : 'their tests');
 const moreUnproven = (n: number) => (n > 0 ? `, ${n} more not proven` : '');
+/** The small defects a review named and did not send to the agent (decision 1393). */
+const smallLeft = ({ minor }: HiveReview) =>
+  minor?.length ? `, ${plural(minor.length, 'small one')} left` : '';
 
 /** What a round came to: the review's verdict, else the check's. */
 function cameTo(
@@ -154,7 +157,14 @@ function cameTo(
         ...(proven[0] ? { says: proven[0].defect } : {}),
       };
     case 'approved':
-      return { name: 'Review approved it', state: 'ok', words: 'No defect proven', ...cost };
+      return {
+        ...{
+          name: 'Review approved it',
+          state: 'ok',
+          words: `No defect proven${smallLeft(review)}`,
+        },
+        ...cost,
+      };
     case 'failed':
     case 'unavailable':
       if (check && !check.ok) break;
@@ -434,7 +444,7 @@ export function reviewStep(review: HiveReview | undefined, check: HiveCheck | un
   const step = (state: ItemState, words: string): RunStep => ({ state, words, end });
   switch (review.verdict) {
     case 'approved':
-      return step('ok', 'No defect proven');
+      return step('ok', `No defect proven${smallLeft(review)}`);
     case 'changes': {
       if (proven.length === 0 && unproven.length > 0) {
         const reported = `Reported ${defects(unproven.length)}`;

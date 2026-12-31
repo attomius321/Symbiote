@@ -10,6 +10,7 @@ import {
   lastRoundNote,
   parseReviewAnswer,
   readReviewerConfig,
+  REVIEW_SCHEMA,
   reviewerArgs,
   reviewerSettings,
   reviewPrompt,
@@ -248,8 +249,11 @@ describe('what a review looks at (decisions 1391, 1392)', () => {
     expect(prompt).toContain('src/draft.ts, test/draft.test.ts');
     expect(prompt).toContain('git log -p --first-parent --diff-merges=cc bbbbbbb..ccccccc');
     expect(prompt).toMatch(/only a serious defect/);
-    // What it leaves out is recorded, not silent.
-    expect(prompt).toContain('name it in your summary');
+    // What it leaves out is recorded, not silent (decision 1393).
+    expect(prompt).toContain('name it under "minor", in one line');
+    expect(HIVE_REVIEW_ANSWER).toContain('"minor"');
+    expect(REVIEW_SCHEMA.properties.minor).toEqual({ type: 'array', items: { type: 'string' } });
+    expect(REVIEW_SCHEMA.required).not.toContain('minor');
     expect(prompt).toContain('You have 30 minutes');
     expect(prompt).not.toContain('This is the first review');
   });
@@ -270,6 +274,21 @@ describe('what a review looks at (decisions 1391, 1392)', () => {
     expect(prompt).toContain('- c19\n- and 10 more');
     expect(prompt).toContain('f59 and 30 more');
     expect(prompt).not.toContain('c20');
+  });
+});
+
+describe('the small defects a review names and does not report (decision 1393)', () => {
+  const answer = (minor: unknown) =>
+    parseReviewAnswer({ summary: 's', ran: 'r', findings: [], minor })?.minor;
+
+  it('are read as lines: words alone, in one line each, twenty at most', () => {
+    expect(answer(['  The title\n is cut at 200 letters ', 3, '', null])).toEqual([
+      'The title is cut at 200 letters',
+    ]);
+    expect(answer(Array.from({ length: 30 }, (_, i) => `d${i}`))).toHaveLength(20);
+    expect(answer(['x'.repeat(900)])?.[0]).toHaveLength(400);
+    expect(answer([])).toBeUndefined();
+    expect(answer('one')).toBeUndefined();
   });
 });
 

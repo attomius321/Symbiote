@@ -82,6 +82,9 @@ export const REVIEWER_BUDGET_USD = 5;
 const MAX_FINDINGS = 10;
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 200_000;
+/** The small defects it names beside them (decision 1393), and each one's characters, at most. */
+const MAX_MINOR = 20;
+const MAX_MINOR_CHARS = 400;
 /** The last lines of a rerun's output kept, and their characters at most. */
 const OUTPUT_LINES = 40;
 const OUTPUT_CHARS = 4_000;
@@ -108,6 +111,7 @@ export const REVIEW_SCHEMA = {
         required: ['defect', 'test', 'command', 'files'],
       },
     },
+    minor: { type: 'array', items: { type: 'string' } },
   },
   required: ['summary', 'ran', 'findings'],
 } as const;
@@ -239,7 +243,7 @@ function scopeOf(tip: string, since: ChangedSince | undefined): string[] {
             `2. What changed since ${short(since.at)}, and what it touches: a fix can break what is near it.`,
           ]
         : []),
-      `${since.commits.length > 0 ? 3 : 2}. The rest of the change, where you report only a serious defect: one that loses or corrupts data, lets in someone it should not, stops a person in an ordinary case, or leaves out what the brief asks for. A small or rare defect there is no finding now: name it in your summary, in one line.`,
+      `${since.commits.length > 0 ? 3 : 2}. The rest of the change, where you report only a serious defect: one that loses or corrupts data, lets in someone it should not, stops a person in an ordinary case, or leaves out what the brief asks for. A small or rare defect there is no finding now: name it under "minor", in one line.`,
     ].join('\n'),
     time,
   ];
@@ -324,14 +328,20 @@ export function parseReviewAnswer(value: unknown): {
   summary: string;
   ran: string;
   findings: { defect: string; test: string; command: string; files: string[] }[];
+  minor?: string[];
 } | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
   if (!Array.isArray(v.findings)) return null;
   const text = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
+  const minor = (Array.isArray(v.minor) ? v.minor : [])
+    .map((x) => text(x).replace(/\s+/g, ' ').slice(0, MAX_MINOR_CHARS))
+    .filter(Boolean)
+    .slice(0, MAX_MINOR);
   return {
     summary: text(v.summary),
     ran: text(v.ran),
+    ...(minor.length > 0 ? { minor } : {}),
     findings: (v.findings as unknown[]).flatMap((item) => {
       if (!item || typeof item !== 'object') return [];
       const f = item as Record<string, unknown>;
@@ -663,6 +673,7 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     const told = {
       ...(said.summary ? { summary: said.summary } : {}),
       ...(said.ran ? { ran: said.ran } : {}),
+      ...(said.minor ? { minor: said.minor } : {}),
       ...(cost !== undefined ? { cost } : {}),
     };
     if (said.findings.length === 0) return ended('approved', told);

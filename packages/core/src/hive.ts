@@ -367,6 +367,11 @@ export interface HiveReview {
   /** The reviewer's summary, and what it ran. */
   summary?: string;
   ran?: string;
+  /**
+   * The small defects it named in what an earlier review went through, a line each: no findings, and
+   * not sent to the writer (decision 1393). Absent where it named none.
+   */
+  minor?: string[];
   error?: string;
   /** The model and level it was asked on. */
   model?: string;

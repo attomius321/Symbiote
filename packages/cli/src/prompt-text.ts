@@ -402,7 +402,7 @@ A defect you only suspect, a matter of style, or a case the brief does not cover
  * The answer the running reviewer is asked for, after its instructions: Symbiote reads it, so a
  * project cannot change it (decision 169's rule). Its JSON schema is `--json-schema`'s.
  */
-export const HIVE_REVIEW_ANSWER = `Answer with the JSON your answer's schema asks for: "summary", a sentence or two; "ran", what you ran and what passed; "findings", one for each defect a test of yours shows failing, each with "defect" (what is wrong, in which case), "test" (the failing test's name, as the command's output prints it), "command" (runs that test from the repository's root, and fails because of the defect) and "files" (the test's files, repo-relative). With no defect, "findings" is empty.`;
+export const HIVE_REVIEW_ANSWER = `Answer with the JSON your answer's schema asks for: "summary", a sentence or two; "ran", what you ran and what passed; "findings", one for each defect a test of yours shows failing, each with "defect" (what is wrong, in which case), "test" (the failing test's name, as the command's output prints it), "command" (runs that test from the repository's root, and fails because of the defect) and "files" (the test's files, repo-relative). With no defect, "findings" is empty. "minor" lists the small defects that your prompt asks you to name and not to report, a line each: what is wrong, and where. Leave it out when there is none.`;
 
 /**
  * The advisor's instructions (V75): its system prompt, the brief its message. The model guide is

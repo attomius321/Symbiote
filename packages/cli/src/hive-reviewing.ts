@@ -239,6 +239,7 @@ export function hiveReviewing(
       kept,
       dropped: review.findings.length - kept - unproven,
       ...(unproven > 0 ? { unproven } : {}),
+      ...(review.minor ? { minor: review.minor.length } : {}),
       ms: review.ms,
       ...(review.cost !== undefined ? { cost: review.cost } : {}),
       ...(review.error ? { error: review.error } : {}),

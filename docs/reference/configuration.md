@@ -492,8 +492,9 @@ reviews after it look at less, so that a big change gets through its rounds:
 | The rest of the change | Only a serious defect: data lost or corrupted, someone let in who should not be, an ordinary case that stops a person, something the brief asks for left out |
 
 A small defect that a later review sees in the rest of the change does not go to the agent. The
-review names it in its summary, which the workspace's **Activity** tab shows. If the branch's
-history was written anew since the last review, the next one goes through all of it again.
+review names it, and you find it under that review in the workspace's **Run** view and in the text of
+Hive's approval, or of the pull or merge request. If the branch's history was written anew since the
+last review, the next one goes through all of it again.
 
 Some systems refuse such a layer, such as Linux before 5.11, or Ubuntu where its AppArmor rules hold
 bubblewrap back. There the review works in a copy: a clone at the commit, with what git ignores in
