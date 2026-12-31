@@ -519,7 +519,7 @@ function ReviewerReach() {
   return (
     <Row name={name} about={reachHelp(setting?.reach ?? 'confined')}>
       <Choice
-        label={name}
+        label="The reviewer reaches"
         choices={REACHES}
         value={setting?.reach}
         disabled={busy || !setting}
