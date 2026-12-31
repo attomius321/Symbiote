@@ -68,8 +68,10 @@ const NUCLEUS: PageAgentSpec = {
     const { text } = readPrompts(root);
     if (name !== NUCLEUS_NAMES.hive) return nucleusInstructions(text.nucleus, name);
     const watch = readWatchConfig(root);
+    const { rounds, restarts } = readPacingConfig(root);
     const hive = hiveNucleusText(text, {
-      rounds: readPacingConfig(root).rounds,
+      rounds,
+      restarts,
       ...(watch.on ? { queue: { label: watch.label, atOnce: readQueueConfig(root).atOnce } } : {}),
     });
     return nucleusInstructions(text.nucleus, name, hive);

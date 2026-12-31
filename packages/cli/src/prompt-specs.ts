@@ -381,6 +381,11 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     placeholders: [
       { name: 'rounds', about: 'how many rounds before Hive stops: hive.rounds, 5 unless set' },
       {
+        name: 'restarts',
+        about:
+          'how many restarts each kind of stop gets without your Confirm, as “1 restart”: hive.restarts, 1 unless set',
+      },
+      {
         name: 'queue',
         about: 'the prompt Issue queue while the label watch is on; else its line goes',
       },

@@ -107,10 +107,15 @@ export const GROUP_NAMES: Record<OrchestratorGroup, string> = {
   marks: 'Marking merged',
 };
 
-/** What each orchestrated tool does at once, its limit (decision 1124), as its description says. */
+/** Where the person sets how many restarts go without a Confirm (decisions 1359, 1370). */
+export const RESTARTS_SETTING = 'Settings → Hive Mode → Limits, Restarts without you';
+
+/**
+ * What each orchestrated tool does at once, its limit (decision 1124), as its description says;
+ * `{times}`: the person's restarts for each kind of stop (1370).
+ */
 const AT_ONCE_LIMITS: Record<string, string> = {
-  restart_agent:
-    "on a workspace Hive stopped, once for each kind of stop, never past a budget, sandbox, landing or closed-request stop, nor while Hive's usage pause holds",
+  restart_agent: `on a workspace Hive stopped, {times} for each kind of stop, never past a budget, sandbox, landing or closed-request stop, nor while Hive's usage pause holds`,
   queue_merge:
     "for a workspace Hive stopped, at the commit its check passed on and its running reviewer did not ask to change, queued as Hive's",
   finish_review:
@@ -125,12 +130,14 @@ const AT_ONCE_LIMITS: Record<string, string> = {
   mark_merged: 'as described',
 };
 
+const timesWords = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `up to ${n} times`);
+
 /**
  * What an orchestrated tool says in ASKS's place for a proven Alpha Ceph call with its group on
- * while Hive is on (NU10, decision 1127).
+ * while Hive is on (NU10, decision 1127); `restarts`, the person's for each kind of stop.
  */
-export const actsAtOnce = (name: string, group: OrchestratorGroup) =>
-  ` Acts at once, without the person's Confirm, ${AT_ONCE_LIMITS[name] ?? 'as described'}: Hive mode is on and they turned on Alpha Ceph as orchestrator → ${GROUP_NAMES[group]}. Otherwise it waits for the person's Confirm in Symbiote, 10 minutes at most, and its answer says why. Say first in one line what you do.`;
+export const actsAtOnce = (name: string, group: OrchestratorGroup, restarts: number) =>
+  ` Acts at once, without the person's Confirm, ${(AT_ONCE_LIMITS[name] ?? 'as described').replace('{times}', timesWords(restarts))}: Hive mode is on and they turned on Alpha Ceph as orchestrator → ${GROUP_NAMES[group]}. Otherwise it waits for the person's Confirm in Symbiote, 10 minutes at most, and its answer says why. Say first in one line what you do.`;
 
 const branch = { type: 'string', description: "A workspace's branch, as feature/x" };
 

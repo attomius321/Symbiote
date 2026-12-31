@@ -5,6 +5,7 @@ import type { HivePause } from '@symbiote/core';
 import type { HiveStopKind } from './hive-record.js';
 import type { HiveFacts, Orchestrator } from './orchestrator.js';
 import type { McpServices } from './mcp-context.js';
+import { plural, RESTARTS_SETTING } from './mcp-tools.js';
 
 /** What lets an asked call go at once (decision 1124): why it asks anyway, or what it does instead. */
 export interface AtOnce {
@@ -53,10 +54,15 @@ export async function hiveOf(
 }
 
 /**
- * `restart_agent`'s limit: only a workspace Hive stopped, once for each kind of stop (a restart
- * resets the round and answer caps, decision 1124); never past a stop only the person resolves.
+ * `restart_agent`'s limit: only a workspace Hive stopped, as many times for each kind of stop as
+ * the person's setting says (`restarts`, decision 1370; a restart resets the round and answer caps,
+ * 1124); never past a stop only the person resolves.
  */
-export function restartLimit(branch: string, facts: HiveFacts): string | undefined {
+export function restartLimit(
+  branch: string,
+  facts: HiveFacts,
+  restarts: number,
+): string | undefined {
   if (facts.step !== 'stuck') {
     return `Hive is driving ${branch} (${facts.step}): it starts its agent itself`;
   }
@@ -65,9 +71,12 @@ export function restartLimit(branch: string, facts: HiveFacts): string | undefin
   if (PERSON_STOPS.has(stop)) {
     return `Hive stopped ${branch} for ${STOP_WORDS[stop]}: the person decides`;
   }
+  if (restarts === 0) {
+    return `Hive stopped ${branch} for ${STOP_WORDS[stop]}, and no restart goes without a Confirm (${RESTARTS_SETTING}): starting it again is the person's choice`;
+  }
   const times = facts.stops.filter((s) => s === stop).length;
-  if (times > 1) {
-    return `Hive stopped ${branch} a ${ordinal(times)} time for ${STOP_WORDS[stop]}: starting it again once more is the person's choice`;
+  if (times > restarts) {
+    return `Hive stopped ${branch} a ${ordinal(times)} time for ${STOP_WORDS[stop]}, past the ${plural(restarts, 'restart')} each kind of stop gets without a Confirm (${RESTARTS_SETTING}): starting it again once more is the person's choice`;
   }
   return undefined;
 }

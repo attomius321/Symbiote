@@ -810,7 +810,7 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
       nucleusInstructions(
         DEFAULT_PROMPTS.nucleus,
         'Alpha Ceph',
-        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 5 }),
+        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 5, restarts: 1 }),
       ),
     );
     // The label watch off (the default): not a word of the issue queue (decision 1154).
@@ -840,7 +840,11 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
       nucleusInstructions(
         DEFAULT_PROMPTS.nucleus,
         'Alpha Ceph',
-        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 5, queue: { label: 'fix-me', atOnce: 2 } }),
+        hiveNucleusText(DEFAULT_PROMPTS, {
+          rounds: 5,
+          restarts: 1,
+          queue: { label: 'fix-me', atOnce: 2 },
+        }),
       ),
     );
     expect(instructions).toContain('labelled fix-me');

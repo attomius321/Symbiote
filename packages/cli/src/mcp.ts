@@ -196,6 +196,9 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   const groupsNow = (): Promise<OrchestratorGroups | undefined> =>
     services.orchestrator?.groups().catch(() => undefined) ?? Promise.resolve(undefined);
 
+  /** Restarts that go without a Confirm for each kind of stop now (decision 1370). */
+  const restartsNow = () => services.orchestrator?.restarts() ?? 0;
+
   /** Why a call is not proven Alpha Ceph's own, in the Confirm's words; undefined once proven. */
   const unproven = async (proof: () => Promise<Proof>) => {
     const found = await proof();
@@ -352,6 +355,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       const groups = await groupsNow();
       for (const tool of tools.filter(listedNow)) {
         const group = ORCHESTRATED[tool.name];
+        // No restart set to go without a Confirm: it asks, as it says (decision 1370).
+        if (tool.name === 'restart_agent' && restartsNow() === 0) continue;
         if (group && groups?.[group]) orchestrated.set(tool.name, group);
       }
     }
@@ -412,7 +417,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         // NU10 (decision 1127): what acts at once as orchestrator, each within its limit.
         const acts =
           orchestrated.size > 0
-            ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why. `
+            ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why: go on with the other workspaces meanwhile. `
             : '';
         const waits =
           why || acts
@@ -457,7 +462,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
               description: at
                 ? description.replace(ASKS, STARTS_AT_ONCE[at])
                 : group
-                  ? description.replace(ASKS, actsAtOnce(name, group))
+                  ? description.replace(ASKS, actsAtOnce(name, group, restartsNow()))
                   : description,
               inputSchema,
               annotations,

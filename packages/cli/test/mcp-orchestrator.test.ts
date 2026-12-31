@@ -35,6 +35,8 @@ function setup(
     facts?: Record<string, HiveFacts>;
     paused?: HivePause | null;
     lands?: 'queue' | 'request';
+    /** Settings' restarts for each kind of stop (decision 1359): 1 unless given. */
+    restarts?: number;
     merged?: boolean;
     merges?: Parameters<typeof fakes>[0] extends infer O
       ? O extends { merges?: infer M }
@@ -60,6 +62,7 @@ function setup(
       hive: (branch) => Promise.resolve(facts[branch] ?? null),
       paused: () => Promise.resolve(over.paused ?? null),
       lands: () => over.lands ?? 'queue',
+      restarts: () => over.restarts ?? 1,
     },
   };
   const hive = over.hive ?? true;
@@ -211,7 +214,41 @@ describe("each tool's limit (decisions 1123, 1124)", () => {
     ).toContain('not a workspace Hive drives');
   });
 
-  it('restarts once for each kind of stop; never past a stop the person resolves; refused while usage pauses', async () => {
+  it('restarts as often for each kind of stop as Settings says, then asks and names the setting (decision 1370)', async () => {
+    const stopped = (stops: HiveFacts['stops']) => ({
+      'fix/a': { step: 'stuck' as const, stops },
+    });
+    const restart = { branch: 'fix/a' };
+    // The third stop of a kind, with three restarts set: at once, as the first and the second.
+    for (const stops of [['rounds'], ['rounds', 'failed', 'rounds', 'rounds']] as const) {
+      const { mcp, calls } = setup({ restarts: 3, facts: stopped([...stops]) });
+      expect((await callOver(mcp, 'restart_agent', restart)).value).toMatchObject({
+        withoutConfirm: 'orchestrator',
+      });
+      expect(calls).toContainEqual(['startAgent', 'fix/a']);
+    }
+    expect(
+      await because(
+        { restarts: 3, facts: stopped(['rounds', 'rounds', 'rounds', 'rounds']) },
+        'restart_agent',
+        restart,
+      ),
+    ).toBe(
+      "Hive stopped fix/a a 4th time for its rounds ran out, past the 3 restarts each kind of stop gets without a Confirm (Settings → Hive Mode → Limits, Restarts without you): starting it again once more is the person's choice",
+    );
+    // None set: the first stop asks too.
+    expect(
+      await because({ restarts: 0, facts: stopped(['failed']) }, 'restart_agent', restart),
+    ).toBe(
+      "Hive stopped fix/a for its agent failed, and no restart goes without a Confirm (Settings → Hive Mode → Limits, Restarts without you): starting it again is the person's choice",
+    );
+    // However many are set, a stop only the person resolves asks.
+    expect(
+      await because({ restarts: 20, facts: stopped(['budget']) }, 'restart_agent', restart),
+    ).toBe('Hive stopped fix/a for its budget ran out: the person decides');
+  });
+
+  it('restarts once for each kind of stop unless set; never past a stop the person resolves; refused while usage pauses', async () => {
     expect(
       await because({ facts: { 'fix/a': { step: 'writing', stops: [] } } }, 'restart_agent', {
         branch: 'fix/a',
@@ -374,6 +411,24 @@ describe('what Alpha Ceph is told (decision 1127)', () => {
     expect(forged.of('land_merge')).toContain(ASKS.trim());
     expect(forged.of('start_workspace')).toContain(ASKS.trim());
     expect(forged.instructions).not.toContain('As orchestrator');
+  });
+
+  it('says how many restarts go at once for each kind of stop, as Settings says now (decision 1370)', async () => {
+    const said = async (restarts: number) => {
+      const { of, instructions } = await texts(setup({ restarts }).mcp);
+      return { restart: of('restart_agent'), instructions };
+    };
+    expect((await said(1)).restart).toContain(
+      'on a workspace Hive stopped, once for each kind of stop, never past a budget',
+    );
+    expect((await said(2)).restart).toContain('twice for each kind of stop');
+    expect((await said(5)).restart).toContain('up to 5 times for each kind of stop');
+    // None: it always asks, and is not among what acts at once.
+    const none = await said(0);
+    expect(none.restart).toContain(ASKS.trim());
+    expect(none.restart).not.toContain('Acts at once');
+    expect(none.instructions).not.toContain('restart_agent');
+    expect((await said(1)).instructions).toContain('As orchestrator, restart_agent, ');
   });
 
   it('says what it said before with Hive off, word for word', async () => {

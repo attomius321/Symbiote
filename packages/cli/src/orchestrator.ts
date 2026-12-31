@@ -18,6 +18,7 @@ import {
 } from '@symbiote/core';
 import { writeFileWhole } from './file-write.js';
 import { prepareSymbioteFolder, reviewPlace } from './reviews.js';
+import { readPacingConfig } from './hive-pacing.js';
 import { HIVE_STOPS, hiveEventsPath, readHive, type HiveStopKind } from './hive-record.js';
 import { readIssueLandsBy, readLandsBy } from './hive-request.js';
 
@@ -62,6 +63,11 @@ export interface Orchestrator {
   paused(): Promise<HivePause | null>;
   /** How Hive lands a workspace: a workspace from an issue by `hive.issues.lands`, else `hive.lands`. */
   lands(issue: boolean): 'queue' | 'request';
+  /**
+   * How many restarts of an agent go without a Confirm for each kind of stop (`hive.restarts`,
+   * decisions 1359, 1370), read at each ask.
+   */
+  restarts(): number;
 }
 
 /** The groups in a file's value; anything not a group, or not `true`, is off. */
@@ -147,5 +153,6 @@ export function repositoryOrchestrator(
     },
     paused,
     lands: (issue) => (issue ? readIssueLandsBy(repo.root) : readLandsBy(repo.root)),
+    restarts: () => readPacingConfig(repo.root).restarts,
   };
 }

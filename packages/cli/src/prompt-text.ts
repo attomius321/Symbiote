@@ -268,8 +268,12 @@ const HIVE_NUCLEUS =
   "person's Confirm. For those tools this replaces what your instructions above say of Confirms " +
   "and of acting only when the person said so: act on Hive's workspaces without being asked. " +
   "Before each, say in one line what you do and why. Start a stuck workspace's " +
-  'agent again when its agent failed or a turn went unseen, or once when its rounds or answers ran ' +
-  "out and its note shows a way on. Run a merge's check again once when its log shows a failure " +
+  'agent again when its agent failed or a turn went unseen, or when its rounds or answers ran out ' +
+  // Decision 1370: the person's setting, not a fixed once.
+  "and its note shows a way on; each kind of stop gets {restarts} without the person's Confirm " +
+  "(Settings → Hive Mode → Limits, Restarts without you). While a call waits for the person's " +
+  'Confirm, go on with the other workspaces: only another Confirm has to wait for it. ' +
+  "Run a merge's check again once when its log shows a failure " +
   "that is not the branch's (a timing test, the network); merge again once when the target moved. " +
   "Accept the merger's resolution only after reading its regions and once its check passed; else " +
   'ask the merger again with what to do. Land a ready merge. Approve or queue only a commit Hive ' +
@@ -576,25 +580,34 @@ export function nucleusInstructions(text: string, name: string, hive?: string): 
 }
 
 /**
- * Alpha Ceph's Hive text (`hive.nucleus`, decisions 751, 1154): `{rounds}` filled, `{queue}` the
+ * Alpha Ceph's Hive text (`hive.nucleus`, decisions 751, 1154): `{rounds}` filled, `{restarts}`
+ * the restarts each kind of stop gets without a Confirm ("1 restart", decision 1370), `{queue}` the
  * prompt `hive.queue` while the label watch is on (`queue`: its label, how many at once); else the
  * line holding `{queue}` goes with the blank line after it. A project's text without `{queue}` gets
  * the paragraph at its end, as a text without `{name}` is told its name (decision 685).
  */
 export function hiveNucleusText(
   prompts: Readonly<Record<PromptKey, string>>,
-  { rounds, queue }: { rounds: number; queue?: { label: string; atOnce: number } },
+  {
+    rounds,
+    restarts,
+    queue,
+  }: { rounds: number; restarts: number; queue?: { label: string; atOnce: number } },
 ): string {
   const text = prompts['hive.nucleus'];
+  const limits = {
+    rounds: String(rounds),
+    restarts: `${restarts === 0 ? 'no' : restarts} restart${restarts > 1 ? 's' : ''}`,
+  };
   if (!queue) {
     const without = text.replace(/^\{queue\}(?:\n\n?|$)/m, '');
-    return fillPrompt(without, { rounds: String(rounds), queue: '' }).trimEnd();
+    return fillPrompt(without, { ...limits, queue: '' }).trimEnd();
   }
   const paragraph = fillPrompt(prompts['hive.queue'], {
     label: queue.label,
     atOnce: `${queue.atOnce} workspace${queue.atOnce === 1 ? '' : 's'}`,
   }).trim();
-  const filled = fillPrompt(text, { rounds: String(rounds), queue: paragraph }).trimEnd();
+  const filled = fillPrompt(text, { ...limits, queue: paragraph }).trimEnd();
   return text.includes('{queue}') ? filled : `${filled}\n\n${paragraph}`;
 }
 

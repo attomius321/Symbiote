@@ -344,11 +344,12 @@ export function mcpWorkspaces(
           exclusive('a workspace is being started', () =>
             service('workspaces').startAgent(branch),
           ).then((started) => ({ workspace: row(started.workspace) })),
-        // NU10 (decision 1124): a workspace Hive stopped, once a kind of stop, through Hive's gate.
+        // NU10 (decision 1124): a workspace Hive stopped, as often a kind of stop as the person
+        // set (1370), through Hive's gate.
         async atOnce(): Promise<AtOnce> {
           const facts = await hiveOf(services.orchestrator, branch);
           if (typeof facts === 'string') return { limit: facts };
-          const limit = restartLimit(branch, facts);
+          const limit = restartLimit(branch, facts, services.orchestrator?.restarts() ?? 0);
           if (limit) return { limit };
           const pause = await services.orchestrator?.paused();
           if (pause) throw new ToolProblem(pauseWords(pause));

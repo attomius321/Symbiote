@@ -72,7 +72,7 @@ export interface McpServices {
   /** Nucleus (NU2): its activity, taken out (V84). */
   nucleus?: Pick<PageAgent, 'exportActivity'>;
   /** Alpha Ceph as orchestrator (NU10): the person's groups, and what the limits read. */
-  orchestrator?: Pick<Orchestrator, 'groups' | 'hive' | 'paused' | 'lands'>;
+  orchestrator?: Pick<Orchestrator, 'groups' | 'hive' | 'paused' | 'lands' | 'restarts'>;
 }
 
 export interface McpOptions {

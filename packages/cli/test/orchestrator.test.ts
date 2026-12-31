@@ -100,6 +100,24 @@ describe('repositoryOrchestrator', () => {
   });
 });
 
+describe("Alpha Ceph's restarts for each kind of stop (decisions 1359, 1370)", () => {
+  it("reads the project's at each ask: one unless `hive.restarts` says another", async () => {
+    const repo = createRepo();
+    const cache = tempDir();
+    try {
+      const orchestrator = repositoryOrchestrator(await openRepo(repo.root), cache);
+      expect(orchestrator.restarts()).toBe(1);
+      repo.write({ 'symbiote/config.json': '{ "hive": { "restarts": 4 } }\n' });
+      expect(orchestrator.restarts()).toBe(4);
+      repo.write({ 'symbiote/config.json': '{ "hive": { "restarts": 0 } }\n' });
+      expect(orchestrator.restarts()).toBe(0);
+    } finally {
+      repo.cleanup();
+      rmSync(cache, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("the orchestrator's readers", () => {
   it('reads only `true` for a group; anything else is off', () => {
     expect(groupsOf({ merges: true, cleanups: 'yes', agents: 1, other: true })).toEqual({
