@@ -1,4 +1,4 @@
-import { execSync, spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, execSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -257,6 +257,85 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   await expect(
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
   ).toContainText('Alpha Ceph as orchestrator, Clean-ups');
+});
+
+test('Alpha Ceph cleans up at once what landed in the branch it started from, and an answered spike, each with its branch; of several, only the rest asks', async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  symbiote = await serveWorkspaces();
+  setChecks(['true']);
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: symbiote.repo, encoding: 'utf8' }).trim();
+  const branches = () => git('for-each-ref', '--format=%(refname:short)', 'refs/heads').split('\n');
+  // A branch that is not the default one, with a commit the default one does not have.
+  git('branch', 'release', git('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'Release'));
+  await page.goto(`${symbiote.url}git`);
+  // The person's own workspace, started in normal mode and merged into the default branch.
+  const mine = 'fix/mine';
+  await post(page, '/api/workspaces', { branch: mine, brief: 'Mine.', planFirst: false });
+  symbiote.commit(mine, 'mine.ts', 'export const mine = 1;\n', 'Mine');
+  git('merge', '-q', '--no-ff', '-m', 'Merge fix/mine', mine);
+  await hive(page, true);
+  await post(page, '/api/hive/orchestrator', { group: 'cleanups', on: true });
+  const own = await alphaCeph(page);
+  await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  const start = async (kind: string, branch: string, from?: string) => {
+    const done = await own.call('start_workspace', {
+      kind,
+      title: branch,
+      branch,
+      parts: kind === 'spike' ? { question: 'Why?' } : { goal: 'Return a / 2.' },
+      planFirst: false,
+      ...(from ? { from } : {}),
+    });
+    expect(done.isError, done.text).toBe(false);
+  };
+
+  await start('feature', BRANCH, 'release');
+  const tip = symbiote.commit(BRANCH, 'half.ts', 'export const half = 2;\n', 'Halve');
+  symbiote.report(BRANCH, 'Done: half.ts.');
+  await expect.poll(() => record().step, { timeout: 60_000 }).toBe('landed');
+  // In git: in the branch it started from, not in the default one.
+  expect(git('branch', '--contains', tip, '--format=%(refname:short)').split('\n')).toEqual([
+    BRANCH,
+    'release',
+  ]);
+
+  const both = own.call('clean_workspace', { branches: [mine, BRANCH] });
+  await expect(ask(page).locator('.ask-item-branch')).toHaveText([mine], POLL);
+  await expect(ask(page)).toContainText(`Asked because: ${mine} is not a workspace Hive drives`);
+  // Asked of the person's alone: Hive's is gone by now, its commit where it landed.
+  expect(existsSync(symbiote.folder(BRANCH))).toBe(false);
+  expect(branches()).not.toContain(BRANCH);
+  expect(git('branch', '--contains', tip, '--format=%(refname:short)')).toBe('release');
+  expect(existsSync(symbiote.folder(mine))).toBe(true);
+  await ask(page).getByRole('button', { name: 'Decline' }).click();
+  const { isError, value } = await both;
+  expect(isError).toBe(false);
+  expect(value.results).toEqual([
+    { branch: mine, outcome: 'declined' },
+    { branch: BRANCH, outcome: 'cleaned', withoutConfirm: 'orchestrator' },
+  ]);
+  expect(branches()).toContain(mine);
+
+  // A question answered: no commit, a clean folder.
+  const spike = 'spike/why';
+  await start('spike', spike, 'release');
+  symbiote.report(spike, 'Because of the cache.');
+  const answered = join(symbiote.repo, 'symbiote', 'hive', 'spike', 'why.json');
+  const step = () => (JSON.parse(readFileSync(answered, 'utf8')) as { step: string }).step;
+  await expect.poll(step, { timeout: 30_000 }).toBe('answered');
+  const cleaned = await own.call('clean_workspace', { branch: spike });
+  expect(cleaned.value, cleaned.text).toMatchObject({ withoutConfirm: 'orchestrator' });
+  await expect(ask(page)).toHaveCount(0);
+  expect(existsSync(symbiote.folder(spike))).toBe(false);
+  expect(branches()).not.toContain(spike);
+
+  // Each time by the machine's clock, with its offset (decision 1379).
+  const said = (await own.call('workspaces')).text;
+  expect(said).toMatch(/"created":"[\d-]+T[\d:]+[+-]\d\d:\d\d"/);
+  expect(said).not.toMatch(/\d\dZ"/);
 });
 
 test("a writer whose rounds ran out: Alpha Ceph starts it again at once; the program's call asks", async ({
