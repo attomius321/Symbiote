@@ -5,8 +5,9 @@
 ## Fix — a night in Hive mode stops only for what needs a person (2026-12-31, branch `fix/hive-night-problems`, from `main`)
 
 Alpha Ceph drove another project through a night of Hive mode and listed ten problems and four
-mistakes of its own. The person: "i want you to loop it, and solve each one". One of them was solved
-the day before ([the reviewer's folder](fix-hive-review-in-place.md)); the plan has a row for each.
+mistakes of its own. The person: "i want you to loop it, and solve each one". One of them had been
+solved earlier that day ([the reviewer's folder](fix-hive-review-in-place.md)). The plan has a row for
+each.
 Decisions 1358–1386 and 1390–1394. Two helpers built Alpha Ceph's tools and what the reviewer reaches,
 each on a branch of its own that is merged into this one.
 
