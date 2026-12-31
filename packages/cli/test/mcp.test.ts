@@ -107,7 +107,9 @@ describe("Symbiote's MCP: the protocol (MC1, decision 359)", () => {
       result: { tools: { name: string; description: string; inputSchema: { type: string } }[] };
     };
     const { tools } = answer.result;
-    expect(tools.map((t) => t.name)).toEqual(MCP_TOOLS.map((t) => t.name));
+    // Alpha Ceph's alone are not listed with Hive off (NU12: `mcp-settings.test.ts`).
+    const everyones = MCP_TOOLS.filter((t) => !t.alphaCeph);
+    expect(tools.map((t) => t.name)).toEqual(everyones.map((t) => t.name));
     expect(tools.map((t) => t.name)).toEqual([
       'overview',
       'workspaces',

@@ -48,7 +48,7 @@ export interface WatchConfig {
 }
 
 /** A label's problem, or null when it may be watched: 1 to 50 characters, no comma. */
-function labelProblem(label: string): string | null {
+export function labelProblem(label: string): string | null {
   if (label.length < 1 || label.length > MAX_LABEL)
     return `A label has 1 to ${MAX_LABEL} characters`;
   if (label.includes(',')) return 'A label has no comma: both forges read one as a list';

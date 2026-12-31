@@ -54,6 +54,7 @@ export type Need =
   | 'monitor'
   | 'marks'
   | 'setup'
+  | 'symbioteSettings'
   | 'issueClassifier'
   | 'issueStart';
 
@@ -81,6 +82,8 @@ export interface ToolSpec {
   annotations: ToolAnnotations;
   /** Waits for the person's Confirm (decision 360). */
   asks?: true;
+  /** Alpha Ceph's alone (NU12): Nucleus's while Hive mode is on, unknown to anyone else. */
+  alphaCeph?: true;
 }
 
 /** A tool that reads, one that acts, and one that removes something. */
@@ -555,6 +558,42 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     }),
     needs: ['marks'],
     asks: true,
+  },
+  {
+    name: 'settings',
+    annotations: READS,
+    description:
+      "Symbiote's settings in this project, as the person's Settings hold them (symbiote/config.json): each key's value where one is set, its default or what holds without one, what it takes, and what it does; the prompts by name. With key, one setting or all under it (hive, hive.issues); a prompt's text only by its whole key. Read it before change_setting.",
+    inputSchema: object({
+      key: {
+        type: 'string',
+        description: 'A key or the start of several: hive.rounds, hive.issues, prompts.hive.start',
+      },
+    }),
+    needs: ['symbioteSettings'],
+    alphaCeph: true,
+  },
+  {
+    name: 'change_setting',
+    annotations: { ...ACTS, idempotentHint: true },
+    description:
+      "Sets one of Symbiote's settings as the person does in Settings: written to symbiote/config.json in the checkout Symbiote runs in, the rest of the file as it was, and not committed. Hive takes it at its next step, a workspace under way too; an agent when it next starts. The answer says what it was, to set it back. Hive mode and the limits on Alpha Ceph are the person's own switches, not among them." +
+      ASKS,
+    inputSchema: object(
+      {
+        key: { type: 'string', description: 'The setting, as settings names it: hive.rounds' },
+        value: {
+          type: ['string', 'number', 'boolean', 'array', 'null'],
+          items: { type: 'string' },
+          description:
+            "Its value, as settings says it takes; a prompt's whole text; null for the default",
+        },
+      },
+      ['key', 'value'],
+    ),
+    needs: ['symbioteSettings'],
+    asks: true,
+    alphaCeph: true,
   },
   {
     name: 'set_up_repository',

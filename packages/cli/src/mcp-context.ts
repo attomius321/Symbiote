@@ -10,6 +10,7 @@ import type { IssueClassifier } from './issue-classifier.js';
 import type { IssueQueueService } from './issue-queue.js';
 import type { MarkMerged } from './mark-merged.js';
 import type { Merger } from './merges.js';
+import type { SymbioteSettings } from './symbiote-settings.js';
 import type { RepoSetup } from './repo-setup.js';
 import type { BranchReviews } from './reviews.js';
 import type { UsageService } from './usage.js';
@@ -71,6 +72,8 @@ export interface McpServices {
   marks?: Pick<MarkMerged, 'configured' | 'preview' | 'mark'>;
   /** A new project's first commit and GitHub repository (NU11): `set_up_repository`. */
   setup?: RepoSetup;
+  /** The project's settings (NU12, decision 1401): `settings`, `change_setting`, Alpha Ceph's. */
+  symbioteSettings?: SymbioteSettings;
   monitor?: { map(): Promise<CodeMap> };
   /** Nucleus (NU2): its activity, taken out (V84); its conversation, for what it was told (1372). */
   nucleus?: Pick<PageAgent, 'exportActivity' | 'conversation'>;

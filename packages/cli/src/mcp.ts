@@ -54,6 +54,7 @@ import { mcpWorkspaces } from './mcp-workspaces.js';
 import { mcpReviews } from './mcp-reviews.js';
 import { mcpMerges } from './mcp-merges.js';
 import { mcpIssues } from './mcp-issues.js';
+import { mcpSettings } from './mcp-settings.js';
 import { mcpSetup } from './mcp-setup.js';
 import { mcpWatch } from './mcp-watch.js';
 import { pastWords, type AtOnce } from './mcp-limits.js';
@@ -173,6 +174,9 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   /** A tool listed now: `mark_merged` only while the repository names its commands (MC3). */
   const listedNow = (tool: ToolSpec) =>
     tool.name !== 'mark_merged' || services.marks?.configured() === true;
+  /** Whether `tool` is one of `caller`'s: some are Alpha Ceph's alone (NU12), while Hive is on. */
+  const isTheirs = async (tool: ToolSpec | undefined, caller: McpCaller) =>
+    !tool?.alphaCeph || (caller.via === 'nucleus' && (await hiveOn()));
   /** What a new project lacks (NU11); nothing where it cannot be read. */
   const missingNow = () =>
     services.setup?.missing().catch(() => undefined) ?? Promise.resolve(undefined);
@@ -205,6 +209,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     mcpMerges(ctx, lookup),
     mcpIssues(ctx, lookup),
     mcpSetup(ctx, lookup),
+    mcpSettings(ctx, lookup),
   ];
 
   /** A held ask by its ID, while it is held. */
@@ -442,8 +447,10 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     proof: () => Promise<Proof>,
   ): Promise<Answered> {
     try {
+      const tool = tools.find((t) => t.name === name);
+      if (!(await isTheirs(tool, caller))) throw new ToolProblem(`unknown tool: ${name}`);
       // An argument its schema does not name: refused before anything runs (decision 997).
-      const named = Object.keys(tools.find((t) => t.name === name)?.inputSchema.properties ?? {});
+      const named = Object.keys(tool?.inputSchema.properties ?? {});
       const unknown = Object.keys(args).find((key) => !named.includes(key));
       if (unknown !== undefined) {
         throw new ToolProblem(
@@ -626,8 +633,10 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
               keeps: await ctx.watch.keeps(caller),
             })
           : undefined;
+        const alphaCeph = caller.via === 'nucleus' && (await hiveOn());
         const offered = (tool: ToolSpec) =>
           listedNow(tool) &&
+          (alphaCeph || !tool.alphaCeph) &&
           (tool.name !== 'set_up_repository' ||
             missing?.commit === true ||
             missing?.origin === true);

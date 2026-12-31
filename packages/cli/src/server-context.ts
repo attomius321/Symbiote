@@ -27,6 +27,7 @@ import type { OpenRequest, OpenResult } from './editor.js';
 import type { Workspaces } from './workspace-context.js';
 import type { StateStore } from './state.js';
 import type { RepoSetup } from './repo-setup.js';
+import type { SymbioteSettings } from './symbiote-settings.js';
 import type { WorkspaceDayService } from './workspace-day.js';
 import type { MarkMerged } from './mark-merged.js';
 import type { Merger } from './merges.js';
@@ -152,6 +153,8 @@ export interface RepositoryOptions {
    * (`/api/hive/orchestrator`), and what the MCP's limits read.
    */
   orchestrator?: Orchestrator;
+  /** The project's settings by key, for Alpha Ceph's tools (NU12, decision 1401). */
+  symbioteSettings?: SymbioteSettings;
   /** Scribe, the Skills page's agent that writes skills (V41): `/api/scribe…`. */
   scribe?: PageAgent;
   /** Where the checkout's code is, by file (RM1): `/monitor`, `/api/monitor…`. */

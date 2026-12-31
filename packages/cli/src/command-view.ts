@@ -28,6 +28,7 @@ import { Diffs, pairKey } from './diffs.js';
 import { Histories, slowListingHint } from './history.js';
 import { gitPage } from './git-page.js';
 import { repoSetup } from './repo-setup.js';
+import { symbioteSettings } from './symbiote-settings.js';
 import { hiveLandingService, hiveRequests, originForge } from './hive-request.js';
 import { issuesService } from './issues.js';
 import { viewIssueClassifier } from './issue-classifier.js';
@@ -483,6 +484,8 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       agentSetting: agentSettingService(repo.root),
       nucleus: nucleusAgent,
       orchestrator,
+      // Its settings, for Alpha Ceph to read and set by a tool (NU12).
+      symbioteSettings: symbioteSettings(repo.root),
       skills: skillsService(repo, {
         codexInstalled: async () => (await codexOf()) !== null,
         library,
