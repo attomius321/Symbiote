@@ -8,7 +8,12 @@ import type { Page } from '@playwright/test';
 
 /** The texts of `page` drawn a pixel or two off the one beside them, each with the row they are in. */
 export function unevenRows(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // What opens grows to its size: its rows are on their lines once it stands still.
+    const ends = ({ effect, playState }: Animation) =>
+      playState === 'running' && Number.isFinite(effect?.getComputedTiming().endTime);
+    const moving = document.getAnimations().filter(ends);
+    await Promise.all(moving.map(({ finished }) => finished.catch(() => undefined)));
     const ink = document.createElement('canvas').getContext('2d')!;
     const rises = new Map<string, number>();
     /** From the top of a text's box to the line it stands on: its font's rise, in whole pixels. */
