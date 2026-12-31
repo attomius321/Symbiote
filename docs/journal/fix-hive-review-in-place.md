@@ -59,3 +59,5 @@ now, through a layer that is thrown away. Decisions 1354–1357.
 - The copy on a machine whose AppArmor refuses the layer. The tests take the layer away instead.
 - To Check's 14 browser tests, which use the deletion that changed here: they need Chromium 1255.
 - The findings that landed without a word before this fix. Nothing here looks at them again.
+
+Merged into main (2026-12-31).

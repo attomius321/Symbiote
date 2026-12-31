@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/fix-hive-review-in-place.md)
 
-**Status:** built 2026-12-31, on branch `fix/hive-review-in-place` (from `main` at `9dc73869`).
+**Status:** merged into `main` on 2026-12-31; built 2026-12-31, on branch `fix/hive-review-in-place` (from `main` at `9dc73869`).
 
 **Problem** (the person's report: "Hive silently drops real findings and approves anyway"). Hive's
 [running reviewer](hv3-running-reviewer.md) worked in a clone of the commit, and Symbiote ran each
