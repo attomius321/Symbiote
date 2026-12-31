@@ -1,5 +1,6 @@
 // Symbiote's MCP: the tools over everything (MC1): the overview, usage, the code map, a wait.
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
+import { drivenBy, hiveNeeds } from './mcp-hive.js';
 import { sleep, type McpLookup } from './mcp-lookup.js';
 import { MAX_WAIT, words, count } from './mcp-tools.js';
 
@@ -37,7 +38,7 @@ export function mcpOverview(
       // merged, never among what needs the person.
       const counts: Record<string, number> = {};
       for (const w of workspaces) {
-        const state = w.merged ? 'merged' : w.agent.state;
+        const state = w.merged ? 'merged' : (drivenBy(w)?.step ?? w.agent.state);
         counts[state] = (counts[state] ?? 0) + 1;
       }
       // The asks that wait; lapsed ones, kept for a late yes, with what became of them (MC3).
@@ -68,14 +69,21 @@ export function mcpOverview(
             }
           : {}),
         needsYou: [
-          ...workspaces
-            .filter((w) => !w.merged && WORKSPACE_NEEDS.has(w.agent.state))
-            .map((w) => ({
-              workspace: w.branch,
-              state: w.agent.state,
-              ...(w.agent.waitingFor ? { waitingFor: w.agent.waitingFor } : {}),
-              ...(w.agent.error ? { error: w.agent.error } : {}),
-            })),
+          // One Hive drives needs someone when Hive stopped it or waits for the person, whatever its
+          // agent's state between turns (decision 1371).
+          ...workspaces.flatMap((w): Record<string, unknown>[] => {
+            const hive = drivenBy(w);
+            if (hive) return [hiveNeeds(w, hive)].filter((needs) => needs !== undefined);
+            if (w.merged || !WORKSPACE_NEEDS.has(w.agent.state)) return [];
+            return [
+              {
+                workspace: w.branch,
+                state: w.agent.state,
+                ...(w.agent.waitingFor ? { waitingFor: w.agent.waitingFor } : {}),
+                ...(w.agent.error ? { error: w.agent.error } : {}),
+              },
+            ];
+          }),
           ...merges
             .filter((e) => MERGE_NEEDS.has(e.state))
             .map((e) => ({

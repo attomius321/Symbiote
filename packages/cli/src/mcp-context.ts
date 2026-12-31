@@ -4,6 +4,7 @@
 import type { McpAsk, McpCaller, NucleusActivityLine, RepoStatus } from '@symbiote/core';
 import type { CodeMap } from '@symbiote/monitor';
 import type { DiffStatus, Pair } from './diffs.js';
+import type { HiveWorkspace } from './hive-workspace.js';
 import type { IssueStarter } from './issue-start.js';
 import type { IssueClassifier } from './issue-classifier.js';
 import type { IssueQueueService } from './issue-queue.js';
@@ -71,6 +72,8 @@ export interface McpServices {
   monitor?: { map(): Promise<CodeMap> };
   /** Nucleus (NU2): its activity, taken out (V84). */
   nucleus?: Pick<PageAgent, 'exportActivity'>;
+  /** What Hive did with a workspace it drives, as its Review tab reads it (decision 1371). */
+  hiveWorkspace?: Pick<HiveWorkspace, 'detail'>;
   /** Alpha Ceph as orchestrator (NU10): the person's groups, and what the limits read. */
   orchestrator?: Pick<Orchestrator, 'groups' | 'hive' | 'paused' | 'lands' | 'restarts'>;
 }

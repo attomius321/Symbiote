@@ -93,6 +93,9 @@ export function hiveWorkspace(
         on,
         ...(record.checked ? { checked: record.checked } : {}),
         ...(record.note ? { note: record.note } : {}),
+        // Its stop's kind, and what was open then (decisions 1361, 1366).
+        ...(record.step === 'stuck' && record.stop ? { stop: record.stop } : {}),
+        ...(record.open ? { open: record.open } : {}),
         checks: runs.checks,
         reviews: runs.reviews,
         ...(live ? { live } : {}),

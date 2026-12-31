@@ -318,8 +318,8 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 
 | Tools | What they do | Asks you |
 |---|---|---|
-| `overview` | What needs you: workspaces that wait or are ready (a merged one is only counted), merges that wait; asks that lapsed, and what became of them; while Hive [watches a label](configuration.md#watching-a-label), the issue queue (each issue's state and what it waits for) | |
-| `workspaces`, `workspace`, `thread` | The workspaces; one workspace with its brief, its worktree's folder, commits and files; its agent's thread | |
+| `overview` | What needs you: workspaces that wait or are ready (a merged one is only counted), those [Hive](#what-the-tools-say-of-hive) stopped or whose request waits for your merge, merges that wait; asks that lapsed, and what became of them; while Hive [watches a label](configuration.md#watching-a-label), the issue queue (each issue's state and what it waits for) | |
+| `workspaces`, `workspace`, `thread` | The workspaces; one workspace with its brief, its worktree's folder, commits and files; its agent's thread. Of one Hive drives, [where Hive is with it](#what-the-tools-say-of-hive) too | |
 | `activity` | A workspace's activity (or, with `nucleus: true`, Nucleus's) as [an exported activity](#an-exported-activity): its newest messages within 60 KB | |
 | `start_options`, `start_workspace` | What a start takes here; a start, or with `workspaces` up to 10 in one **Confirm**. The request names the model, the effort and Claude Code's permission mode each starts with. `permissionMode` (`default` for Ask, `acceptEdits` or `auto`) sets one start's mode; without it the start takes [the one in Settings](configuration.md#the-settings-file-symbioteconfigjson). Refused for Codex, which has no such mode. While Hive mode is on, every start runs in `auto` | Yes, to start; not Nucleus's start while [Start workspaces without a Confirm](configuration.md#starting-workspaces-without-a-confirm) or Hive mode is on |
 | `suggest_settings` | Suggested settings for a brief, as **Suggest Settings** on the New Workspace page: a model, an effort level, plan first and why. It runs one turn of the agent's small model and starts nothing | |
@@ -367,3 +367,22 @@ Only Nucleus's calls can go without a **Confirm**. In Hive mode, Nucleus is call
 Each tool's description and Symbiote's instructions to Nucleus say what goes at once, and its answer
 has `withoutConfirm`: `setting`, `hive` or `orchestrator`. When a call asks although its group is
 on, the request says why under its words: "Asked because: …".
+
+### What the tools say of Hive
+
+While Hive mode is on, `workspaces` and `workspace` give each workspace Hive drives a `hive`:
+
+- `step`, `round` and `rounds`: what Hive does with it now, and in which of how many rounds.
+- `stop`, `stopped` and `note`, when Hive stopped: the kind of stop, when, and why in words.
+- `runs`: the check or the review that runs now, and since when.
+- `check` and `review`: the last ones, each with the commit it was of. A review says how many
+  findings are `proven` (their test failed on Symbiote's rerun) and how many `unproven` (Symbiote
+  could prove them neither way). A review with an `unproven` finding is not a pass.
+- `landing`, `request` and `pause`, when there is one.
+
+`workspace` adds every review in counts, the last review's findings, each with its `outcome`
+(`proven`, `unproven` or `dropped`) and `why`, and `open`: what Hive had asked of the agent, or was
+about to ask, when it stopped.
+
+`overview` counts these workspaces by Hive's step. It says that one needs you only when Hive stopped
+it, or when Hive waits for you: for your merge of its request, or for your checkout.

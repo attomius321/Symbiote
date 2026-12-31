@@ -582,6 +582,10 @@ export type Args = Record<string, unknown>;
 
 export const short = (sha: string) => sha.slice(0, 7);
 
+/** At most `most` characters of `text`, and a mark where it was cut. */
+export const cut = (text: string, most: number) =>
+  text.length > most ? `${text.slice(0, most)} […]` : text;
+
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** A tool's text argument `key`: non-empty, `max` characters at most; else its problem. */
