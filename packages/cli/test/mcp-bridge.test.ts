@@ -220,6 +220,48 @@ describe("Symbiote's MCP bridge (MC1, decision 358)", () => {
     expect(view.seen).toHaveLength(1);
     await view.close();
   });
+
+  it("drops a wait when its client is gone, and writes the other calls' answers first", async () => {
+    const dir = tempDir();
+    dirs.push(dir);
+    const file = join(dir, 'view.json');
+    let hungUp = 0;
+    // A `wait` is held until its caller hangs up, any other tool a moment.
+    const server = createServer((req, res) => {
+      let text = '';
+      req.on('data', (chunk: Buffer) => (text += chunk.toString()));
+      req.on('end', () => {
+        const { id, params } = JSON.parse(text) as { id: number; params: { name: string } };
+        if (params.name === 'wait') {
+          res.on('close', () => (hungUp += 1));
+          return;
+        }
+        setTimeout(() => {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ jsonrpc: '2.0', id, result: { name: params.name } }));
+        }, 50);
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    await writeViewRecord(file, {
+      url: `http://127.0.0.1:${port}/`,
+      pid: process.pid,
+      root: '/home/p/trial',
+      started: 'now',
+    });
+    const b = bridge(file, 'nucleus');
+    const called = (id: number, name: string) =>
+      b.send({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: {} } });
+    called(1, 'wait');
+    called(2, 'overview');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    b.end();
+    await b.done;
+    expect(b.answers()).toEqual([{ jsonrpc: '2.0', id: 2, result: { name: 'overview' } }]);
+    await expect.poll(() => hungUp).toBe(1);
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
 });
 
 describe("symbiote view's record for the bridge", () => {

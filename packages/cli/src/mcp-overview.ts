@@ -3,7 +3,7 @@ import type { WorkspaceSummary } from '@symbiote/core';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
 import { drivenBy, hiveNeeds } from './mcp-hive.js';
 import { sleep, type McpLookup, type States } from './mcp-lookup.js';
-import { MAX_WAIT, words, count } from './mcp-tools.js';
+import { words, count } from './mcp-tools.js';
 import { mergeNews, workspaceNews, type News } from './mcp-watch.js';
 
 /** Workspace states that wait on the person, and merge states. */
@@ -190,26 +190,29 @@ export function mcpOverview(
     },
 
     async wait(args, caller, signal) {
-      const minutes = count(args, 'minutes', MAX_WAIT, MAX_WAIT, `from 1 to ${MAX_WAIT}`);
-      const hive = await hiveOn();
-      const before = await states(hive);
-      const ear = await watch.ear(caller, before.news);
-      const said = (news: News[]) => {
-        ear.tell(news);
-        return news.map((n) => n.said);
-      };
-      // What came between two waits ends this one at once (decision 1372).
-      const missed = ear.unheard(before.news);
-      if (missed.length > 0) return { changed: said(missed) };
-      const until = Date.now() + minutes * minuteMs;
-      while (Date.now() < until && !signal.aborted) {
-        await sleep(Math.min(pollMs, Math.max(0, until - Date.now())), signal);
-        if (signal.aborted) break;
-        const after = await states(hive);
-        const changed = [...changes(before, after), ...said(ear.unheard(after.news))];
-        if (changed.length > 0) return { changed };
-      }
-      return { changed: [], waited: minutes };
+      const most = await watch.most(caller);
+      const minutes = count(args, 'minutes', most, most, `from 1 to ${most}`);
+      return watch.during(caller, async () => {
+        const hive = await hiveOn();
+        const before = await states(hive);
+        const ear = await watch.ear(caller, before.news);
+        const said = (news: News[]) => {
+          ear.tell(news);
+          return news.map((n) => n.said);
+        };
+        // What came between two waits ends this one at once (decision 1372).
+        const missed = ear.unheard(before.news);
+        if (missed.length > 0) return { changed: said(missed) };
+        const until = Date.now() + minutes * minuteMs;
+        while (Date.now() < until && !signal.aborted) {
+          await sleep(Math.min(pollMs, Math.max(0, until - Date.now())), signal);
+          if (signal.aborted) break;
+          const after = await states(hive);
+          const changed = [...changes(before, after), ...said(ear.unheard(after.news))];
+          if (changed.length > 0) return { changed };
+        }
+        return { changed: [], waited: minutes };
+      });
     },
   };
   const asking: Record<string, McpAsking> = {};

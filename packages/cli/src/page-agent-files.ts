@@ -6,7 +6,7 @@ import { MODEL_ID } from '@symbiote/core';
 import { prepareSymbioteFolder, type ReviewPlace } from './reviews.js';
 import { SESSION_TOOLS, shellWord } from './claude-code.js';
 import { writeFileWhole } from './file-write.js';
-import { mcpFolder } from './mcp-bridge.js';
+import { mcpFolder, viewFile } from './mcp-bridge.js';
 import type { PageAgentRecord, ReadRecord, PageAgentContext } from './page-agent-context.js';
 import { isLevel } from './page-agent-levels.js';
 
@@ -31,17 +31,30 @@ const RECORDED_EVENTS = [
   'PermissionDenied',
 ] as const;
 
+/** How long Claude Code waits at a turn's end for the hook that asks for a `wait`, in seconds. */
+const WATCH_TIMEOUT_SEC = 10;
+
 /**
  * A page agent's settings file for Claude Code: the gate before every tool. With `activity`
  * (Nucleus's, NU2, decision 605, which revisits 238), the gate records each call and its decision
- * there, and the other events run it in the background (`async`) to record them.
+ * there, and the other events run it in the background (`async`) to record them. With `watch`
+ * (Alpha Ceph's, decision 1373), its `symbiote view`'s record, a hook asks there at each turn's end
+ * whether a `wait` is missing.
  */
 export function pageAgentSettings(
-  where: { node: string; gate: string; args?: readonly string[]; activity?: string },
+  where: {
+    node: string;
+    gate: string;
+    args?: readonly string[];
+    activity?: string;
+    watch?: string;
+  },
   platform: NodeJS.Platform = process.platform,
   more: Readonly<Record<string, unknown>> = {},
 ): string {
-  const command = [
+  const line = (words: readonly string[]) =>
+    words.map((word) => shellWord(word, platform)).join(' ');
+  const command = line([
     where.node,
     // Recording takes the gate's heap past V8's first young-generation limit: one 3.5 ms scavenge
     // on every call (NU2 measured), which a larger start avoids for ~0.7 ms.
@@ -49,9 +62,7 @@ export function pageAgentSettings(
     where.gate,
     ...(where.args ?? []),
     ...(where.activity ? [`--activity=${where.activity}`] : []),
-  ]
-    .map((p) => shellWord(p, platform))
-    .join(' ');
+  ]);
   const hooks: Record<string, unknown[]> = {
     PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command, timeout: 30 }] }],
   };
@@ -65,6 +76,11 @@ export function pageAgentSettings(
         },
       ];
     }
+  }
+  if (where.watch) {
+    const asks = line([where.node, where.gate, `--watch=${where.watch}`]);
+    const hook = { type: 'command', command: asks, timeout: WATCH_TIMEOUT_SEC };
+    hooks.Stop = [...(hooks.Stop ?? []), { hooks: [hook] }];
   }
   // Besides its gate's refusal: the person's sessions not listed, their routines not run (1078).
   const permissions = { deny: [...SESSION_TOOLS] };
@@ -175,6 +191,7 @@ export function pageAgentFiles({
         gate,
         args: spec.gateArgs(root, where, as),
         ...(spec.activity ? { activity: join(folder(where), spec.activity) } : {}),
+        ...(spec.watches?.(as) ? { watch: viewFile(cacheDir, repo.commonDir) } : {}),
       },
       process.platform,
       spec.claudeSettings,

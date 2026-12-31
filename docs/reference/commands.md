@@ -333,7 +333,7 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 | `mark_merged` | Marks merged work in the docs, as `mark-merged.mjs` and the "Docs: merged" commit do by hand: the commands `merged` names in [`symbiote/config.json`](configuration.md#the-settings-file-symbioteconfigjson), run at the default branch's tip in Symbiote's cache, one commit, moved onto the branch and pushed as the merger does. Listed only where the repository names those commands; refused while a merge into the branch is under way | Yes, unless Alpha Ceph as orchestrator lets it go at once |
 | `set_up_repository` | Sets up a new project, as [**Set Up Project**](../guide/pages.md#set-up-a-new-project) does: the first commit, with `message`; with `github: "private"` or `"public"`, a GitHub repository in your account, named by `name` or as the folder; the push. The request names the files' count, what stays out of the commit, the repository and the push. Listed only while there is no commit or no `origin`. It works in the repository `symbiote view` serves, and does not run `git init` | Yes, always |
 | `usage`, `code_map` | Your subscriptions' usage; where the code is, by folder | |
-| `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most. While Hive mode is on, [until something is someone's turn](#waiting-for-hive) | |
+| `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most. While Hive mode is on, [until something is someone's turn](#waiting-for-hive), 25 minutes at most for Alpha Ceph | |
 
 Each tool says whether it only reads (MCP's `readOnlyHint`), so your agent's client can run the
 reads without asking you. An argument a tool does not take is refused before anything runs: `wait`
@@ -401,3 +401,16 @@ Alpha Ceph hears of each stop once, even one that comes while it does something 
 what its conversation was told, by `wait` or by a tool that lists it, and `wait` answers at once with
 what it was not told. After `symbiote view` restarts, `wait` says the stops there are once more. Your
 own agent, through `symbiote mcp`, hears of what comes while its `wait` runs.
+
+**Alpha Ceph keeps a `wait` running** once you turned on a group of
+[Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator). Each time a turn of its
+ends, a hook in its settings asks Symbiote. Hive works on a workspace, or has news Alpha Ceph was not
+told of, and none of its `wait`s runs: then the turn goes on until it calls `wait`. After two minutes
+Claude Code moves the call to the background, and its answer starts Alpha Ceph's next turn. This
+`wait` takes 25 minutes at most, so a quiet stretch costs Alpha Ceph one short turn every 25 minutes.
+
+Nobody waits in these cases, until Alpha Ceph's next turn, which then hears of what it missed:
+
+- A usage limit, an error or your Esc ended its turn: Claude Code runs no such hook then.
+- `symbiote view` restarted while its `wait` ran.
+- Nucleus runs on Codex, which has no such hook.

@@ -5,7 +5,7 @@ import type { DiffStatus, Pair } from './diffs.js';
 import type { McpServices, McpContext } from './mcp-context.js';
 import { drivenBy } from './mcp-hive.js';
 import { ToolProblem, type Need } from './mcp-tools.js';
-import { mergeNews, workspaceNews, type News } from './mcp-watch.js';
+import { newsOf, type News } from './mcp-watch.js';
 
 /** Every state now, as `wait` compares them. */
 export interface States {
@@ -93,7 +93,7 @@ export function mcpLookup({
       merges: new Map(
         hive ? [] : merges.map((e) => [e.id, { branch: e.branch, state: e.state }] as const),
       ),
-      news: hive ? [...workspaces.flatMap(workspaceNews), ...merges.flatMap(mergeNews)] : [],
+      news: hive ? newsOf(workspaces, merges) : [],
     };
   }
 

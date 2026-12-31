@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -292,6 +292,78 @@ test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it ag
   await expect(
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
   ).toContainText('Alpha Ceph as orchestrator, Agents', POLL);
+});
+
+/**
+ * What Alpha Ceph's hooks answer Claude Code when a turn ends: each one it waits for, run as Claude
+ * Code runs it, from the settings file Symbiote wrote.
+ */
+function turnEnds(again = false): string | null {
+  const folder = join(symbiote.repo, 'symbiote');
+  const { sessionId } = JSON.parse(readFileSync(join(folder, 'nucleus.json'), 'utf8')) as {
+    sessionId: string;
+  };
+  const settings = JSON.parse(readFileSync(join(folder, 'nucleus-settings.json'), 'utf8')) as {
+    hooks: { Stop: { hooks: { command: string; async?: boolean }[] }[] };
+  };
+  const input = JSON.stringify({
+    hook_event_name: 'Stop',
+    session_id: sessionId,
+    cwd: symbiote.repo,
+    stop_hook_active: again,
+  });
+  const waited = settings.hooks.Stop.flatMap((entry) => entry.hooks).filter((h) => !h.async);
+  expect(waited).toHaveLength(1);
+  const said = waited.map((hook) => execSync(hook.command, { input, encoding: 'utf8' })).join('');
+  if (said === '') return null;
+  const { hookSpecificOutput: out } = JSON.parse(said) as {
+    hookSpecificOutput: { hookEventName: string; additionalContext: string };
+  };
+  expect(out.hookEventName).toBe('Stop');
+  return out.additionalContext;
+}
+
+test('a stop nobody waited for reaches Alpha Ceph: its turn does not end before it calls wait, which answers at once', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  symbiote = await serveWorkspaces();
+  setChecks(['test -f fixed.txt']);
+  await page.goto(`${symbiote.url}git`);
+  await hive(page, true);
+  await startHive(page);
+  // From here on Claude Code takes every message into a copy, whose hooks record nothing.
+  symbiote.copies();
+  symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
+  symbiote.report(BRANCH, 'Done: half.ts.');
+  await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
+  const own = await alphaCeph(page);
+  await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  // No group on: it acts on nothing by itself, and its turns end as before.
+  expect(turnEnds()).toBeNull();
+  await post(page, '/api/hive/orchestrator', { group: 'agents', on: true });
+  expect(turnEnds()).toContain(`Hive has news you were not told of: ${BRANCH}.`);
+
+  const heard = await own.call('wait');
+  expect(heard.value).toMatchObject({
+    changed: [{ workspace: BRANCH, hive: { step: 'stuck', stop: 'unseen' } }],
+  });
+  // Told, and Hive works on nothing: the turn ends.
+  expect(turnEnds(true)).toBeNull();
+
+  // Started again, Hive works on it: a turn ends only with a `wait` running.
+  expect((await own.call('restart_agent', { branch: BRANCH })).isError).toBe(false);
+  expect(turnEnds()).toMatch(
+    /Hive works on feature\/halve \((started again|writing)\), and no wait of yours runs/,
+  );
+  // Asked once in a turn, whatever it does next.
+  expect(turnEnds(true)).toBeNull();
+  const waits = own.call('wait');
+  await expect.poll(() => turnEnds(), POLL).toBeNull();
+  // Its process killed, its bridge keeps no `wait` that would hear a stop for nobody.
+  own.child.kill('SIGKILL');
+  await expect.poll(() => turnEnds(), POLL).not.toBeNull();
+  void waits;
 });
 
 // fix/flaky-e2e-specs: a switch of Hive renews Nucleus's conversation after it is answered; a call

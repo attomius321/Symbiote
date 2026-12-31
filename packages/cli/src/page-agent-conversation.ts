@@ -128,9 +128,12 @@ export function pageAgentConversation(
     readRecord,
     settingsFile,
     watchCodex,
+    calling,
   }: Pick<PageAgentLevels, 'installed' | 'levelFor' | 'modelFor'> &
     Pick<PageAgentFiles, 'asked' | 'mcpFile' | 'readRecord' | 'settingsFile'> & {
       watchCodex: (where: ReviewPlace, thread: string, status: string, updatedAt: number) => void;
+      /** Whether one of its calls of Symbiote's tools runs now. */
+      calling: () => boolean;
     },
 ) {
   /** Codex's app server, or why Nucleus cannot run on it. */
@@ -171,6 +174,9 @@ export function pageAgentConversation(
       if (!sessions) return unknown('Claude Code could not list its sessions');
       const session = findPageAgentSession(record, sessions);
       let state = pageAgentState(session);
+      // Esc cancels the call it stops: with one still running, the turn ended by itself, and the
+      // call's answer starts the next (Alpha Ceph's `wait` in the background, decision 1373).
+      if (state === 'interrupted' && calling()) state = 'answered';
       if (record.fresh && session) {
         // Asked nothing yet: `blocked` and idle as Claude Code starts it with no prompt (V50).
         const waits = session.state === 'blocked' && session.status === 'idle';

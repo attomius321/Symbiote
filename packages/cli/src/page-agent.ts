@@ -262,10 +262,13 @@ export function pageAgent(
   const files = pageAgentFiles(ctx);
   const { readRecord, dropFormer, settingsFile, mcpFile } = files;
   // Its conversation watches a Codex thread with this closure's loop (`watchCodex`).
+  /** Its calls of Symbiote's tools that run now, by ID (`record`). */
+  const calls = new Set<string>();
   const { serverOf, conversationOf, state, readsOf, start, reply } = pageAgentConversation(ctx, {
     ...levels,
     ...files,
     watchCodex,
+    calling: () => calls.size > 0,
   });
 
   /** What of each Codex thread the activity holds (decision 606): read from the file at first. */
@@ -332,6 +335,13 @@ export function pageAgent(
     })();
   }
 
+  /** A line of Symbiote's own, written; a call's start and end kept for the state's sake. */
+  function record(line: NucleusActivityLine): void {
+    if ('phase' in line && line.phase === 'start') calls.add(line.id);
+    else if ('phase' in line) calls.delete(line.id);
+    void write([line]);
+  }
+
   /** The activity's read (NU2): the file moved to its older one past 4 MB first. */
   async function activity(): Promise<NucleusActivity> {
     const where = await place();
@@ -361,7 +371,7 @@ export function pageAgent(
       ? {
           activity,
           exportActivity: exportOwn,
-          record: (line: NucleusActivityLine) => void write([line]),
+          record,
         }
       : {}),
 

@@ -93,6 +93,7 @@ const NUCLEUS: PageAgentSpec = {
   },
   mcp: { file: 'nucleus-mcp.json', as: 'nucleus' },
   activity: NUCLEUS_ACTIVITY,
+  watches: (name) => name === NUCLEUS_NAMES.hive,
   former: {
     name: 'Scout',
     record: 'scout.json',

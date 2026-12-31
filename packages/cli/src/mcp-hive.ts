@@ -107,6 +107,20 @@ export function waitsForPerson({
     : undefined;
 }
 
+/** Hive's steps in which it works, or its writer does. */
+const WORKING: ReadonlySet<WorkspaceHive['step']> = new Set([
+  'writing',
+  'checking',
+  'reviewing',
+  'landing',
+]);
+
+/** Whether Hive works on a workspace now, so that something is still to come of it (1373). */
+export function hiveWorks(w: WorkspaceSummary): boolean {
+  const hive = drivenBy(w);
+  return !!hive && !w.merged && WORKING.has(hive.step) && !waitsForPerson(hive);
+}
+
 /** What `overview` says someone must do about a workspace Hive drives; undefined: it is Hive's turn. */
 export function hiveNeeds(workspace: WorkspaceSummary, hive: WorkspaceHive) {
   const waitingFor = waitsForPerson(hive);

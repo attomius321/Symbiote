@@ -35,6 +35,7 @@ import {
   actsAtOnce,
   type Args,
   type StartWithoutConfirm,
+  waitWithHive,
 } from './mcp-tools.js';
 import { ORCHESTRATED } from './orchestrator.js';
 import type { Peer, Proof } from './nucleus-proof.js';
@@ -87,6 +88,11 @@ export interface SymbioteMcp {
     signal?: AbortSignal,
     peer?: Peer,
   ): Promise<McpResponse | null>;
+  /**
+   * What Alpha Ceph's Stop hook tells it before a turn of `session`'s ends (decision 1373): to call
+   * `wait`; without `ask` the turn ends. `again`: a Stop hook has kept the turn going already.
+   */
+  watch(session: string, again: boolean): Promise<{ ask?: string }>;
   /** The asks waiting for the person, oldest first. */
   asks(): McpAsks;
   /**
@@ -150,7 +156,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     lapsed,
     exclusive,
     hiveOn,
-    watch: mcpWatch({ services, hiveOn }),
+    watch: mcpWatch({ services, hiveOn, now }),
   };
   const confirm = mcpConfirm(ctx);
   const { ask, recorder } = confirm;
@@ -421,10 +427,14 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
           orchestrated.size > 0
             ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why: go on with the other workspaces meanwhile. `
             : '';
+        // Its Stop hook asks for a `wait` that is missing (decision 1373).
+        const watches = (await ctx.watch.keeps(caller))
+          ? "While Hive works on a workspace, keep one wait running, so that each stop of Hive's reaches you. "
+          : '';
         const waits =
           why || acts
-            ? `${starts}${acts}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
-            : `The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
+            ? `${starts}${acts}${watches}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
+            : `${watches}The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
         return reply(id, {
           protocolVersion:
             typeof p.protocolVersion === 'string' ? p.protocolVersion : LATEST_PROTOCOL,
@@ -445,6 +455,14 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         const fromIssue = why === 'hive' ? why : undefined;
         // Listed while there is something to set up; called later, it says there is nothing (NU11).
         const missing = await missingNow();
+        // What ends a `wait` while Hive is on, and how long it may take (decisions 1372, 1373).
+        const waiting = (await hiveOn())
+          ? waitWithHive({
+              most: await ctx.watch.most(caller),
+              nucleus: caller.via === 'nucleus',
+              keeps: await ctx.watch.keeps(caller),
+            })
+          : undefined;
         const offered = (tool: ToolSpec) =>
           listedNow(tool) &&
           (tool.name !== 'set_up_repository' ||
@@ -468,6 +486,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
                   : description,
               inputSchema,
               annotations,
+              ...(name === 'wait' ? waiting : {}),
             };
           }),
         });
@@ -488,6 +507,12 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         content: [{ type: 'text', text: done.text }],
         ...(done.isError ? { isError: true } : {}),
       });
+    },
+
+    async watch(session, again) {
+      // Whatever goes wrong lets the turn end.
+      const ask = await ctx.watch.ask(session, again).catch(() => undefined);
+      return ask ? { ask } : {};
     },
 
     asks: () => ({ asks: [...held.values()].map((h) => h.ask) }),

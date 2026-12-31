@@ -959,6 +959,9 @@ Symbiote never force-pushes, and a clean-up never deletes a branch that is not m
 - **Alpha Ceph knows.** Each tool's description, Symbiote's instructions and Alpha Ceph's own
   prompt (`prompts.hive.nucleus`) say what acts at once, within which limit, and when to stop and
   leave it to you. Each answer says `withoutConfirm` when it acted at once.
+- **Alpha Ceph watches.** While Hive works on a workspace, it keeps a `wait` running, so that each
+  stop reaches it. A hook in its settings (`symbiote/nucleus-settings.json`) asks for one that is
+  missing. See [Waiting for Hive](commands.md#waiting-for-hive).
 - **Each action is recorded.** Nucleus's **Activity** view shows "Done without a Confirm", with
   its group and what became of it. A Confirm asked although its group was on says why.
 - **Only you change it.** No MCP tool reads or changes it. Symbiote keeps it in
@@ -980,7 +983,7 @@ agents run as you and can run `curl`. Three keys, made at each start, keep its w
 | Key | Who has it | What it lets through |
 |---|---|---|
 | The page key | The page Symbiote opened: its window, the tab it opened, the address it printed, a tab of the projects window. Traded once for the `#k=` at the address's end, then kept in that browser. | Every change the page makes, the list of what waits for your **Confirm**, and your answer to it. |
-| The bridge key | `symbiote mcp` and Nucleus's bridge, from the server's record in the cache. | Symbiote's tools (`/api/mcp`) only: no change of the page's, no answer to a **Confirm**. |
+| The bridge key | `symbiote mcp`, Nucleus's bridge and Alpha Ceph's hook, from the server's record in the cache. | Symbiote's tools (`/api/mcp`), and whether Alpha Ceph is to [wait for Hive](commands.md#waiting-for-hive) (`/api/mcp/watch`): no change of the page's, no answer to a **Confirm**. |
 | Nucleus's key | Nucleus's bridge alone, in its environment, from its MCP file in the cache. | A tool call counted as Nucleus's, which **Start workspaces without a Confirm** lets start at once with Hive off. While Hive is on, the key is not enough: see [Alpha Ceph's own process](#alpha-cephs-own-process). |
 
 A request without the right key is refused (403). An agent's hooks tell `symbiote view` that they

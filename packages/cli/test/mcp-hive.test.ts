@@ -9,7 +9,19 @@ import { describe, expect, it } from 'vitest';
 import { createRepo, tempDir } from '../../core/test/helpers/git-repo.js';
 import { hiveWorkspace } from '../src/hive-workspace.js';
 import type { McpServices } from '../src/mcp-context.js';
-import { HEAD, NUCLEUS, call, entry, fakes, server, workspace } from './mcp-fakes.js';
+import { ALL_OFF } from '../src/orchestrator.js';
+import {
+  ALPHA_CEPH,
+  HEAD,
+  NUCLEUS,
+  PEER,
+  call,
+  entry,
+  fakes,
+  server,
+  workspace,
+  type Mcp,
+} from './mcp-fakes.js';
 
 // What Symbiote's tools say of the workspaces Hive drives (decisions 1371–1373, 1377–1379): a night
 // of Hive showed that `wait` and the lists read the agents' states alone, so a stop of Hive's passed
@@ -547,6 +559,267 @@ describe('every stop reaches who waits for it (decision 1372)', () => {
     n.setWorkspaces([workspace('fix/n', 'ready')]);
     expect(await waiting).toEqual({
       changed: [{ workspace: 'fix/n', was: 'working', now: 'ready' }],
+    });
+  });
+});
+
+describe('Alpha Ceph keeps one wait running (decision 1373)', () => {
+  const THEIRS = { via: 'mcp', client: 'codex' } as const;
+
+  /** What its Stop hook asks of: Hive on, a group on, Nucleus's conversation on Claude Code. */
+  function watched(
+    list: WorkspaceSummary[],
+    over: {
+      hive?: boolean;
+      groups?: Partial<typeof ALL_OFF>;
+      agent?: 'claude' | 'codex';
+      now?: () => Date;
+    } = {},
+  ) {
+    // A copy: `setWorkspaces` changes the list it was given.
+    const fake = fakes({ workspaces: [...list], merges: [] });
+    const { agent = 'claude', hive = true, groups = { agents: true }, now } = over;
+    const services: McpServices = {
+      ...fake.services,
+      nucleus: {
+        exportActivity: () => Promise.reject(new Error('not asked')),
+        conversation: () =>
+          Promise.resolve({
+            agent,
+            ...(agent === 'claude' ? { sessionId: 's-1' } : {}),
+            started: '2026-12-30T00:10:00.000Z',
+          }),
+      },
+      orchestrator: {
+        groups: () => Promise.resolve({ ...ALL_OFF, ...groups }),
+        hive: () => Promise.resolve(null),
+        paused: () => Promise.resolve(null),
+        lands: () => 'queue',
+        restarts: () => 1,
+      },
+    };
+    const mcp = server(services, {
+      ...ALPHA_CEPH,
+      hive: () => Promise.resolve(hive),
+      minuteMs: 60,
+      pollMs: 5,
+      ...(now ? { now } : {}),
+    });
+    return { ...fake, mcp };
+  }
+
+  const WORKS = [driven('fix/a', { step: 'checking' }), stuck('fix/b')];
+  /** A conversation told of what there is: only Hive's work is left to wait for. */
+  const told = async (list: WorkspaceSummary[], over?: Parameters<typeof watched>[1]) => {
+    const w = watched(list, over);
+    await call(w.mcp, 'workspaces', {}, NUCLEUS);
+    return w;
+  };
+
+  it('asks for a wait while Hive works on a workspace and none runs', async () => {
+    const { mcp } = await told(WORKS);
+    const { ask } = await mcp.watch('s-1', false);
+    expect(ask).toContain('Hive works on fix/a (checking)');
+    expect(ask).toContain('Call wait now, without minutes, then end your turn');
+    expect(ask).not.toContain('fix/b');
+  });
+
+  it('counts a stopped one a tool just gave work: Hive takes it up a moment later', async () => {
+    // Its agent can read as working while Hive cannot see its turn: that alone is no news to come.
+    const works = { agent: { state: 'working', kind: 'claude' } } as const;
+    const list = [
+      driven('fix/a', { step: 'stuck', stop: 'unseen', stopped: STOPPED }, works),
+      driven('fix/b', { step: 'stuck', stop: 'asked', stopped: STOPPED }, works),
+    ];
+    let now = new Date('2026-12-30T06:00:00.000Z');
+    const w = await told(list, { now: () => now });
+    expect(await w.mcp.watch('s-1', false)).toEqual({});
+    await call(w.mcp, 'reply', { branch: 'fix/b', text: 'Use the second one.' }, NUCLEUS);
+    const { ask } = await w.mcp.watch('s-1', false);
+    expect(ask).toContain('Hive works on fix/b (started again)');
+    expect(ask).not.toContain('fix/a');
+    // Stopped once more, and told of it: nothing is to come.
+    w.setWorkspaces([
+      driven('fix/a', { step: 'stuck', stop: 'unseen', stopped: STOPPED }, works),
+      driven('fix/b', { step: 'stuck', stop: 'asked', stopped: '2026-12-30T06:00:30.000Z' }, works),
+    ]);
+    await call(w.mcp, 'workspaces', {}, NUCLEUS);
+    expect(await w.mcp.watch('s-1', false)).toEqual({});
+    // Hive did not take it up: it is not waited for all night.
+    w.setWorkspaces(list);
+    await call(w.mcp, 'workspaces', {}, NUCLEUS);
+    now = new Date('2026-12-30T06:02:00.000Z');
+    expect(await w.mcp.watch('s-1', false)).toEqual({});
+  });
+
+  it('asks nothing when nothing is to come, or it is not Alpha Ceph as orchestrator', async () => {
+    const quiet: [string, Parameters<typeof told>, string?][] = [
+      ['nothing Hive works on', [[stuck('fix/b'), driven('fix/c', { step: 'landed' })]]],
+      ['Hive off', [WORKS, { hive: false }]],
+      ['no group on', [WORKS, { groups: {} }]],
+      ['Codex', [WORKS, { agent: 'codex' }]],
+      ["another session's hook", [WORKS], 's-2'],
+      [
+        'one that waits for the person alone',
+        [
+          [
+            driven('fix/a', {
+              step: 'writing',
+              pause: { reason: 'trust', pauseAt: 90, since: STOPPED },
+            }),
+          ],
+        ],
+      ],
+    ];
+    for (const [what, args, session = 's-1'] of quiet) {
+      const { mcp } = await told(...args);
+      expect(await mcp.watch(session, false), what).toEqual({});
+    }
+  });
+
+  it('asks nothing while a wait of its runs, whoever else waits', async () => {
+    const w = await told(WORKS);
+    const theirs = call(w.mcp, 'wait', { minutes: 1 }, THEIRS);
+    expect((await w.mcp.watch('s-1', false)).ask).toBeDefined();
+    const own = call(w.mcp, 'wait', { minutes: 1 }, NUCLEUS);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(await w.mcp.watch('s-1', false)).toEqual({});
+    await Promise.all([own, theirs]);
+    expect((await w.mcp.watch('s-1', false)).ask).toBeDefined();
+  });
+
+  it('forgets a wait whose client is gone, and tells it nothing', async () => {
+    const w = await told(WORKS);
+    const gone = new AbortController();
+    const own = w.mcp.handle(
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'wait', arguments: {} } },
+      NUCLEUS,
+      gone.signal,
+      PEER,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    gone.abort();
+    await own;
+    w.setWorkspaces([stuck('fix/a'), stuck('fix/b')]);
+    const { ask } = await w.mcp.watch('s-1', false);
+    expect(ask).toContain('Hive has news you were not told of: fix/a.');
+  });
+
+  it('names what it was not told of, though nothing else runs', async () => {
+    const { mcp } = watched([stuck('fix/b')]);
+    const { ask } = await mcp.watch('s-1', false);
+    expect(ask).toContain('Hive has news you were not told of: fix/b.');
+    expect(ask).toContain('Call wait now, without minutes: it answers at once');
+    // The question tells it nothing itself.
+    expect((await mcp.watch('s-1', false)).ask).toBe(ask);
+  });
+
+  it('asks once for each wait that is missing: again in one turn only once a wait came', async () => {
+    const w = await told(WORKS);
+    // The person's own Stop hook may have kept the turn going first: asked all the same.
+    expect((await w.mcp.watch('s-1', true)).ask).toBeDefined();
+    expect(await w.mcp.watch('s-1', true)).toEqual({});
+    expect(await w.mcp.watch('s-1', true)).toEqual({});
+    // A turn of its own: asked again.
+    expect((await w.mcp.watch('s-1', false)).ask).toBeDefined();
+    // It waited, heard of a stop and ends the same turn with nothing waiting: asked again, once.
+    w.setWorkspaces([stuck('fix/a'), stuck('fix/b'), driven('fix/c', { step: 'writing' })]);
+    await call(w.mcp, 'wait', {}, NUCLEUS);
+    expect((await w.mcp.watch('s-1', true)).ask).toContain('Hive works on fix/c (writing)');
+    expect(await w.mcp.watch('s-1', true)).toEqual({});
+  });
+
+  it('lets the turn end when Symbiote cannot say', async () => {
+    const w = await told(WORKS);
+    const broken = server(
+      {
+        ...w.services,
+        nucleus: {
+          exportActivity: () => Promise.reject(new Error('no')),
+          conversation: () => Promise.reject(new Error('no')),
+        },
+      },
+      { ...ALPHA_CEPH, ...HIVE_ON },
+    );
+    expect(await broken.watch('s-1', false)).toEqual({});
+  });
+
+  describe('how long it waits, and what its description says', () => {
+    const waitOf = async (mcp: Mcp, caller: Parameters<typeof call>[3] = NUCLEUS) => {
+      const { result } = (await mcp.handle(
+        { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+        caller,
+        undefined,
+        PEER,
+      )) as {
+        result: {
+          tools: { name: string; description: string; inputSchema: { properties: unknown } }[];
+        };
+      };
+      const tool = result.tools.find((t) => t.name === 'wait');
+      if (!tool) throw new Error('no wait');
+      return { words: tool.description, minutes: (tool.inputSchema.properties as Minutes).minutes };
+    };
+    interface Minutes {
+      minutes: { maximum: number };
+    }
+
+    it('is 25 minutes for Alpha Ceph on Claude Code, told to keep one running; 10 for the others', async () => {
+      const own = await waitOf(watched(WORKS).mcp);
+      expect(own.minutes).toMatchObject({ minimum: 1, maximum: 25 });
+      expect(own.words).toContain('(25 at most)');
+      expect(own.words).toContain('at once with what this conversation was not told of');
+      expect(own.words).toContain('While Hive works on a workspace, keep one running');
+      expect(own.words).not.toContain('Only when the person asked');
+      // Codex holds a tool's call 11 minutes; its calls are never proven its own.
+      const codex = await waitOf(watched(WORKS, { agent: 'codex' }).mcp);
+      expect(codex.minutes.maximum).toBe(10);
+      expect(codex.words).toContain('(10 at most)');
+      const agent = await waitOf(watched(WORKS).mcp, THEIRS);
+      expect(agent.minutes.maximum).toBe(10);
+      expect(agent.words).toContain('Hive stopped a workspace');
+      expect(agent.words).toContain('Only when the person asked to watch.');
+      expect(agent.words).not.toContain('keep one running');
+      // No group on: it acts on nothing by itself, and watches when asked.
+      const none = await waitOf(watched(WORKS, { groups: {} }).mcp);
+      expect(none.words).toContain('Only when the person asked to watch.');
+    });
+
+    it('is as before with Hive off', async () => {
+      const off = await waitOf(watched(WORKS, { hive: false }).mcp);
+      expect(off).toEqual(await waitOf(server(fakes().services)));
+    });
+
+    it('takes what it lists, and says no more than it takes', async () => {
+      const { mcp } = await told(WORKS);
+      expect((await call(mcp, 'wait', { minutes: 1 }, NUCLEUS)).value).toEqual({
+        changed: [],
+        waited: 1,
+      });
+      expect(await call(mcp, 'wait', { minutes: 26 }, NUCLEUS)).toMatchObject({
+        isError: true,
+        text: 'minutes: from 1 to 25',
+      });
+      expect(await call(mcp, 'wait', { minutes: 11 }, THEIRS)).toMatchObject({
+        isError: true,
+        text: 'minutes: from 1 to 10',
+      });
+    });
+
+    it("is in the instructions of Alpha Ceph's own process", async () => {
+      const said = async (over?: Parameters<typeof watched>[1]) =>
+        (
+          (await watched(WORKS, over).mcp.handle(
+            { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} },
+            NUCLEUS,
+            undefined,
+            PEER,
+          )) as { result: { instructions: string } }
+        ).result.instructions;
+      const words = 'While Hive works on a workspace, keep one wait running';
+      expect(await said()).toContain(words);
+      expect(await said({ groups: {} })).not.toContain(words);
+      expect(await said({ hive: false })).not.toContain(words);
     });
   });
 });

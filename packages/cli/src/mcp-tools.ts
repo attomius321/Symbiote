@@ -13,6 +13,13 @@ import {
 /** Most `wait` waits, in minutes. */
 export const MAX_WAIT = 10;
 
+/**
+ * Most minutes of Alpha Ceph's `wait` on Claude Code, while Hive is on (decision 1373). Each `wait`
+ * that ends with nothing costs it a turn, so a long one; but under the 30 minutes after which Claude
+ * Code gives up on a silent call, and the hour after which it may stop an idle session.
+ */
+export const MAX_WATCH = 25;
+
 /** Most starts and clean-ups one Confirm holds (MC3, decision 987). */
 export const MAX_STARTS = 10;
 export const MAX_CLEANS = 20;
@@ -173,6 +180,10 @@ const object = (
   ...(required.length > 0 ? { required } : {}),
   additionalProperties: false,
 });
+
+/** `wait`'s arguments: 1 to `most` minutes. */
+const waitMinutes = (most: number) =>
+  object({ minutes: { type: 'integer', minimum: 1, maximum: most } });
 
 /** One start's fields (start_workspace's, alone or each of its `workspaces`). */
 const startFields = {
@@ -573,10 +584,38 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     annotations: READS,
     description:
       "Waits until a workspace's agent or a merge changes state, or the minutes pass (10 at most), and says what changed. Only when the person asked to watch.",
-    inputSchema: object({ minutes: { type: 'integer', minimum: 1, maximum: MAX_WAIT } }),
+    inputSchema: waitMinutes(MAX_WAIT),
     needs: [],
   },
 ];
+
+/**
+ * `wait` as it is listed while Hive is on (decisions 1372, 1373), for a caller that may wait `most`
+ * minutes: Nucleus's conversation is told what it missed; Alpha Ceph as orchestrator keeps one.
+ */
+export function waitWithHive({
+  most,
+  nucleus,
+  keeps,
+}: {
+  most: number;
+  nucleus: boolean;
+  keeps: boolean;
+}): Pick<ToolSpec, 'description' | 'inputSchema'> {
+  return {
+    description: [
+      "Waits until something is someone's turn, and says what: Hive stopped a workspace, landed it,",
+      'has its answer or waits for the person; a merge Hive did not queue landed, failed, is ready',
+      'or needs someone; the agent of a workspace Hive does not drive changed state. Or until the',
+      `minutes pass (${most} at most).`,
+      ...(nucleus ? ['It answers at once with what this conversation was not told of yet.'] : []),
+      keeps
+        ? 'While Hive works on a workspace, keep one running: call it, without minutes, before you end a turn. It goes on in the background, and its answer starts your next turn.'
+        : 'Only when the person asked to watch.',
+    ].join(' '),
+    inputSchema: waitMinutes(most),
+  };
+}
 
 export type Args = Record<string, unknown>;
 

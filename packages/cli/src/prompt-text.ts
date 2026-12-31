@@ -260,13 +260,16 @@ const HIVE_NUCLEUS =
   "A workspace's hive field says where Hive is with it: writing, checking, reviewing, landing, " +
   'stuck (stopped, its note says why), landed, or answered (a spike whose answer is its report). ' +
   "Do not send a Hive workspace's agent its check's or review's results, or tell it to commit: " +
-  'Hive does. Report on it by its step and what its last check, review and landing found. Hive ' +
+  'Hive does. Report on it by its step and what its last check, review and landing found; ' +
+  // Decision 1378: a review whose findings could not be proven was reported as a pass.
+  'findings of a review that are not proven (unproven) are not a pass: name them. Hive ' +
   'never force-pushes or deletes work.\n\n' +
   // NU10 (decision 1127): what Alpha Ceph does as orchestrator, and when it stops.
   'You orchestrate where Hive stopped or left something, with the tools whose description says ' +
   'they act at once (the person turned their group on in Settings); any other waits for the ' +
   "person's Confirm. For those tools this replaces what your instructions above say of Confirms " +
-  "and of acting only when the person said so: act on Hive's workspaces without being asked. " +
+  "and of acting only when the person said so: act on Hive's workspaces without being asked, and " +
+  'call wait as its description says, not only when the person asks you to watch. ' +
   "Before each, say in one line what you do and why. Start a stuck workspace's " +
   'agent again when its agent failed or a turn went unseen, or when its rounds or answers ran out ' +
   // Decision 1370: the person's setting, not a fixed once.

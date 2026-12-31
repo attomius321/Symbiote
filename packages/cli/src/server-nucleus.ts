@@ -67,9 +67,10 @@ export function serverNucleus(
   /**
    * `/api/mcp` (MC1): one JSON-RPC message of an agent's, answered when its tool is done — an asked
    * one once the person answered —, and dropped when the agent hangs up; `/api/mcp/asks`, what waits
-   * for the person; `/api/mcp/answer { id, yes }`, their answer from a page. The asks and the
-   * answer are the page's (its key, SC1); `/api/mcp` is a bridge's (the bridge key in the view
-   * record), which answers no Confirm.
+   * for the person; `/api/mcp/answer { id, yes }`, their answer from a page; `/api/mcp/watch`,
+   * what Alpha Ceph's Stop hook tells it (decision 1373). The asks and the answer are the page's
+   * (its key, SC1); `/api/mcp` and its watch are a bridge's (the bridge key in the view record),
+   * which answers no Confirm.
    */
   async function mcpRoute(
     req: IncomingMessage,
@@ -90,6 +91,12 @@ export function serverNucleus(
           json(res, error.status, { error: error.message });
         }
       });
+    }
+    if (url.pathname === '/api/mcp/watch') {
+      if (req.method === 'GET' && !keys.isBridge(req)) return send(res, 403, 'forbidden');
+      const session = url.searchParams.get('session');
+      if (req.method === 'GET' && !session) return send(res, 400, 'session: its ID');
+      return read(req, res, () => mcp.watch(session ?? '', url.searchParams.has('again')));
     }
     if (url.pathname !== '/api/mcp') return send(res, 404, 'not found');
     if (req.method !== 'POST') return send(res, 405, 'method not allowed');

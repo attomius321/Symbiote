@@ -246,6 +246,7 @@ const PATHS = [
   '/api/mcp',
   '/api/mcp/asks',
   '/api/mcp/answer',
+  '/api/mcp/watch?session=s1',
   '/api/mcp/nope',
   '/api/nucleus/start-confirm',
   '/workspaces',

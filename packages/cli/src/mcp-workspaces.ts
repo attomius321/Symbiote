@@ -216,6 +216,7 @@ export function mcpWorkspaces(
           ...(stop ? { stop: true } : {}),
         }),
       );
+      watch.resumed(branch);
       return { workspace: row(replied.workspace), ...(replied.copy ? { copy: replied.copy } : {}) };
     },
 
@@ -356,7 +357,10 @@ export function mcpWorkspaces(
         act: () =>
           exclusive('a workspace is being started', () =>
             service('workspaces').startAgent(branch),
-          ).then((started) => ({ workspace: row(started.workspace) })),
+          ).then((started) => {
+            watch.resumed(branch);
+            return { workspace: row(started.workspace) };
+          }),
         // NU10 (decision 1124): a workspace Hive stopped, as often a kind of stop as the person
         // set (1370), through Hive's gate.
         async atOnce(): Promise<AtOnce> {
