@@ -381,12 +381,16 @@ While Hive mode is on, `workspaces` and `workspace` give each workspace Hive dri
 - `runs`: the check or the review that runs now, and since when.
 - `check` and `review`: the last ones, each with the commit it was of. A review says how many
   findings are `proven` (their test failed on Symbiote's rerun) and how many `unproven` (Symbiote
-  could prove them neither way). A review with an `unproven` finding is not a pass.
+  could prove them neither way). A review with an `unproven` finding is not a pass. `small` counts
+  the [small defects](configuration.md#the-running-reviewer) it named and left as they are.
 - `landing`, `request` and `pause`, when there is one.
 
 `workspace` adds every review in counts, the last review's findings, each with its `outcome`
-(`proven`, `unproven` or `dropped`) and `why`, and `open`: what Hive had asked of the agent, or was
-about to ask, when it stopped.
+(`proven`, `unproven` or `dropped`) and `why`, the small defects that its reviews left (`small`), and
+`open`: what Hive had asked of the agent, or was about to ask, when it stopped.
+
+`restart_agent` answers what Symbiote [tells an agent](configuration.md#what-hive-does-with-a-workspace) of
+Hive's that is started again (`told`), so that nobody sends it the same.
 
 `overview` counts these workspaces by Hive's step. It says that one needs you only when Hive stopped
 it, or when Hive waits for you: for your merge of its request, or for your checkout.
