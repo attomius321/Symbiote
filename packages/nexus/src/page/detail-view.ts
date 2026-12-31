@@ -352,10 +352,10 @@ export function detailView(handlers: CardHandlers): {
     more = null;
     if (row?.path !== shown) body.scrollTop = 0;
     shown = row?.path ?? null;
-    element.setAttribute('aria-label', row ? row.name : 'No project picked');
+    element.setAttribute('aria-label', row ? row.name : 'No Project Picked');
     const parts: Child[] =
       row === null || state.kind === 'none'
-        ? [!state.reading && el('p', { class: 'nexus-none' }, 'No project picked')]
+        ? [!state.reading && el('p', { class: 'nexus-none' }, 'No Project Picked')]
         : state.kind === 'gone'
           ? goneCard(row, state)
           : state.kind === 'folder'

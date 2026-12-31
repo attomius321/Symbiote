@@ -169,7 +169,7 @@ describe('view', () => {
     expect(v.message).toBeNull();
     expect(view(state({ ...s, query: 'zzz' }), reads(null)).message).toEqual({
       icon: 'search',
-      title: 'Nothing found',
+      title: 'Nothing Found',
       text: 'No project or folder of your home has “zzz” in its path.',
     });
   });

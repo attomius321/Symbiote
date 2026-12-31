@@ -290,7 +290,7 @@ test("Open in VS Code: the file's diff in VS Code's diff editor, a commit's or a
   // Its side stays in view, the card narrowed by the pane.
   const side = fileView(page).locator('.git-shown-side');
   await expect(side).toBeVisible();
-  await expect(side).toHaveText('not staged');
+  await expect(side).toHaveText('Not staged');
   await page.keyboard.press('o');
   await expect(status).toHaveText('Opened its diff in VS Code');
   const second = opened()[1] ?? [];
@@ -298,7 +298,7 @@ test("Open in VS Code: the file's diff in VS Code's diff editor, a commit's or a
   expect(second[3]).toBe(join(repo, 'src/math.ts'));
   // Staged, the open file follows it to its new side.
   await pane(page).getByRole('button', { name: 'Stage src/math.ts' }).click();
-  await expect(side).toHaveText('staged');
+  await expect(side).toHaveText('Staged');
 });
 
 test('branches and tags: made at a row, renamed and deleted from the panel (V66d)', async ({

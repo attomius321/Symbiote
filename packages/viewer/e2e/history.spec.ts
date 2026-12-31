@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { serveLongHistory, type Running } from './symbiote.js';
 import { gitMenu } from './git-page.js';
+import { tones } from './tones.js';
 
 // The commits page on a longer history (V10): rows drawn only near the view, their details
 // asked for as they come near, and a line too long to draw cut into arrows.
@@ -89,4 +90,37 @@ test("the table's head stays above the rows: only the rows scroll, their scrollb
   const shown = await scroll.boundingBox();
   expect(cursor!.y).toBeGreaterThanOrEqual(shown!.y);
   expect(cursor!.y + cursor!.height).toBeLessThanOrEqual(shown!.y + shown!.height + 1);
+});
+
+test('the picked row is in the accent to the edge of its pane, under its scrollbar, as it scrolls', async ({
+  page,
+}) => {
+  await page.goto(`${symbiote.url}git`);
+  await expect(page.locator('.commit.on .commit-subject')).toHaveText(`commit ${ROWS}`);
+  for (let i = 0; i < 5; i++) await page.keyboard.press('j');
+  const scroll = page.locator('.commits-scroll');
+  const pane = (await scroll.boundingBox())!;
+  const end = pane.x + pane.width;
+  /** The last 16 px of the row's middle, which hold no word: one colour. */
+  const strip = async () => {
+    const row = (await page.locator('.commit.on').boundingBox())!;
+    const clip = { x: end - 16, y: row.y + row.height / 2 - 4, width: 16, height: 8 };
+    return tones(page, await page.screenshot({ clip }));
+  };
+  const head = { x: end - 16, y: pane.y - 24, width: 16, height: 24 };
+  const before = await page.screenshot({ clip: head });
+  expect(await strip(), 'at rest').toBeLessThan(3);
+  await scroll.evaluate((el) => (el.scrollTop = 100));
+  await expect.poll(strip, { message: 'scrolled' }).toBeLessThan(3);
+  // Half under the table's head: nothing of it over the head.
+  await scroll.evaluate((el) => (el.scrollTop = 182));
+  expect((await page.locator('.commit.on').boundingBox())!.y).toBeLessThan(pane.y);
+  expect(await page.screenshot({ clip: head })).toEqual(before);
+  // Out of view: nothing at the edge.
+  await scroll.evaluate((el) => (el.scrollTop = 4000));
+  await expect
+    .poll(() =>
+      page.locator('.commits-rows').evaluate((el) => getComputedStyle(el, '::before').height),
+    )
+    .toBe('0px');
 });

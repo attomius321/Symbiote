@@ -558,3 +558,4 @@ merge commit.
 - 2026-12-30 [Fix: what the first real pull request showed](journal/fix-pull-request-trial.md)
 - 2026-12-30 [NU11 spike — a repository with no commit, and what Nucleus may run](journal/nu11-new-project.md)
 - 2026-12-30 [NU11 — a new project set up, by hand and by Nucleus](journal/nu11-new-project.md)
+- 2026-12-31 [Fix: two sizes of text, a workspace's bin, and what else was crooked after V119](journal/fix-look-pass.md)

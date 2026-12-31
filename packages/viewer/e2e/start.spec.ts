@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import { keepPageKey } from './page-key.js';
 import { graphPage, serveFixture, serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
@@ -291,6 +291,21 @@ test('the brief fills its pane and the goal what is left of it; how it runs besi
   await form.evaluate((e) => e.scrollTo(0, e.scrollHeight));
   await expect(notes).toBeInViewport();
   await expect(go).toBeInViewport();
+
+  // A narrow page: under each other on one ground, the page's. A ground of their own ended 10 px
+  // before the window did, at the scroller's room for its bar. The kinds end where the fields do.
+  await page.setViewportSize({ width: 1100, height: 900 });
+  const paints = (e: Element) => getComputedStyle(e).backgroundColor;
+  expect([await brief.evaluate(paints), await run.evaluate(paints)]).toEqual(
+    Array(2).fill('rgba(0, 0, 0, 0)'),
+  );
+  const ends = async (at: Locator) => {
+    const box = await at.boundingBox();
+    return Math.round((box?.x ?? 0) + (box?.width ?? 0));
+  };
+  const named = start(page).getByRole('radiogroup', { name: 'Kind of work' });
+  const fields = await ends(title(page));
+  expect([await ends(named), await ends(run)]).toEqual([fields, fields]);
 
   // A phone: one scroller, how it runs under the brief, the toolbar whole.
   await page.setViewportSize({ width: 390, height: 844 });

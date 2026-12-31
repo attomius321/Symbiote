@@ -36,7 +36,7 @@
   min-width: 0;
   margin-right: auto;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -261,7 +261,7 @@
   gap: 4px;
   margin: 6px 20px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .sidenav-note.stale {
@@ -283,7 +283,6 @@
 .sidenav .group-count {
   margin-left: auto;
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 
 /* The first stands close under the list's own name. */
@@ -346,6 +345,7 @@
 
 .sidenav .ws-row-icon {
   display: inline-flex;
+  grid-row: 1;
   align-self: center;
   justify-self: center;
 }
@@ -353,7 +353,7 @@
 .sidenav .ws-row-head,
 .sidenav .ws-row-line {
   display: flex;
-  grid-column: 2;
+  grid-area: 1 / 2;
   align-items: baseline;
   gap: 10px;
   min-width: 0;
@@ -361,6 +361,7 @@
 }
 
 .sidenav .ws-row-line {
+  grid-row: 2;
   color: var(--muted);
   font-size: var(--size-caption);
   line-height: calc(var(--size-caption) + 5px);
@@ -388,30 +389,31 @@
   margin-right: 6px;
   color: var(--muted);
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 
 .sidenav .ws-row-when {
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
-/* The branch gives way to the state, which is cut only past three fifths of the line. */
+/* Both whole where the line has room. Else the branch gives way, down to two fifths of the line (a
+   shorter one stays whole: `min-width: auto` is the lesser of its words and its `width`, in a box that
+   clips and does not scroll), then the state. */
 .sidenav .ws-row-branch {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
+  flex: 0 100000 max-content;
+  width: 38%;
+  min-width: auto;
+  overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sidenav .ws-row-state {
-  flex: none;
-  max-width: 62%;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
   overflow: hidden;
-  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -425,7 +427,7 @@
 
 .sidenav .workspace-row.small .ws-row-title {
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   font-weight: 400;
 }
 
@@ -437,7 +439,7 @@
 .sidenav-none {
   padding: 4px 10px 4px 37px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* A row's title holds the focus: the whole row shows it (V48). */
@@ -455,17 +457,24 @@
   opacity: 0.5;
 }
 
-/* A done workspace's or a landed merge's bin (V55): over the row's end, where its time was, under
-   the pointer or the focus. Transparent, not hidden: it keeps its place in the Tab order. */
+/* A done workspace's or a landed merge's bin (V55), under the pointer or the focus: on the title's
+   line, its sign ending where the times do. The time makes way for it, and a title that reaches the
+   row's end fades out before it, as a browser's tab does: nothing moves, and no word is under it.
+   Its margins leave the line its height. Transparent, not hidden: it keeps its place in the Tab
+   order. */
 .sidenav .card-remove {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  translate: 0 -50%;
+  position: relative;
+  grid-area: 1 / 2;
+  place-self: center end;
+  margin: -4px -7px -4px 0;
 }
 
 .sidenav .removable:is(:hover, :has(:focus-visible)) .ws-row-when {
   visibility: hidden;
+}
+
+.sidenav .removable:is(:hover, :has(:focus-visible)) .ws-row-head {
+  mask-image: linear-gradient(to left, transparent 20px, #000 44px);
 }
 
 @media (hover: hover) {
@@ -474,9 +483,14 @@
   }
 }
 
+/* No pointer to be under: always there. */
 @media (hover: none) {
   .sidenav .removable .ws-row-when {
     visibility: hidden;
+  }
+
+  .sidenav .removable .ws-row-head {
+    mask-image: linear-gradient(to left, transparent 20px, #000 44px);
   }
 }
 
@@ -556,7 +570,6 @@
   border-radius: 5px;
   font-size: var(--size-caption);
   line-height: calc(var(--size-caption) + 5px);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

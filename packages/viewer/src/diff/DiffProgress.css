@@ -84,7 +84,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -92,7 +92,7 @@
 .opening-step-time {
   flex: none;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -103,7 +103,7 @@
   overflow: auto;
   border-radius: 12px;
   background: var(--raised);
-  font: var(--size-small) / calc(var(--size-small) + 7px) var(--mono);
+  font: var(--size-code) / calc(var(--size-code) + 7px) var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

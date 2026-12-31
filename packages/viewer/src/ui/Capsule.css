@@ -1,7 +1,8 @@
 /* The toolbar's middle (Capsule.tsx): one round line that says what waits or what goes on; its words
    in full under it. */
 .capsule-box {
-  position: relative;
+  anchor-name: --capsule; /* what it opens stands under it, on the toolbar (.capsule-pop) */
+  anchor-scope: --capsule;
   display: flex;
   /* It gives way before the page's name does: at 1,000 times its size the name still lost 0.06 px of
      148, and ended in "…". */
@@ -49,7 +50,7 @@
   border-radius: 15px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
   white-space: nowrap;
 }
@@ -100,7 +101,6 @@
   padding-left: 8px;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* How far, along its foot. */
@@ -126,17 +126,20 @@
   padding-right: 8px;
 }
 
+/* In the middle under it, and inside the toolbar's ends: moved over in a narrow page, where the line
+   is near an end or is its sign alone. It ran out of the window there, its words cut. */
 .capsule-pop {
   position: absolute;
-  top: calc(100% + 9px);
-  left: 50%;
+  position-anchor: --capsule;
+  top: calc(anchor(bottom, 41px) + 9px);
   z-index: 8;
+  justify-self: anchor-center;
   width: 400px;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100% - 24px);
+  margin-inline: 12px;
   padding: 15px 18px 16px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
-  translate: -50%;
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 .capsule-pop h2 {
@@ -152,12 +155,23 @@
   overflow-wrap: anywhere;
 }
 
+/* What it ends with stands as far from its edge as its first line does. */
+.capsule-pop > :is(:last-child, :has(+ .capsule-buttons)) {
+  margin-bottom: 0;
+}
+
+/* Nothing to press and nothing to say: no such line. */
+.capsule-buttons:not(:has(> button, > :not(:empty))) {
+  display: none;
+}
+
 .capsule-buttons {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
+  line-height: var(--leading); /* its words on the buttons' line */
 }
 
 .capsule-buttons > .muted {

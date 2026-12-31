@@ -307,6 +307,12 @@ function homeOf(worktree: string): string | null {
   return /^(\/home\/[^/]+|\/Users\/[^/]+|\/root)(?=\/|$)/.exec(worktree)?.[1] ?? null;
 }
 
+/** A path as the page writes it: the home folder's from `~`. */
+export function fromHome(path: string): string {
+  const home = homeOf(path);
+  return home ? `~${path.slice(home.length)}` : path;
+}
+
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Paths in a text written short: the worktree's from it ("."), the home's from "~". */

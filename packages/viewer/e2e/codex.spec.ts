@@ -71,7 +71,7 @@ test('a workspace with Codex: picked when it starts, its plan in the thread, a r
   await expect(agent).toHaveValue('claude');
   await expect(startPage(page).getByRole('combobox', { name: 'Permissions' })).toBeVisible();
   await agent.selectOption({ label: 'Codex' });
-  await expect(startPage(page)).toContainText('your ChatGPT account');
+  await expect(startPage(page)).toContainText('Your ChatGPT account');
   await expect(startPage(page).locator('.start-value').last()).toHaveText(
     'Its worktree and branch',
   );
@@ -217,7 +217,7 @@ test('New Workspace offers the agents installed: Codex alone, or Claude Code alo
   await page.goto(`${symbiote.url}git`);
   await openStart(page);
   await expect(startPage(page).locator('.start-value').first()).toHaveText('Codex');
-  await expect(startPage(page)).toContainText('your ChatGPT account');
+  await expect(startPage(page)).toContainText('Your ChatGPT account');
   await expect(startPage(page).getByRole('combobox', { name: 'Agent' })).toHaveCount(0);
   await startPage(page).getByRole('button', { name: 'Start Workspace' }).click();
   await expect(said(page)).toContainText('Codex is working');
@@ -230,6 +230,6 @@ test('New Workspace offers the agents installed: Codex alone, or Claude Code alo
   await page.goto(`${symbiote.url}git`);
   await openStart(page);
   await expect(startPage(page).locator('.start-value')).toHaveText('Claude Code');
-  await expect(startPage(page)).toContainText('your Pro subscription');
+  await expect(startPage(page)).toContainText('Your Pro subscription');
   await expect(startPage(page).getByRole('combobox', { name: 'Agent' })).toHaveCount(0);
 });

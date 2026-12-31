@@ -109,7 +109,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
 }
 
@@ -149,7 +149,7 @@
   background: var(--menu);
   box-shadow: var(--shadow-floating);
   color: var(--muted);
-  font: var(--size-small) var(--sans);
+  font: var(--size-body) var(--sans);
 }
 
 /* Closer, further, and how close: one small track. */
@@ -173,7 +173,6 @@
   background: none;
   color: var(--text);
   font-size: var(--size-body);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -208,7 +207,7 @@
     0 0 0 0.5px var(--line-side),
     0 2px 8px #00000033;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .show-button:hover {
@@ -227,9 +226,9 @@
   max-width: 320px;
   padding: 6px;
   border-radius: 11px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   /* Its button's middle (V119), as Finish Review's. */
-  transform-origin: calc(100% - 2.5 * var(--size-body)) 100%;
+  transform-origin: calc(100% - 19px - 1.32 * var(--size-body)) 100%;
 }
 
 .toggle {

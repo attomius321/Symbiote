@@ -9,7 +9,6 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-variant-numeric: tabular-nums;
 }
 
 .workspace-inspector .gauge {

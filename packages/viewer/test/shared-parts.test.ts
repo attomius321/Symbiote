@@ -108,6 +108,6 @@ describe('StepList (V119)', () => {
       'now',
       'idle',
     ]);
-    expect(html).toContain('<span class="step-end">4:18 of ~7 min</span>');
+    expect(html).toContain('<span class="step-end clock">4:18 of ~7 min</span>');
   });
 });

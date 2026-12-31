@@ -53,7 +53,6 @@
 .tooltip-line {
   color: var(--tip-muted);
   font-weight: normal;
-  font-variant-numeric: tabular-nums;
 }
 
 .tooltip-keys {
@@ -69,9 +68,9 @@
   border-radius: 4px;
   background: var(--tip-key);
   color: var(--tip-key-text);
-  font-size: var(--size-caps);
+  font-size: var(--size-caption);
   font-weight: 500;
-  line-height: calc(var(--size-caps) + 5px);
+  line-height: calc(var(--size-caption) + 4px);
 }
 
 /* A state's dot (decision 400): 3:1 on the tip. */

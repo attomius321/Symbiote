@@ -74,7 +74,7 @@
 .merge-choices {
   display: grid;
   gap: 8px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   transform-origin: calc(100% - 12px) 0;
 }
 
@@ -92,7 +92,7 @@
 
 .merge-choices > p {
   margin: 0;
-  line-height: calc(var(--size-small) + 6px);
+  line-height: calc(var(--size-body) + 6px);
   overflow-wrap: anywhere;
 }
 
@@ -103,7 +103,7 @@
   overflow-x: auto;
   border-radius: 7px;
   background: var(--raised);
-  font: var(--size-small) / calc(var(--size-small) + 6px) var(--mono);
+  font: var(--size-code) / calc(var(--size-code) + 6px) var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -170,7 +170,7 @@
   border-radius: 14px;
   background: none;
   color: inherit;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -252,7 +252,7 @@
   padding: 8px 14px;
   border-top: 1px solid rgb(255 255 255 / 12%);
   color: var(--term-text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* ---- its brief ------------------------------------------------------------------------------ */
@@ -304,7 +304,7 @@
 .workspace-documents-folder {
   margin: 2px 0 8px;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-caption);
   overflow-wrap: anywhere;
 }
 
@@ -319,7 +319,7 @@
   align-items: center;
   gap: 8px;
   min-height: var(--height-control);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   overflow-wrap: anywhere;
 }
 
@@ -377,5 +377,5 @@
   align-items: center;
   justify-content: space-between;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }

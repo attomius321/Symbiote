@@ -37,7 +37,7 @@
 .conflict-file > .changes-folder {
   flex: 0 1 auto;
   margin: 0;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   font-weight: 400;
 }
 
@@ -57,7 +57,7 @@
 
 .conflict-asked {
   color: var(--you);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .conflict-flags {
@@ -66,7 +66,7 @@
   gap: 2px 18px;
   margin: 2px 0 0;
   padding: 0;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   list-style: none;
 }
 
@@ -100,13 +100,13 @@
   border-radius: 12px;
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .conflict-line {
   display: grid;
   grid-template-columns: var(--conflict-from) minmax(0, 1fr) auto;
-  line-height: calc(var(--size-small) + 7px);
+  line-height: calc(var(--size-code) + 7px);
 }
 
 /* A name too long for it is cut at its start: a branch's last part tells it apart. */
@@ -123,8 +123,8 @@
 
 .conflict-line > code {
   padding-right: 14px;
-  font-family: var(--mono);
   font-size: var(--size-code);
+  line-height: inherit;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -142,7 +142,12 @@
   color: var(--you);
 }
 
-:is(.conflict-line.is-copy, .conflict-dropped .conflict-line) {
+.conflict-line.is-copy {
+  background: color-mix(in srgb, var(--removed) 12%, transparent);
+}
+
+/* Every line of it was lost: one ground, from its first to its last. */
+.conflict-dropped > .conflict-code {
   background: color-mix(in srgb, var(--removed) 12%, transparent);
 }
 
@@ -155,7 +160,7 @@
 .conflict-sub {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .conflict-more {
@@ -172,7 +177,7 @@
 .conflict-raw > summary {
   width: fit-content;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .conflict-raw > summary:hover {
@@ -251,7 +256,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
 }
 

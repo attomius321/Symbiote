@@ -556,19 +556,45 @@ describe('faint is not for text (V87)', () => {
 describe('the type scale (V32)', () => {
   const base = tokens(':root');
 
-  // V87 (decision 760): the person chose 15 px on 1:1 designs, nothing under Windows' 12 px; code
-  // 14; the terminal stays 14 (decision 762). V119: a page's own heading 22, a dialog's title 17.
-  it("is the person's design B: 15 px for the body, code 14", () => {
-    expect(Object.fromEntries([...base].filter(([name]) => name.startsWith('--size-')))).toEqual({
-      '--size-caps': '12px',
+  /** What Settings' text size makes of the scale, the default first. */
+  const SETS = ['', ":root[data-text-size='compact']", ":root[data-text-size='large']"] as const;
+  const sizesOf = (selector: string) =>
+    Object.fromEntries(
+      [...(selector ? tokens(selector) : base)].filter(([name]) => name.startsWith('--size-')),
+    );
+
+  // V87 (decision 760): the person chose 15 px on 1:1 designs, nothing under Windows' 12 px; the
+  // terminal stays 14 (decision 762). fix/look-pass (decision 1352): one size for what is read or
+  // pressed, one under it for what stands beside it. V119 had 12, 13, 14 and 15 px for the same
+  // things, two and three of them in a row.
+  it('has one size for what is read, one under it, and two over it for a name and a heading', () => {
+    expect(sizesOf('')).toEqual({
       '--size-caption': '13px',
-      '--size-small': '14px',
       '--size-body': '15px',
       '--size-title': '17px',
       '--size-field': '19px',
       '--size-heading': '22px',
       '--size-code': '14px',
     });
+  });
+
+  it('has no two sizes of text a pixel apart, whatever the text size: it reads as a mistake', () => {
+    for (const set of SETS) {
+      const sizes = Object.entries(sizesOf(set))
+        .filter(([name]) => name !== '--size-code')
+        .map(([, size]) => parseInt(size))
+        .sort((a, b) => a - b);
+      const steps = sizes.slice(1).map((size, i) => size - sizes[i]!);
+      expect(Math.min(...steps), `${set || 'the default'}: ${sizes.join(', ')}`).toBeGreaterThan(1);
+    }
+  });
+
+  // Geist Mono at the same size as Inter looks a size larger: its letters are as wide as an m.
+  it('sets code a pixel under the text beside it, whatever the text size', () => {
+    for (const set of SETS) {
+      const { '--size-code': code, '--size-body': body } = sizesOf(set);
+      expect(parseInt(body!) - parseInt(code!), set || 'the default').toBe(1);
+    }
   });
 
   // V87 (decision 760): Windows' minimum for regular text (its type guidance: smaller "are
@@ -583,9 +609,10 @@ describe('the type scale (V32)', () => {
   // V87 (decision 764): a line follows its text. The text-size choice (V87c) changes the sizes; a
   // line in px would crowd or clip a larger text, and leave a smaller one loose.
   it('gives no line height in px: a size and a leading, unitless, or a token', () => {
-    // A shared control (a badge, a key cap) takes its parent's size: 1em and a leading.
+    // A shared control (a badge, a key cap) takes its parent's size: 1em and a leading. Code among
+    // words, the line they stand in: 1lh.
     const LINE =
-      /^(normal|inherit|[\d.]+|var\(--[\w-]+\)|calc\([^;]*(?:var\(--[\w-]+\)|[\d.]+em)[^;]*\))$/;
+      /^(normal|inherit|[\d.]+|var\(--[\w-]+\)|calc\([^;]*(?:var\(--[\w-]+\)|[\d.]+em|1lh)[^;]*\))$/;
     // In the shorthand, the line height follows the size's slash: a word, or a calc() whole.
     const lineOf = (font: string): string | undefined => {
       const after = /\/\s*/.exec(font);
@@ -640,14 +667,20 @@ describe('the type scale (V32)', () => {
   });
 
   it('sizes every text from the scale', () => {
-    // A token, a multiple of one (calc), the parent's (inherit) or relative to it (em).
-    const SIZE = /^(inherit|[\d.]+em|var\(--size-[a-z]+\)|calc\([^;]*var\(--size-[a-z]+\)[^;]*\))$/;
+    // A token, the parent's (inherit), or for code a pixel under the text it stands in or for
+    // (decision 1352). The graph draws a map at a zoom, by multiples.
+    const SIZE = /^(inherit|calc\(1em - 1px\)|var\(--size-[a-z]+\))$/;
+    const CODE = /^calc\(var\(--size-[a-z]+\) - 1px\)$/;
+    const MAP = /^calc\(\d+ \* var\(--size-[a-z]+\)\)$/;
     // In the shorthand, a size in px is the one before a line height or a family.
     const RAW = /(^|\s)[\d.]+px(?=\s*\/|\s+[\w'"])/;
     const off = rules.flatMap((rule) => [
       ...[...rule.body.matchAll(/font-size:\s*([^;]+);/g)]
-        .filter((m) => !SIZE.test(m[1]!.trim()))
-        .map((m) => `${rule.selector.split('\n')[0]}: ${m[1]}`),
+        .map((m) => m[1]!.trim())
+        .filter((size) => !SIZE.test(size))
+        .filter((size) => !(rule.selector.includes('.react-flow') && MAP.test(size)))
+        .filter((size) => !(rule.selector.includes('.mono') && CODE.test(size)))
+        .map((size) => `${rule.selector.split('\n')[0]}: ${size}`),
       ...[...rule.body.matchAll(/(?:^|[\s;])font:\s*([^;]+);/g)]
         .filter((m) => m[1]!.trim() !== 'inherit' && RAW.test(m[1]!.replace(/\s+/g, ' ').trim()))
         .map((m) => `${rule.selector.split('\n')[0]}: font: ${m[1]}`),
@@ -655,24 +688,32 @@ describe('the type scale (V32)', () => {
     expect(off).toEqual([]);
   });
 
+  // The graph's cards are measured in V32's five sizes (below); a page has none of the two between.
+  it("keeps the graph's own sizes on the graph", () => {
+    const own = [...tokens('.react-flow').keys()].filter(
+      (name) => name.startsWith('--size-') && !base.has(name),
+    );
+    expect(own).toEqual(['--size-caps', '--size-small']);
+    const named = sources(/^(?!graph\/|ui\/base\.css).*\.(css|tsx?)$/).filter(([, text]) =>
+      own.some((name) => text.includes(name)),
+    );
+    expect(named.map(([file]) => file)).toEqual([]);
+  });
+
   // V87c (decision 763): Settings' text size moves the scale a step either side of design B
   // (Compact is design A), and the line with it (V119); the heights, the graph and the terminal stay.
   it("moves only the sizes and their line for Settings' text size: Compact 14 px, Large 16 px", () => {
     expect(Object.fromEntries(tokens(":root[data-text-size='compact']"))).toEqual({
-      '--size-caps': '12px',
       '--size-caption': '12px',
-      '--size-small': '13px',
       '--size-body': '14px',
       '--size-title': '16px',
       '--size-field': '18px',
       '--size-heading': '20px',
-      '--size-code': '14px',
+      '--size-code': '13px',
       '--leading': '18px',
     });
     expect(Object.fromEntries(tokens(":root[data-text-size='large']"))).toEqual({
-      '--size-caps': '13px',
       '--size-caption': '14px',
-      '--size-small': '15px',
       '--size-body': '16px',
       '--size-title': '18px',
       '--size-field': '20px',
@@ -684,7 +725,44 @@ describe('the type scale (V32)', () => {
 
   it('names only sizes it has', () => {
     const used = new Set([...css.matchAll(/var\((--size-[a-z]+)\)/g)].map((m) => m[1]!));
-    expect([...used].filter((name) => !base.has(name))).toEqual([]);
+    const graph = tokens('.react-flow');
+    expect([...used].filter((name) => !base.has(name) && !graph.has(name))).toEqual([]);
+  });
+
+  // fix/look-pass (decision 1353): half of the pages' headings were 700, half 600.
+  it('has three weights: 600 a heading, 500 a name, 400 the rest', () => {
+    const off = rules.flatMap((rule) =>
+      [...rule.body.matchAll(/(?:font-weight:\s*|font:\s*)(\d{3}|bold\w*)(?=[\s;])/g)]
+        .filter((m) => !['400', '500', '600'].includes(m[1]!))
+        .map((m) => `${rule.selector.split('\n')[0]}: ${m[1]}`),
+    );
+    expect(off).toEqual([]);
+  });
+
+  // fix/look-pass (decision 1353): Inter's 1 of one width has a foot, its own has none: "12:04" and
+  // "Dec 11" stood in one row as if in two fonts.
+  it('gives digits of one width to a clock and to numbers under each other, to nothing else', () => {
+    const CLOCKS = [
+      '.clock',
+      '.feed-when',
+      '.live-chip-age',
+      '.live-last time',
+      '.opening-clock',
+      '.opening-step-time',
+      '.run-time',
+      '.activity-raw-line time,\n.activity-raw-untimed',
+      ':is(.activity-when, .activity-event-time)',
+    ];
+    const COLUMNS = [
+      '.check-tries :is(th, td):last-child',
+      '.monitor-columns > span + span',
+      '.overview-table :is(th, td).num',
+      '.skills-code-number',
+    ];
+    const fixed = rules
+      .filter((rule) => rule.body.includes('tabular-nums'))
+      .map((rule) => rule.selector.trim());
+    expect(fixed.filter((selector) => ![...CLOCKS, ...COLUMNS].includes(selector))).toEqual([]);
   });
 });
 

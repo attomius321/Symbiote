@@ -11,7 +11,12 @@
   }
 }
 
-/* A loading line (`Loading`): the wheel before its words, as tall as their text. */
+/* A loading line (`Loading`): the wheel before its words, as tall as their text; quiet, as what it
+   stands in for is not there yet. In a button its words are the button's. */
+.loading:where(:not(.button, .button *)) {
+  color: var(--muted);
+}
+
 .loading > .icon.spin {
   width: 1.1em;
   height: 1.1em;

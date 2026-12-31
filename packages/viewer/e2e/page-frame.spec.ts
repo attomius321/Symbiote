@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { approveBranch, queueMerge } from './approve.js';
 import { squareCorners } from './corners.js';
 import { hiveMocks, manyRows, mockOverview, normalMocks } from './overview-data.js';
-import { unevenRows } from './rows.js';
+import { oddSizes, unevenLines, unevenRows } from './rows.js';
 import {
   serveAgentBranch,
   serveCheckedBranch,
@@ -198,6 +198,23 @@ async function expectCorners(page: Page, name: string) {
   await page.getByRole('button', { name: 'Show the sidebar' }).click();
 }
 
+/** Its texts, at the text size it opens with and at Large (Settings, Appearance): those of a row on one
+    line, each in a size of the scale, the lines of one text all as tall. */
+async function expectText(page: Page, name: string) {
+  const { textSize = '' } = await page.locator('html').evaluate((root) => ({ ...root.dataset }));
+  for (const size of new Set([textSize, 'large'])) {
+    await page.locator('html').evaluate((root, to) => (root.dataset.textSize = to), size);
+    const at = `${name}${size && `, ${size} text`}`;
+    expect.soft(await unevenRows(page), `${at}: each row on one line`).toEqual([]);
+    expect.soft(await oddSizes(page), `${at}: each text in a size of the scale`).toEqual([]);
+    expect.soft(await unevenLines(page), `${at}: each line of a text as tall`).toEqual([]);
+  }
+  await page.locator('html').evaluate((root, to) => {
+    if (to) root.dataset.textSize = to;
+    else delete root.dataset.textSize;
+  }, textSize);
+}
+
 /** A page of the shell, at each size: its frame; its corners at the first. */
 async function expectPage(page: Page, name: string, path: string, panes: readonly string[]) {
   for (const [width, height] of SIZES) {
@@ -207,7 +224,7 @@ async function expectPage(page: Page, name: string, path: string, panes: readonl
     await expect(page.locator('.nothing.reading')).toHaveCount(0, POLL);
     await page.evaluate(() => document.fonts.ready);
     expectFrame(await frame(page), `${name} at ${width}`, panes);
-    expect.soft(await unevenRows(page), `${name} at ${width}: each row on one line`).toEqual([]);
+    await expectText(page, `${name} at ${width}`);
     if (width === SIZES[0][0]) await expectCorners(page, name);
   }
   await expectNarrowCorners(page, name);

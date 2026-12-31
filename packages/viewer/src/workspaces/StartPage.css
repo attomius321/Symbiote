@@ -43,7 +43,6 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--size-code);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -91,7 +90,6 @@
 .start-count {
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .start-page .field {
@@ -226,7 +224,6 @@
 
 .start-files .group-end {
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Files dragged over the page, which takes them wherever they are let go. */
@@ -400,7 +397,6 @@
 .start-from-count {
   margin-left: 2px;
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 
 /* A line of a menu, checked where it is the one picked. */
@@ -408,8 +404,8 @@
   position: relative;
   padding: 3px 10px 3px 28px;
   border-radius: 7px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
   overflow-wrap: anywhere;
 }
 
@@ -429,7 +425,7 @@
 .start-from-name mark {
   background: none;
   color: inherit;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .start-from-none {
@@ -447,10 +443,16 @@
     overflow: hidden auto;
     scrollbar-gutter: stable;
     will-change: scroll-position;
-    background: var(--page);
+    background: linear-gradient(transparent var(--under-bar), var(--page) 0);
   }
 
-  .start-brief {
+  /* One ground, the scroller's: theirs ended at the room of its bar, a strip beside them. */
+  .start-page > .panes > * {
+    --page: transparent;
+    --inspector: transparent;
+  }
+
+  .start-page > .panes > .pane:has(+ .start-run) {
     flex: none;
   }
 
@@ -459,18 +461,23 @@
     overflow: visible;
   }
 
+  .start-kinds {
+    max-width: none;
+  }
+
   .start-field.grows > :is(textarea, .start-preview) {
     max-height: 50vh;
   }
 
   .start-run {
     width: auto;
+    margin: 0 calc(16px - var(--scrollbar)) 0 16px;
     border-top: 1px solid var(--line);
     border-left: 0;
   }
 
   .start-run > .inspector-body {
-    padding-top: 18px;
+    padding: 22px 0 28px;
     overflow: visible;
   }
 

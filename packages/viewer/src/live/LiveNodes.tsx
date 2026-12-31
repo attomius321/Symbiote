@@ -84,7 +84,8 @@ function Handles() {
 /** How long since `at`, counting on each second. */
 export function Since({ at, clock }: { at: string; clock?: boolean }) {
   const now = useSecond();
-  return <>{clock ? clockWords(now - Date.parse(at)) : ageWords(at, now)}</>;
+  if (!clock) return <>{ageWords(at, now)}</>;
+  return <span className="clock">{clockWords(now - Date.parse(at))}</span>;
 }
 
 /** How long it has waited, in a few characters, as in the sidebar's row: "6m". */
@@ -172,7 +173,7 @@ function FootTime({ live }: { live: NonNullable<NonNullable<LiveGroupData['words
 
 /** A working group: its title and branch, its steps, the last things it did, and what goes on now. */
 export function GroupNode({ data }: NodeProps<Node<LiveGroupData>>) {
-  const { words, branch, issue, forming, track, tall } = data;
+  const { words, branch, forming, track, tall } = data;
   const live = words?.live;
   const Sign = live && (words.look === 'stopped' ? StoppedIcon : TONE_SIGNS[live.tone]);
   return (
@@ -188,7 +189,7 @@ export function GroupNode({ data }: NodeProps<Node<LiveGroupData>>) {
       </span>
       <span className="live-group-branch">
         <span className="live-branch" {...(branch ? tip(branch) : {})}>
-          {branch ?? `#${issue}, no branch yet`}
+          {branch ?? 'No branch yet'}
         </span>
         {words?.round && <span>{words.round}</span>}
       </span>

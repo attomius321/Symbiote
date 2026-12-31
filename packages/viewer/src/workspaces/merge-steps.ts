@@ -59,7 +59,8 @@ export function ordinal(n: number): string {
 }
 
 /** A step's time: "0.4 s" under ten seconds, else a clock. */
-const took = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : clockWords(ms));
+const took = (ms: number) =>
+  ms < 10_000 ? `${Math.max(0.1, ms / 1000).toFixed(1)} s` : clockWords(ms);
 
 /** Tokens, short: "950", "3.1K". */
 const tokens = (n: number) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}K`);
@@ -354,7 +355,7 @@ function queueFacts(
         name: 'Approved',
         value:
           since < MINUTE
-            ? `${clockWords(since)} ago`
+            ? 'Just now'
             : since < HOUR
               ? `${Math.floor(since / MINUTE)} min ago`
               : dayAndClock(approved, now),

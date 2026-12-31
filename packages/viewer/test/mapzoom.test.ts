@@ -86,9 +86,9 @@ function declared(file: string, selector: string, property: string): string | un
 }
 
 describe('readingZoom (V99, decision 967; V119)', () => {
-  it("puts a graph's name at the size of code everywhere else: 14 px, 15 for large text", () => {
+  it("puts a graph's name at the size of code everywhere else: 14 px, 13 and 15 for the others", () => {
     expect(readingZoom('default') * NAME_PX).toBeCloseTo(14, 9);
-    expect(readingZoom('compact') * NAME_PX).toBeCloseTo(14, 9);
+    expect(readingZoom('compact') * NAME_PX).toBeCloseTo(13, 9);
     expect(readingZoom('large') * NAME_PX).toBeCloseTo(15, 9);
     // Never closer than React Flow lets the person zoom (its 2), never on the map.
     for (const size of TEXT_SIZES) {

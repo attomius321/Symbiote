@@ -20,7 +20,8 @@ page's copy of it.
 - On and off: `aria-pressed="true"` turns the button's icon to the accent.
 - What is rare: `<MoreActions actions={[…]} />`, last.
 - What goes on, in the middle: `<Capsule sign word detail at progress>`; its children are the
-  pop-over a click opens (`ui/Capsule.tsx`).
+  pop-over a click opens (`ui/Capsule.tsx`), under the middle of its pill and inside the toolbar at any
+  width.
 
 ## Panes
 
@@ -77,7 +78,8 @@ the table's own; cells `.cell-2` (a title over a branch), `.cell-line`, `.cell-t
 - Steps: `StepList` in an inspector's Progress (a sign, a name, a word at its end), `StageTrack` in
   a cell (bars).
 - A date: `ui/when-words.ts`: `listTime` at a row's end, `whenWords` in a sentence, `dayHeading`
-  over a day's rows, `longDate` in a tooltip.
+  over a day's rows, `longDate` in a tooltip. A clock: `clockWords`, `timeOfDay` (`ui/clock-words.ts`), with
+  `className={clockClass('row-when', words)}` where it may be one.
 - Loading: `<Loading>Reading…</Loading>` (`inline` in a line), its words ending in an ellipsis; a
   skeleton only for a list's first read.
 

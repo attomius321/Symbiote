@@ -13,3 +13,6 @@ export function titleCase(name: string): string {
     )
     .join(' ');
 }
+
+/** A line of its own opens with a capital. */
+export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);

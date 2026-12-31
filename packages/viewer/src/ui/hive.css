@@ -362,7 +362,7 @@
 
 .hq-title span {
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .hq .hq-lede {
@@ -438,7 +438,7 @@
 }
 
 .hq-step b {
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   font-weight: 500;
 }
 
@@ -472,7 +472,7 @@
   column-gap: 10px;
   min-height: var(--height-bar);
   padding: 8px 14px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .hq-r + .hq-r::before {
@@ -547,8 +547,8 @@
   margin: 0 0 8px;
   padding-left: 20px;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 .hive-off-list strong {

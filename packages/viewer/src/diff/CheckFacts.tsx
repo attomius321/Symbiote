@@ -93,21 +93,16 @@ function Site({
   onOpen?: ShowLine;
 }) {
   const where = tip(more ?? `${at.path}, line ${at.line}`);
-  const face = code ? ' mono' : '';
+  const name = code ? <code>{words}</code> : words;
   if (!onOpen)
     return (
-      <span className={`check-site${face}`} {...where}>
-        {words}
+      <span className="check-site" {...where}>
+        {name}
       </span>
     );
   return (
-    <button
-      type="button"
-      className={`check-site link${face}`}
-      {...where}
-      onClick={() => onOpen(at)}
-    >
-      {words}
+    <button type="button" className="check-site link" {...where} onClick={() => onOpen(at)}>
+      {name}
     </button>
   );
 }

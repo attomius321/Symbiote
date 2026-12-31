@@ -222,7 +222,7 @@ test.describe('Symbiote nexus', () => {
     await expect(rows(page)).toHaveCount(0);
     await expect(scanned(page)).toContainText('0 repositories in 1 folder, read at');
     await expect(scanned(page).getByRole('button', { name: 'Scan home again' })).toBeVisible();
-    await expect(inspector(page)).toHaveText('No project picked');
+    await expect(inspector(page)).toHaveText('No Project Picked');
   });
 
   test('opens a repository typed by its path; it joins the running ones (decision 908)', async ({

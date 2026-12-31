@@ -559,12 +559,12 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
     expect(nucleus?.placeholders).toEqual([
       { name: 'name', about: 'its name: Nucleus, or Alpha Ceph while Hive mode is on' },
     ]);
-    expect(nucleus?.about).toMatch(/^Nucleus's system prompt/);
+    expect(nucleus?.about).toMatch(/^Nucleus’s system prompt/);
     const hive = promptSettingsService(await openRepo(repo.root), {
       hive: () => Promise.resolve(true),
     });
     const named = (await hive.prompts()).prompts.find((p) => p.key === 'nucleus');
-    expect(named?.about).toMatch(/^Alpha Ceph's system prompt/);
+    expect(named?.about).toMatch(/^Alpha Ceph’s system prompt/);
     expect(named?.about).not.toContain('Nucleus');
   });
 });

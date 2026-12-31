@@ -10,6 +10,14 @@
   flex: 1;
 }
 
+/* Its sign alone, as every line there is in a narrow page (ui/page.css): beside the title. */
+@container page (max-width: 760px) {
+  .asks {
+    flex: none;
+    min-width: 0;
+  }
+}
+
 .ask-capsule .capsule-pop {
   width: 440px;
 }
@@ -87,4 +95,11 @@
   padding-bottom: 5px;
   color: var(--error);
   overflow-wrap: anywhere;
+}
+
+/* The capsule over it says how long is left; this does where the capsule has no room for it. */
+@container page (min-width: 861px) {
+  .capsule-buttons .ask-when {
+    display: none;
+  }
 }

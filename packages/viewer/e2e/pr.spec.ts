@@ -125,8 +125,12 @@ test('takes only a comment on a request of one’s own, and says why', async ({ 
 // What opens unfolds from what was clicked (V119): the point it grows from is its button's middle.
 test('Finish Review and Show unfold from their buttons, at every text size', async ({ page }) => {
   const panels = { 'Finish Review…': '.finish', Show: '.show-pop' };
-  for (const size of ['compact', 'default', 'large'])
+  // In the toolbar's one line, and in its two (ui/page.css).
+  for (const [width, size] of [1440, 700].flatMap((width) =>
+    ['compact', 'default', 'large'].map((size) => [width, size] as const),
+  ))
     for (const [name, panel] of Object.entries(panels)) {
+      await page.setViewportSize({ width, height: 900 });
       await page.evaluate((s) => (document.documentElement.dataset.textSize = s), size);
       const button = page.getByRole('button', { name, exact: true });
       const from = await button.boundingBox();
@@ -136,7 +140,8 @@ test('Finish Review and Show unfold from their buttons, at every text size', asy
         const { left } = element.getBoundingClientRect();
         return left + parseFloat(getComputedStyle(element).transformOrigin);
       });
-      expect(Math.abs(at - (from!.x + from!.width / 2)), `${name} in ${size} text`).toBeLessThan(2);
+      const off = Math.abs(at - (from!.x + from!.width / 2));
+      expect(off, `${name} in ${size} text at ${width} px`).toBeLessThan(1);
       await page.keyboard.press('Escape');
       await expect(page.locator(panel)).toHaveCount(0);
     }

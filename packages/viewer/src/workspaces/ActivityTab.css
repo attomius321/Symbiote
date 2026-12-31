@@ -134,7 +134,6 @@
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -156,7 +155,7 @@
   border-radius: 6px;
   background: none;
   color: var(--muted);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
 }
 
@@ -208,12 +207,6 @@ summary.activity-line:hover {
   color: var(--muted);
 }
 
-.activity-sha,
-.activity-summary code,
-.activity-event-words code {
-  font: var(--size-caption) var(--mono);
-}
-
 .activity-sha {
   flex: none;
 }
@@ -230,10 +223,6 @@ summary.activity-line:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.activity-tokens {
-  font-variant-numeric: tabular-nums;
 }
 
 :is(.activity-summary, .activity-facts, .spine-fold-words, .activity-event) .tone-error {
@@ -269,8 +258,8 @@ summary.activity-line:hover {
 .activity-detail {
   padding: 10px 14px;
   color: var(--text);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 7px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 7px);
   overflow-wrap: anywhere;
 }
 
@@ -322,7 +311,7 @@ summary.activity-line:hover {
   gap: 8px;
   min-height: var(--height-control);
   padding: 0 12px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .activity-event > details > summary::before {
@@ -344,8 +333,8 @@ summary.activity-line:hover {
   gap: 8px;
   padding: 6px 12px 2px 36px;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 7px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 7px);
 }
 
 .activity-events > li + .activity-thought {
@@ -412,7 +401,6 @@ summary.activity-line:hover {
   display: inline-flex;
   gap: 6px;
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 .activity-exit,
@@ -422,8 +410,12 @@ summary.activity-line:hover {
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* The hour and minute each happened, under each other. */
+:is(.activity-when, .activity-event-time) {
+  font-variant-numeric: tabular-nums;
 }
 
 /* An event open: what was recorded of it, labelled. */
@@ -441,7 +433,7 @@ summary.activity-line:hover {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 6px 16px;
   margin: 6px 0 0;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .activity-facts dt {
@@ -452,10 +444,6 @@ summary.activity-line:hover {
   min-width: 0;
   margin: 0;
   color: var(--text);
-}
-
-.activity-facts code {
-  font: var(--size-caption) var(--mono);
 }
 
 .activity-code {
@@ -471,7 +459,6 @@ summary.activity-line:hover {
   border-radius: 8px;
   background: var(--hover);
   color: var(--text);
-  font: var(--size-caption) / calc(var(--size-caption) + 7px) var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -507,11 +494,11 @@ summary.activity-line:hover {
 
 .activity-all {
   margin: 0 0 6px 12px;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .activity-note-row {
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 /* ---- the raw stream: one line a record, opening to its JSON ------------------------------------- */
@@ -520,7 +507,7 @@ summary.activity-line:hover {
   margin: 0 -8px;
   padding: 0;
   list-style: none;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .activity-raw-line {
@@ -619,7 +606,6 @@ summary.activity-line:hover {
 .spine-tokens {
   min-width: 0;
   overflow: hidden;
-  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -649,11 +635,6 @@ summary.activity-line:hover {
 
 p.spine-text {
   margin: 0;
-}
-
-p.spine-text > code {
-  font-family: var(--mono);
-  font-size: var(--size-code);
 }
 
 .spine-bubble > .activity-output {
@@ -691,13 +672,9 @@ p.spine-text > code {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.spine-heading code {
-  font: var(--size-caption) var(--mono);
 }
 
 .spine-who > .chevron {

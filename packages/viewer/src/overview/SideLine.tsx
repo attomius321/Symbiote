@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { clockClass } from '../ui/clock-words.js';
 
 /**
  * A line of what goes on beside the Overview (V119): its sign or its time, its name and the words under
@@ -33,9 +34,9 @@ export function SideLine({
           <span className="side-name">{title}</span>
         )}
         {words && <span className="side-about">{words}</span>}
-        {children}
       </span>
-      {at !== undefined && <span className="side-at">{at}</span>}
+      {at !== undefined && <span className={clockClass('side-at', at)}>{at}</span>}
+      {children}
     </li>
   );
 }

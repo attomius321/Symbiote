@@ -26,7 +26,6 @@ export interface Point {
 /** The page's text in px, as Settings' text size sets it: a card's lines follow it. */
 export interface LiveText {
   caption: number;
-  small: number;
   body: number;
 }
 
@@ -161,9 +160,9 @@ export interface LiveLayout<P extends string = string, S extends string = string
 
 /** The text's sizes at each of Settings' (`ui/base.css`), and at its default. */
 export const LIVE_TEXTS = {
-  compact: { caption: 12, small: 13, body: 14 },
-  default: { caption: 13, small: 14, body: 15 },
-  large: { caption: 14, small: 15, body: 16 },
+  compact: { caption: 12, body: 14 },
+  default: { caption: 13, body: 15 },
+  large: { caption: 14, body: 16 },
 } as const satisfies Record<string, LiveText>;
 export const LIVE_TEXT: LiveText = LIVE_TEXTS.default;
 
@@ -225,7 +224,7 @@ const headHeight = ({ caption, body }: LiveText) => 13 + (body + 5) + (caption +
 
 /** A card's height, its lines as `Live.css` sets them; `last`: its last steps with it. */
 export function cardHeight(text: LiveText, last = false): number {
-  const line = text.small + 6;
+  const line = text.body + 5;
   const foot = 1 + 9 + line + 11;
   const steps = last ? 1 + 9 + 3 * line + 2 * 3 + 10 : 0;
   return headHeight(text) + stationHeight(text) + 14 + steps + foot;

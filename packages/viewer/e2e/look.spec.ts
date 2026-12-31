@@ -216,28 +216,36 @@ test('the sidebar is glass over the picture, a page nearly solid; with no pictur
   expect(solid.light).toBeGreaterThan(page_.light);
 });
 
-/** The colours along the toolbar, over its controls: a step every 40 px, `[red, green, blue]`. */
-async function alongToolbar(page: Page): Promise<number[][]> {
-  const { x, width } = (await page.locator('.page-head').first().boundingBox())!;
-  const clip = { x: Math.ceil(x) + 2, y: 3, width: Math.floor(width) - 20, height: 1 };
-  const png = (await page.screenshot({ clip })).toString('base64');
+/** The colours along the toolbar, over its controls: a step every 40 px, `[red, green, blue]`; and
+    those of its lower edge, from the bar to its line, at its start. Drawn again if the bar changed
+    meanwhile: a narrow one has two lines until what the page asked for is there. */
+async function toolbarColours(page: Page): Promise<{ along: number[][]; edge: number[][] }> {
+  const bar = page.locator('.page-head').first();
+  let png = '';
+  await expect(async () => {
+    const box = (await bar.boundingBox())!;
+    const clip = { ...box, x: Math.ceil(box.x) + 2, width: Math.floor(box.width) - 20 };
+    png = (await page.screenshot({ clip })).toString('base64');
+    expect(await bar.boundingBox()).toEqual(box);
+  }).toPass(POLL);
   return page.evaluate(async (png) => {
     const image = new Image();
     image.src = `data:image/png;base64,${png}`;
     await image.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: image.width });
+    const { width, height } = image;
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
     const paint = canvas.getContext('2d')!;
     paint.drawImage(image, 0, 0);
-    const colours: number[][] = [];
-    for (let at = 0; at < image.width; at += 40) {
-      colours.push([...paint.getImageData(at, 0, 1, 1).data].slice(0, 3));
-    }
-    return colours;
+    const at = (x: number, y: number) => [...paint.getImageData(x, y, 1, 1).data].slice(0, 3);
+    const along: number[][] = [];
+    for (let x = 0; x < width; x += 40) along.push(at(x, 3));
+    return { along, edge: [3, 2, 1].map((up) => at(2, height - up)) };
   }, png);
 }
 
 // Where a page scrolls under its toolbar, the toolbar lay over the page's own ground, nearly solid:
-// the same grey over any picture, beside toolbars that had the picture's colour (decision 1293).
+// the same grey over any picture, beside toolbars that had the picture's colour (decision 1293). Its
+// line lay on the bare picture, a dark blue in light, and the light on its edge was under the glass.
 test('every page’s toolbar has the picture’s colour, the pages that scroll under it too', async ({
   page,
 }) => {
@@ -258,6 +266,7 @@ test('every page’s toolbar has the picture’s colour, the pages that scroll u
     for (const width of [1440, 1100]) {
       await page.setViewportSize({ width, height: 900 });
       const seen: Record<string, number[]> = {};
+      const edges: number[][][] = [];
       for (const [i, colour] of colours.entries()) {
         picture = colour;
         for (const path of PAGES) {
@@ -273,7 +282,7 @@ test('every page’s toolbar has the picture’s colour, the pages that scroll u
             image.src = wall![1]!;
             await image.decode();
           }, i + 1);
-          const along = await alongToolbar(page);
+          const { along, edge } = await toolbarColours(page);
           const at = `${path}, ${theme}, ${width} px, over ${colour}`;
           const far = (a: number[], b: number[]) =>
             Math.max(...a.map((value, n) => Math.abs(value - b[n]!)));
@@ -284,6 +293,12 @@ test('every page’s toolbar has the picture’s colour, the pages that scroll u
           expect
             .soft(far(along[0]!, seen[`git ${i}`]!), `${at}: from Git's`)
             .toBeLessThanOrEqual(8);
+          const own = (edges[i] ??= edge);
+          for (const [n, name] of ['the bar', 'the light on its edge', 'its line'].entries()) {
+            expect
+              .soft(far(edge[n]!, own[n]!), `${at}: ${name}, from Git's`)
+              .toBeLessThanOrEqual(8);
+          }
         }
       }
       const [one, other] = [seen['git 0']!, seen['git 1']!];

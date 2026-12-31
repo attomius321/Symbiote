@@ -17,11 +17,11 @@ const short = (sha: string) => sha.slice(0, 7);
 /** Tokens, short: `950`, `3.1K`. */
 const tokens = (n: number) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(1)}K`);
 
-/** A check's time: `4.2 s`, `1 min 21 s`. */
+/** A check's time: `0.1 s` at the least, `4.2 s`, `40 s`, `1 min 21 s`. */
 export function duration(ms: number): string {
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
+  if (ms < 10_000) return `${Math.max(0.1, ms / 1000).toFixed(1)} s`;
   const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 60)} min ${s % 60} s`;
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
 }
 
 /** `a`, `a and b`, `a, b and c`. */

@@ -118,6 +118,7 @@ test('forming in quiet words, landed until its 30 s, main’s count (1181)', asy
   const forming = group(page, '#14');
   await expect(forming).toHaveAttribute('data-look', 'forming');
   await expect(forming.locator('.live-now')).toHaveText('Waits for #13: 1 at once');
+  await expect(forming.locator('.live-branch')).toHaveText('No branch yet');
   const inkOf = (key: string) =>
     group(page, key)
       .locator('.live-group-title')

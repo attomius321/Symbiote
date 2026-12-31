@@ -74,7 +74,7 @@ test('starts a workspace from the header: its branch, its worktree, the agent th
   expect(await branch(page).getAttribute('data-tip')).toContain(folder);
   // The agent, the only one installed, and whose account it runs on.
   await expect(startPage(page).locator('.start-value')).toHaveText('Claude Code');
-  await expect(startPage(page)).toContainText('your Pro subscription');
+  await expect(startPage(page)).toContainText('Your Pro subscription');
   await expect(startPage(page).getByLabel('Plan first')).toBeChecked();
   // Permissions: Ask, the project's default, and what it does in its tip.
   const permissions = startPage(page).getByLabel('Permissions');

@@ -244,7 +244,7 @@ describe('the map, as drawn', () => {
   it('follows the text size: a card is as high as its lines', () => {
     expect(cardHeight(LIVE_TEXT)).toBe(161);
     expect(cardHeight(LIVE_TEXT, true)).toBe(247);
-    const large = { caption: 14, small: 15, body: 16 };
+    const large = { caption: 14, body: 16 };
     expect(cardHeight(large)).toBe(165);
     const layout = liveLayout(NORMAL_LIVE, { ...SMALL, ...DAY, text: large });
     expect(layout.groups.every((g) => g.height === 165)).toBe(true);
@@ -259,7 +259,7 @@ describe('the map, as drawn', () => {
       const block = css.slice(from, css.indexOf('\n}', from));
       const px = (name: string) =>
         Number(new RegExp(`--size-${name}: (\\d+)px`).exec(block)?.[1] ?? NaN);
-      return { caption: px('caption'), small: px('small'), body: px('body') };
+      return { caption: px('caption'), body: px('body') };
     };
     expect(sizes(':root')).toEqual(LIVE_TEXTS.default);
     expect(sizes(":root[data-text-size='compact']")).toEqual(LIVE_TEXTS.compact);

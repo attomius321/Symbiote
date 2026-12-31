@@ -12,6 +12,7 @@ import { FileRow, Lines } from './FileRow.js';
 import { getJson, postJson, whyNot } from '../ui/http.js';
 import { reloadWorkspaces } from './useWorkspaces.js';
 import { shortAge } from './workspaces.js';
+import { clockClass } from '../ui/clock-words.js';
 import { tip } from '../ui/tip.js';
 import { Loading } from '../ui/Loading.js';
 
@@ -258,13 +259,18 @@ export function ChangesSections({
           <p className="muted">None yet</p>
         ) : (
           <ol className="changes-list">
-            {commits.listed.map((commit) => (
-              <li key={commit.sha} className="commit-line" {...tip(commitTitle(commit))}>
-                <code>{commit.sha.slice(0, 7)}</code>
-                <span className="commit-line-subject">{commit.subject}</span>
-                <time dateTime={commit.date}>{commitTime(commit.date, Date.now())}</time>
-              </li>
-            ))}
+            {commits.listed.map((commit) => {
+              const when = commitTime(commit.date, Date.now());
+              return (
+                <li key={commit.sha} className="commit-line" {...tip(commitTitle(commit))}>
+                  <code>{commit.sha.slice(0, 7)}</code>
+                  <span className="commit-line-subject">{commit.subject}</span>
+                  <time className={clockClass('commit-line-when', when)} dateTime={commit.date}>
+                    {when}
+                  </time>
+                </li>
+              );
+            })}
           </ol>
         )}
         {more && <p className="muted changes-more">{more}</p>}

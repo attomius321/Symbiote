@@ -58,7 +58,7 @@ test('draws each project as a frame around its files', async ({ page }) => {
   // Both apps' calls to the library cross a boundary, and the legend says what that looks like.
   await expect(page.locator('.react-flow__edge.edge-cross')).toHaveCount(2);
   const legend = (await showMenu(page)).locator('.legend');
-  await expect(legend).toContainText('crosses projects');
+  await expect(legend).toContainText('Crosses projects');
   // A frame says what it is on itself (V118, decision 1248): no legend entry for it.
   await expect(legend).not.toContainText('app or library');
 });

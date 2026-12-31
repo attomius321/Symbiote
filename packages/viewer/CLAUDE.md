@@ -371,7 +371,8 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   holds every pair of ink and ground in both materials, both themes and the seven accents, over the
   lightest and the darkest a background can be, and `e2e/legible.spec.ts` the words of the app against
   the pixels behind them. `src/shell/theme.ts` and `public/look.js` set the theme. Text sizes are the
-  `--size-*` scale on `:root` (V87: 15 px body, nothing under 12 px), never a px value. A line height is
+  `--size-*` scale on `:root` (decision 1352: 15 px for what is read or pressed, 13 for what stands beside
+  it, none between, nothing under 12), never a px value. A line height is
   `--leading`, inherited, or its size and a leading, never px alone and never a factor (decision 1291:
   `e2e/rows.ts` reads every row's words on one line). The same test fails on either. Settings' text size
   (`src/shell/text-size.ts`, `data-text-size` set by the same script) moves the scale a step. Targets

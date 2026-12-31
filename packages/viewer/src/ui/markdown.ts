@@ -147,18 +147,21 @@ let lexer: Lexer | null = null;
 let loading: Promise<Lexer> | null = null;
 
 /**
- * marked's lexer, loaded on first use into its own chunk (the workspaces view's first paint does
- * not wait for it); null until then, when a report shows as plain text.
+ * marked's lexer, in its own chunk: no first paint waits for it. The shell asks for it as it opens,
+ * or the first thread drew its first frames as they are written, `**Done**` and all.
  */
+export const readMarkdown = (): Promise<Lexer> =>
+  (loading ??= import('marked').then(
+    (marked) => (lexer = (text) => marked.lexer(text, MARKDOWN_OPTIONS)),
+  ));
+
+/** The lexer; null until it is read, when a report shows as plain text. */
 export function useMarkdown(): Lexer | null {
   const [loaded, setLoaded] = useState<Lexer | null>(() => lexer);
   useEffect(() => {
     if (loaded) return;
     let live = true;
-    loading ??= import('marked').then(
-      (marked) => (lexer = (text) => marked.lexer(text, MARKDOWN_OPTIONS)),
-    );
-    void loading.then((ready) => live && setLoaded(() => ready));
+    void readMarkdown().then((ready) => live && setLoaded(() => ready));
     return () => {
       live = false;
     };

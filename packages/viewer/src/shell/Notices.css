@@ -19,15 +19,15 @@
   width: 360px;
   max-width: calc(100vw - 24px);
   padding: 13px 10px 13px 15px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
   transform-origin: 100% 0;
 }
 
 .notice > .icon {
   width: 16px;
   height: 16px;
-  margin-top: 2px;
+  margin-top: calc((1lh - 16px) / 2);
 }
 
 .notice-text {

@@ -109,9 +109,9 @@ function ShowMenu({ frames, children }: { frames: boolean; children: ReactNode }
           {children}
           <hr />
           <div className="legend">
-            <span className="legend-edge edge-head">added in this branch</span>
-            <span className="legend-edge edge-base">removed in this branch</span>
-            {frames && <span className="legend-edge edge-cross">crosses projects</span>}
+            <span className="legend-edge edge-head">Added in this branch</span>
+            <span className="legend-edge edge-base">Removed in this branch</span>
+            {frames && <span className="legend-edge edge-cross">Crosses projects</span>}
           </div>
         </div>
       )}

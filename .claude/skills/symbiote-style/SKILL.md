@@ -37,8 +37,8 @@ version. I really like it as it is." It replaced V61–V88's near-black cards an
    stopped (`StatusLabel`, the signs in `ui/icons.tsx`). Never a tinted pill, never a colour alone,
    never the same fact twice on a page.
 5. **Sentences, not labels.** Sentence case, no capitals, no letter-spacing. Mono only for code, a
-   path in a diff, a commit's id. A heading is 600, a name 500, the rest 400. A name is cut only when
-   nothing else can give way.
+   path in a diff, a commit's id. A heading is 600, a name 500, the rest 400: three weights, one role
+   each. A name is cut only when nothing else can give way.
 6. **A Mac's controls**: push buttons, pop-up buttons, boxes to tick, switches, segmented controls,
    menus of 26 px lines. One filled button a view, never a destructive one (red words). Keys stand in
    tooltips and menus, never printed on a button. What is rare goes in the ⋯ menu, not on the page.
@@ -95,12 +95,21 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
 
 ## Constraints the style keeps
 
-- **Text** (the person's eyes, two 27-inch screens at 100 %): 15 px body, nothing under 12, every size a
-  `--size-*` token; Settings moves the scale a step. Never shrink text to make it fit.
+- **Text** (the person's eyes, two 27-inch screens at 100 %): 15 px for what is read or pressed, 13 for
+  what stands beside or under it, nothing between the two and nothing under 12 (decision 1352). Every
+  size is a `--size-*` token ([tokens.md](tokens.md)); Settings moves the scale a step. Never shrink text to
+  make it fit.
 - **A line of text is whole pixels** (decision 1291): `--leading` (20 px) by inheritance, or its size and
-  px, `calc(var(--size-body) + 7px)` for a text of several lines, never a factor. 13, 14 and 15 px then
-  stand on one line in a row. Geist Mono stands a pixel higher: `padding-top: 2px` on it, or
-  `align-items: baseline` (`e2e/rows.ts` reads every row).
+  px, `calc(var(--size-body) + 7px)` for a text of several lines, never a factor. 13 and 15 px, and code,
+  then stand on one line in a row, without a nudge: `e2e/rows.ts` reads every row (`unevenRows`), and two
+  sizes a pixel apart in one (`oddSizes`). A sign beside a text of several lines stands in the middle of
+  its first: `margin-top: calc((1lh - 16px) / 2)`.
+- **Code among words** (`code`, `.mono`) is a pixel under them wherever it stands, and its line 2 px under
+  theirs, or a line with code in it is taller than the next. A `code` that is a row of its own takes
+  `line-height: inherit`.
+- **Digits are the words' own** (decision 1353): Inter's figures of one width are wider, and "11" stood in
+  a row as if from another font. One width where they count or are read under each other: a clock
+  (`clockClass`, `ui/clock-words.ts`) and a column of figures, each in the guard's list.
 - **Contrast**: words 4.5:1, signs 3:1, in both themes, all seven accents, solid and glass. In glass the
   picture behind the window is kept in a band of light, so the tokens hold over any picture
   (`ui/glass.css`'s head, decision 1260): never lay a word on glass on a wash of your own.
@@ -164,10 +173,13 @@ toolbar carries the button that shows the sidebar and the window's own buttons:
 - **The cascade is `src/styles.css`'s list.** Add a part there, never as an import in its component.
 - **Names that differ only in case** (`Asks.tsx`, `asks.ts`) resolve wrongly on macOS and Windows.
 - **Guards in `test/tokens.test.ts`**: declared tokens only, heights from 28 to 56 px and every font size
-  from tokens, line heights without px, the radii's scale, no capitals, no tinted pill, no live blur
-  elsewhere, contrast. They read every `.css` under `src/`: run them while you work.
+  from tokens, line heights without px, three weights, digits of one width only where listed, the radii's
+  scale, no capitals, no tinted pill, no live blur elsewhere, contrast. They read every `.css` under
+  `src/`: run them while you work.
 - **Scrollbars** take 10 px (`::-webkit-scrollbar`), on the right of what scrolls. A list whose rows are
-  inset 10 px gives that inset to the bar: `padding-right: 0` with `overflow-y: scroll`.
+  inset 10 px gives that inset to the bar: `padding-right: 0` with `overflow-y: scroll`. A picked row that
+  runs from edge to edge stops 10 px short: Git's draws its ground on in the bar's room, on the box round
+  the scroller, anchored to the row (`.commits-rows`, `history/HistoryPage.css`).
 - **`field-sizing: content` ignores `rows`**: give the rows' height as a `min-height` in `lh`.
 - **A border on React Flow's container** moves its origin: use an outline.
 - **Restarting**: `symbiote view` serves the build it started with.

@@ -168,7 +168,7 @@ test('a small change opens whole, at most at the reading zoom: its names at 14 p
 
 for (const [size, px] of [
   [undefined, 14],
-  ['compact', 14],
+  ['compact', 13],
   ['large', 15],
 ] as const) {
   test(`zoomed out to 0.6, a finding's symbol lands at ${px} px (${size ?? 'default'} text)`, async ({

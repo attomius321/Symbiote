@@ -453,13 +453,16 @@ export function Sidenav({
           onBlur={onBlur}
         >
           {hiveMode ? (
-            <HiveSidenavGroups
-              workspaces={list?.workspaces ?? []}
-              reviews={reviews}
-              picked={picked}
-              onPick={pick}
-              starting={starting}
-            />
+            // Not before the first read: "Nothing yet" is said once it is known.
+            (list ?? starting.length > 0) && (
+              <HiveSidenavGroups
+                workspaces={list?.workspaces ?? []}
+                reviews={reviews}
+                picked={picked}
+                onPick={pick}
+                starting={starting}
+              />
+            )
           ) : (
             <>
               {queued.length > 0 && (

@@ -13,6 +13,7 @@ import {
   type RunChoices,
 } from './run-choices.js';
 import { tip } from '../ui/tip.js';
+import { capital } from '../ui/title-case.js';
 
 /** The run's choices at `level`, or at the agent's own level without one. */
 function atLevel(run: RunChoices, level: string | undefined): RunChoices {
@@ -91,7 +92,7 @@ export function StartAgent({
   return (
     <Group
       title="Agent"
-      end={agent.account && <span {...tip(agent.account)}>{agent.account}</span>}
+      end={agent.account && <span {...tip(agent.account)}>{capital(agent.account)}</span>}
       note={
         agent.apiKey && (
           <p className="start-said warned">

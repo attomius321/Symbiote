@@ -28,8 +28,8 @@
   grid-template-columns: 40px 16px minmax(0, 1fr);
   column-gap: 9px;
   padding: 5px 0;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
 }
 
 .feed-when {
@@ -64,8 +64,8 @@
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 6px 10px;
   margin: 0;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: var(--leading);
 }
 
 .fact-list dt {
@@ -76,15 +76,8 @@
 .fact-list dd {
   margin: 0;
   overflow: hidden;
-  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* A program's name, as a terminal writes it. */
-.fact-list .mono {
-  font-family: var(--mono);
-  font-size: var(--size-caption);
 }
 
 /* A meter: how much is used, and a mark where a limit is. */

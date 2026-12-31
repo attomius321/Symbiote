@@ -16,7 +16,7 @@ interface PromptSpec {
 const START_PLACEHOLDERS: PromptPlaceholder[] = [
   { name: 'branch', about: 'the workspace’s branch' },
   { name: 'worktree', about: 'the workspace’s worktree, the folder its agent starts in' },
-  { name: 'start', about: 'where it starts: "main at abc1234", or "the commit abc1234"' },
+  { name: 'start', about: 'where it starts: “main at abc1234”, or “the commit abc1234”' },
   { name: 'brief', about: 'the person’s brief, as the New Workspace page made it', required: true },
   { name: 'plan', about: 'Plan first or Plan without, as the person chose' },
   {
@@ -28,8 +28,8 @@ const START_PLACEHOLDERS: PromptPlaceholder[] = [
   {
     name: 'into',
     about:
-      'the default branch, which an approved commit is merged into ("the branch the person ' +
-      'picks" when there is none)',
+      'the default branch, which an approved commit is merged into (“the branch the person ' +
+      'picks” when there is none)',
   },
   { name: 'record', about: 'the workspace’s record, symbiote/workspaces/<branch>.json' },
   { name: 'reviews', about: 'the folder the branch’s reviews will be in' },
@@ -122,7 +122,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       branch,
       { name: 'reviewer', about: 'the reviewer’s git email' },
       at,
-      { name: 'what', about: '"changes requested" or "comments"' },
+      { name: 'what', about: '“changes requested” or “comments”' },
     ],
     max: MAX_LINE,
   },
@@ -293,7 +293,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       'What Hive sends the writer when it ended a turn with files not committed, or with no ' +
       'commit on the branch.',
     placeholders: [
-      { name: 'what', about: '"3 files not committed: a.ts, b.ts, c.ts" or "no commit"' },
+      { name: 'what', about: '“3 files not committed: a.ts, b.ts, c.ts” or “no commit”' },
       { name: 'branch', about: 'the workspace’s branch' },
     ],
     max: MAX_LINE,
@@ -351,7 +351,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
         about: 'each kept finding: its defect, test, command, files and the rerun’s last lines',
         required: true,
       },
-      { name: 'count', about: 'how many defects: "1 defect", "2 defects"' },
+      { name: 'count', about: 'how many defects: “1 defect”, “2 defects”' },
       { name: 'branch', about: 'the workspace’s branch' },
       { name: 'at', about: 'the commit reviewed, short' },
       { name: 'round', about: 'the writer’s round' },
@@ -395,7 +395,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       { name: 'label', about: 'the watch’s label: symbiote unless set' },
       {
         name: 'atOnce',
-        about: 'how many workspaces from issues may be open at once: "1 workspace"',
+        about: 'how many workspaces from issues may be open at once: “1 workspace”',
       },
     ],
     max: MAX_START,

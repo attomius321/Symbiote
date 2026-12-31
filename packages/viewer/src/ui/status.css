@@ -10,7 +10,6 @@
   gap: 6px;
   color: var(--tone);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

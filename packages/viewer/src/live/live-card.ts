@@ -594,8 +594,13 @@ function decisionWords(record: IssueRecord): string {
   return 'Classification failed';
 }
 
-/** A run's time: "8.1 s" under a minute. */
-const runTime = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : durationWords(ms));
+/** A run's time: "8.1 s", "42 s" under a minute. */
+const runTime = (ms: number) =>
+  ms < 10_000
+    ? `${(ms / 1000).toFixed(1)} s`
+    : ms < 60_000
+      ? `${Math.round(ms / 1000)} s`
+      : durationWords(ms);
 
 /** What the classifier decided and why, and the brief its take starts with (decision 1184). */
 function classifierSections(record: IssueRecord): Section[] {

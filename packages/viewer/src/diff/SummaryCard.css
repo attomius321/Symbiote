@@ -65,8 +65,8 @@
   max-width: 130ch;
   margin: 0;
   color: var(--muted);
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }
 
 /* What to check first: its sign and its sentence; a click picks it. */
@@ -87,7 +87,7 @@
 }
 
 .summary-check > .finding-icon {
-  margin-top: 2px;
+  margin-top: calc((1lh - 16px) / 2);
 }
 
 .summary-check:hover > :last-child {
@@ -103,6 +103,6 @@
 .summary-subjects {
   margin: 2px 0 6px;
   padding-left: 18px;
-  font-size: var(--size-small);
-  line-height: calc(var(--size-small) + 6px);
+  font-size: var(--size-body);
+  line-height: calc(var(--size-body) + 6px);
 }

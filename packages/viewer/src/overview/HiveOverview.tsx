@@ -154,8 +154,10 @@ export function HiveOverview() {
                   sidebar
                 </p>
               )}
-              <Flight rows={flight} />
-              <Landed rows={landed} read={day !== null} />
+              <div className="hive-tables">
+                <Flight rows={flight} />
+                <Landed rows={landed} read={day !== null} />
+              </div>
             </div>
           )}
         </section>
@@ -233,13 +235,6 @@ function Flight({ rows }: { rows: readonly FlightRow[] }) {
         <p className="overview-none">Nothing in flight. A new goal starts a workspace.</p>
       ) : (
         <table className="overview-table tall">
-          <colgroup>
-            <col />
-            <col className="col-stage" />
-            <col className="col-round" />
-            <col className="col-time" />
-            <col className="col-spend" />
-          </colgroup>
           <thead>
             <tr>
               <th>Workspace</th>
@@ -306,7 +301,7 @@ function FlightTableRow({ row }: { row: FlightRow }) {
       <td className="num">
         {hive.round} of {hive.rounds}
       </td>
-      <td className="num">
+      <td className="num is-clock">
         <Since since={workspace.created} />
       </td>
       <td className="num">{spend ? dollars(spend.total) : ''}</td>
@@ -326,14 +321,7 @@ function Landed({ rows, read }: { rows: readonly LandedRow[]; read: boolean }) {
           {read ? 'Nothing landed yet today.' : <Loading inline>Reading the day…</Loading>}
         </p>
       ) : (
-        <table className={`overview-table ${rows.some(sentOf) ? 'sent' : ''}`}>
-          <colgroup>
-            <col className="col-landed" />
-            <col />
-            <col className="col-commit" />
-            <col className="col-spend" />
-            <col className="col-time" />
-          </colgroup>
+        <table className="overview-table">
           <thead>
             <tr>
               <th>Workspace</th>

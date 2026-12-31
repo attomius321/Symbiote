@@ -50,7 +50,6 @@
 .list-group > .count {
   margin-left: auto;
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 
 /* A row: its sign or icon, its name, what stands at its end; of one line, or `.tall` with lines under
@@ -117,7 +116,6 @@
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -285,7 +283,7 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   border: 0;
   background: none;
   color: var(--text);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
   text-align: left;
 }
 
@@ -319,7 +317,6 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -343,22 +340,18 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   background: var(--hover);
 }
 
-/* A commit's line: its id, its subject, when. The code's font stands a pixel higher in its line than
-   Inter: 2 px over it bring it down to the words beside it. */
+/* A commit's line: its id, its subject, when. */
 .commit-line {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: var(--height-control);
-  font-size: var(--size-small);
+  font-size: var(--size-body);
 }
 
 .commit-line > code {
   flex: none;
-  padding-top: 2px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--size-caption);
 }
 
 .commit-line-subject {
@@ -373,7 +366,6 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   flex: none;
   color: var(--muted);
   font-size: var(--size-caption);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---- a group of settings or facts on a page: rows on a raised ground (Settings, New Workspace) ---- */
@@ -464,7 +456,7 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   text-align: center;
 }
 
-.nothing > .icon {
+.nothing > :is(.icon, .icon.sign) {
   width: var(--height-foot);
   height: var(--height-foot);
   margin-bottom: 6px;
@@ -485,6 +477,11 @@ li:has(> .list-row.tall:is(.picked, [aria-current], [aria-selected='true'], :hov
   color: var(--muted);
   line-height: calc(var(--size-body) + 6px);
   text-wrap: balance;
+}
+
+/* Two sentences are two lines of one text. */
+.nothing > p + p {
+  margin-top: -6px;
 }
 
 .nothing > .button {

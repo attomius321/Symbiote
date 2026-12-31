@@ -147,6 +147,14 @@ test.describe('The projects window: folders', () => {
     await stop.click();
     const question = page.getByRole('alertdialog', { name: 'Stop alpha?' });
     await expect(question).toBeVisible();
+    // Its two buttons are of one width, whatever their words and the text size.
+    for (const size of ['', 'large']) {
+      await page.locator('html').evaluate((root, to) => (root.dataset.textSize = to), size);
+      const widths = await question
+        .getByRole('button')
+        .evaluateAll((all) => all.map((button) => button.getBoundingClientRect().width.toFixed(1)));
+      expect(widths, size).toEqual([widths[0], widths[0]]);
+    }
     // Staying is the default: Escape keeps it.
     await expect(question.getByRole('button', { name: 'Keep Running' })).toBeFocused();
     await page.keyboard.press('Escape');
