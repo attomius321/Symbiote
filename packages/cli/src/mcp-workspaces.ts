@@ -12,6 +12,7 @@ import {
   type WorkspaceRequest,
   type WorkspaceSummary,
 } from '@symbiote/core';
+import { duration } from './activity-export.js';
 import { AGENT_NAMES, PERMISSION_NAMES } from './agent-levels.js';
 import { parseSuggestRequest, parseWorkspaceRequest } from './server-requests.js';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
@@ -115,7 +116,9 @@ export function mcpWorkspaces(
     exclusive,
     options: mcpOptions,
     watch,
-  }: Pick<McpContext, 'services' | 'exclusive' | 'options' | 'watch'>,
+    hiveOn,
+    now,
+  }: Pick<McpContext, 'services' | 'exclusive' | 'options' | 'watch' | 'hiveOn' | 'now'>,
   { service, workspaceOf }: Pick<McpLookup, 'service' | 'workspaceOf'>,
 ) {
   const reads: Record<string, McpRead> = {
@@ -223,6 +226,15 @@ export function mcpWorkspaces(
       const branch = branchOf(args);
       const text = words(args, 'text', 'the message for the agent');
       const stop = flag(args, 'stop');
+      const runs =
+        !stop && (await hiveOn()) ? drivenBy(await workspaceOf(branch))?.live : undefined;
+      if (runs) {
+        // Hive's runner stops what it runs once its writer has a new prompt (decision 1377).
+        const ran = duration(Math.max(0, now().getTime() - Date.parse(runs.started)));
+        throw new ToolProblem(
+          `Hive's ${runs.kind} of ${branch} has run for ${ran}: a message would stop it, and Hive would check the work anew after the agent's turn. Send it once the ${runs.kind} is over, or now with stop: true`,
+        );
+      }
       const replied = await exclusive('a message is being sent', () =>
         service('workspaces').reply({
           branch,

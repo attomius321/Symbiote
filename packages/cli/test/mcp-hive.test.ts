@@ -823,3 +823,62 @@ describe('Alpha Ceph keeps one wait running (decision 1373)', () => {
     });
   });
 });
+
+describe('a message while Hive checks or reviews a workspace (decision 1377)', () => {
+  const started = '2026-12-30T05:00:00.000Z';
+  /** The time the call is made: 12 minutes and 5 seconds into what runs. */
+  const at = { ...HIVE_ON, now: () => new Date('2026-12-30T05:12:05.000Z') };
+  const checks = () =>
+    driven('fix/a', {
+      step: 'checking',
+      live: { kind: 'check', started, commands: ['make test'], step: 0, since: started, done: [] },
+    });
+  const sent = (calls: unknown[][]) => calls.filter((c) => c[0] === 'reply').map((c) => c[1]);
+  const message = { branch: 'fix/a', text: 'And the footer' };
+
+  it('is refused, with how long that has run and what a message does to it; sent with stop: true', async () => {
+    const { services, calls } = fakes({ workspaces: [checks()] });
+    const mcp = server(services, at);
+    expect(await call(mcp, 'reply', message)).toMatchObject({
+      isError: true,
+      text: "Hive's check of fix/a has run for 12 min 5 s: a message would stop it, and Hive would check the work anew after the agent's turn. Send it once the check is over, or now with stop: true",
+    });
+    expect(sent(calls)).toEqual([]);
+    expect((await call(mcp, 'reply', { ...message, stop: true })).isError).toBe(false);
+    expect(sent(calls)).toEqual([{ ...message, by: 'nucleus', stop: true }]);
+  });
+
+  it('is refused while its reviewer runs too, from any agent; not once nothing runs', async () => {
+    const reviews = driven('fix/a', { step: 'reviewing', live: { kind: 'review', started } });
+    const other = { via: 'mcp', client: 'codex' } as const;
+    const during = fakes({ workspaces: [reviews] });
+    expect((await call(server(during.services, at), 'reply', message, other)).text).toMatch(
+      /^Hive's review of fix\/a has run for 12 min 5 s/,
+    );
+    expect(sent(during.calls)).toEqual([]);
+    for (const w of [driven('fix/a', { step: 'writing' }), stuck('fix/a')]) {
+      const { services, calls } = fakes({ workspaces: [w] });
+      expect((await call(server(services, at), 'reply', message)).isError).toBe(false);
+      expect(sent(calls)).toHaveLength(1);
+    }
+  });
+
+  it('is sent as before with Hive off: the workspace is not even read', async () => {
+    const { services, calls } = fakes({ workspaces: [checks()] });
+    let lists = 0;
+    const list = services.workspaces?.list;
+    if (services.workspaces && list) {
+      services.workspaces = {
+        ...services.workspaces,
+        list: () => {
+          lists += 1;
+          return list();
+        },
+      };
+    }
+    const off = server(services, { ...at, hive: () => Promise.resolve(false) });
+    expect((await call(off, 'reply', message)).isError).toBe(false);
+    expect(sent(calls)).toEqual([{ ...message, by: 'nucleus' }]);
+    expect(lists).toBe(0);
+  });
+});
