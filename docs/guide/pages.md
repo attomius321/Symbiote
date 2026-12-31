@@ -207,7 +207,8 @@ with what you choose. Nucleus never edits files.
 
 - **What waits for your Confirm.** A start, a review's verdict, a merge and a clean-up each wait
   until you click **Confirm**. The request shows in the middle of the toolbar on every page, with
-  what it will do.
+  what it will do. In Hive mode you can let some of these go at once: see [Alpha Ceph as
+  orchestrator](../reference/configuration.md#alpha-ceph-as-orchestrator).
 - **What does not wait.** Nucleus reads without asking you. It also sends messages to the agents,
   and such a message can accept an agent's plan. It cannot give an agent a permission: that you
   answer in the agent's terminal.
@@ -243,8 +244,9 @@ Nucleus searches the web and reads web pages when a question needs it.
 - **On Codex**, OpenAI runs the searches and opens the pages.
 
 A web page can hold instructions meant for an agent. Nucleus treats them as data. Whatever it reads,
-it cannot approve a review, merge or clean up without your **Confirm**. It cannot start a workspace
-without one either, unless Hive mode is on or you turned on **Start workspaces without a Confirm**.
+it cannot approve a review, merge or clean up without your **Confirm**, unless Hive mode is on and
+you allowed it in **Settings**. It cannot start a workspace without one either, unless Hive mode is
+on or you turned on **Start workspaces without a Confirm**.
 To turn Nucleus's web access off, set `nucleus.web` to `false` in
 [`symbiote/config.json`](../reference/configuration.md).
 

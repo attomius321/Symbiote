@@ -424,4 +424,6 @@ Nobody waits in these cases, until Alpha Ceph's next turn, which then hears of w
 
 - A usage limit, an error or your Esc ended its turn: Claude Code runs no such hook then.
 - `symbiote view` restarted while its `wait` ran.
+- [The issue queue](configuration.md#the-issue-queue) started a workspace after Alpha Ceph's last
+  turn, when Hive had nothing else to do.
 - Nucleus runs on Codex, which has no such hook.
