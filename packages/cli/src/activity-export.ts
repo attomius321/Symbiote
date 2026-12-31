@@ -571,6 +571,17 @@ function nucleusEntryPiece(entry: NucleusEntry, zone: string): Piece | null {
             itemLines(entry.items),
           );
         }
+        if (entry.why === 'no-limits') {
+          // NU12 (decision 1400): any call of its own, and the limit it went past, if one.
+          return item(
+            at,
+            zone,
+            `Done without a Confirm (Alpha Ceph, no limits): ${entry.words} (${code(entry.tool)})${
+              entry.past ? `. Past Hive’s own limit: ${entry.past}` : ''
+            }`,
+            itemLines(entry.items),
+          );
+        }
         // NU8 (decision 785): none asked, by the person's setting or while Hive mode is on.
         const why = entry.why === 'hive' ? 'Hive mode' : 'your setting';
         return item(

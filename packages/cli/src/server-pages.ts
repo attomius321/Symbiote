@@ -107,7 +107,7 @@ export async function issueStartOne(
   req: IncomingMessage,
   res: ServerResponse,
   number: string,
-  starter: IssueStarter,
+  starter: Pick<IssueStarter, 'start'>,
   written: ServerHttp['written'],
 ): Promise<void> {
   if (!ISSUE_NUMBER.test(number)) return send(res, 400, "an issue's number");

@@ -3364,6 +3364,7 @@ describe('symbiote view: the Issues page (IS1)', () => {
         },
         // HV10b: Start in Hive, its refusals the service's words.
         issueStart: {
+          kept: () => Promise.resolve([]),
           start: (number, how) => {
             started.push([number, how]);
             if (number === 4) {

@@ -34,6 +34,8 @@ function endGroup(entry: Extract<ThreadEntry, { kind: 'end' }>, codex: boolean) 
     : { title: `Its session ended: ${firstLine(reason)}`, status: 'done' as const };
 }
 
+type ConfirmEvent = Extract<ActivityEvent, { kind: 'confirm' }>;
+
 /** A Confirm's end in words and tone (NU2). */
 const CONFIRM_ENDS = {
   confirmed: { text: 'Confirmed', tone: 'ok' },
@@ -56,7 +58,7 @@ const DID: Record<string, string> = {
  * A batch's items (MC3, decision 989), a line each: once done, what became of each; else as
  * asked. A single ask confirmed late that failed: why. Undefined for a single ask.
  */
-function itemsDetail(event: Extract<ActivityEvent, { kind: 'confirm' }>): string | undefined {
+function itemsDetail(event: ConfirmEvent): string | undefined {
   const done = event.done?.stage === 'done' ? event.done : undefined;
   if (done && !done.items) return done.error ? `Failed: ${done.error}` : undefined;
   const first = event.asked ?? event.ended;
@@ -82,42 +84,52 @@ function itemsDetail(event: Extract<ActivityEvent, { kind: 'confirm' }>): string
     .join('\n');
 }
 
-/** Why a start went without a Confirm (NU8), in words and tone. */
-const WITHOUT_CONFIRM = {
-  setting: { text: 'Your setting', tone: 'muted' },
-  hive: { text: 'Hive mode', tone: 'muted' },
-} as const;
+/**
+ * Why a call went without a Confirm, in words and tone: a start (NU8), Alpha Ceph by the group the
+ * person turned on (NU10, decision 1126), or without limits, which stands out where it went past
+ * one of Hive's (NU12, decision 1400).
+ */
+function withoutConfirm(
+  skipped: Extract<NonNullable<ConfirmEvent['ended']>, { stage: 'skipped' }>,
+): NonNullable<ActivityGroup['said']> {
+  switch (skipped.why) {
+    case 'setting':
+      return { text: 'Your setting', tone: 'muted' };
+    case 'hive':
+      return { text: 'Hive mode', tone: 'muted' };
+    case 'orchestrator': {
+      const group = GROUP_NAMES[skipped.group ?? 'agents'];
+      return { text: `Alpha Ceph as orchestrator, ${group}`, tone: 'muted' };
+    }
+    case 'no-limits':
+      return skipped.past
+        ? { text: 'Past a limit', tone: 'warning' }
+        : { text: 'No limits', tone: 'muted' };
+  }
+}
 
 type Base = Pick<ActivityGroup, 'key' | 'start' | 'end' | 'failures' | 'events'>;
 
 /** A Confirm (NU2): asked, waiting for the person until it ends; what the yes did, its detail. */
-function confirmGroup(
-  event: Extract<ActivityEvent, { kind: 'confirm' }>,
-  base: Base,
-  context: Context,
-): ActivityGroup {
+function confirmGroup(event: ConfirmEvent, base: Base, context: Context): ActivityGroup {
   const words = (event.asked ?? event.ended)?.words ?? '';
   const did = itemsDetail(event) ?? event.did?.output;
-  // None asked (NU8, decision 785): the person's setting or Hive mode started it at once; since
-  // NU10 (decision 1126), Alpha Ceph as orchestrator did it, by the group the person turned on.
+  // None asked (NU8, decision 785).
   if (event.ended?.stage === 'skipped') {
     const skipped = event.ended;
+    const start = skipped.why === 'setting' || skipped.why === 'hive';
+    const past = skipped.past ? `Past Hive’s own limit: ${skipped.past}` : undefined;
+    const detail = [past, did].filter((text) => text !== undefined).join('\n');
     return {
       ...base,
       ...times([event]),
       kind: 'confirm',
       milestone: true,
-      title: `${skipped.why === 'orchestrator' ? 'Done' : 'Started'} without a Confirm: ${words}`,
+      title: `${start ? 'Started' : 'Done'} without a Confirm: ${words}`,
       summary: skipped.tool,
-      ...(did ? { detail: did } : {}),
+      ...(detail ? { detail } : {}),
       status: 'done',
-      said:
-        skipped.why === 'orchestrator'
-          ? {
-              text: `Alpha Ceph as orchestrator, ${GROUP_NAMES[skipped.group ?? 'agents']}`,
-              tone: 'muted',
-            }
-          : WITHOUT_CONFIRM[skipped.why],
+      said: withoutConfirm(skipped),
     };
   }
   // Asked although its group goes without one (NU10): not proven Alpha Ceph's, or past a limit.

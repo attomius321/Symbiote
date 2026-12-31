@@ -1,9 +1,11 @@
 // Symbiote's MCP: the classifier (HV9c, decision 1058). `classify_issue` runs it as the Issues
 // page's Classify does and answers the decision; it writes a record and starts nothing, so it asks
 // for no Confirm, as `suggest_settings` (decision 582). `start_from_issue` (HV10b) starts a Hive
-// workspace from an issue the classifier took: asked, as `start_workspace`, but for Nucleus with Hive on.
+// workspace from an issue the classifier took: asked, as `start_workspace`, but for Nucleus with Hive
+// on; without limits (NU12) also one held for the person or in Hive's queue.
 import type { IssueRecord } from '@symbiote/core';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
+import type { AtOnce } from './mcp-limits.js';
 import type { McpLookup } from './mcp-lookup.js';
 import { ToolProblem, type Args } from './mcp-tools.js';
 import { row } from './mcp-workspaces.js';
@@ -80,13 +82,23 @@ export function mcpIssues(
         throw new ToolProblem("from: a branch's name");
       }
       const by = caller.via === 'nucleus' ? 'nucleus' : 'mcp';
+      const start = (past: readonly string[]) =>
+        // One start at a time, as start_workspace's.
+        exclusive('a workspace is being started', () =>
+          service('issueStart').start(number, {
+            by,
+            ...(from ? { from } : {}),
+            ...(past.length > 0 ? { past } : {}),
+          }),
+        ).then((started) => ({ workspace: row(started.workspace) }));
       return Promise.resolve({
         words: `Start a Hive workspace from issue #${number}${from ? `, from ${from}` : ''}`,
-        act: () =>
-          // One start at a time, as start_workspace's.
-          exclusive('a workspace is being started', () =>
-            service('issueStart').start(number, { by, ...(from ? { from } : {}) }),
-          ).then((started) => ({ workspace: row(started.workspace) })),
+        act: () => start([]),
+        // Without limits (NU12, decision 1400): past what keeps the issue from an agent's start.
+        async atOnce(free): Promise<AtOnce> {
+          const kept = free ? await service('issueStart').kept(number) : [];
+          return kept.length > 0 ? { limit: kept.join('; '), act: () => start(kept) } : {};
+        },
       });
     },
   };

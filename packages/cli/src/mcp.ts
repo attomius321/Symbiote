@@ -6,6 +6,8 @@
 // the person's setting or Hive mode says so (NU8, decision 784). Since NU10, while Hive is on, the
 // groups the person turned on go without one for Alpha Ceph's own calls, proven by the kernel
 // (`nucleus-proof.ts`), on workspaces Hive drives, within each tool's limit (`mcp-limits.ts`).
+// Since NU12 that holds only while the person keeps limits on it: without them, the default, each
+// proven call goes, and says which limit it went past (decisions 1395, 1400).
 import type {
   McpAnswer,
   McpAsks,
@@ -40,6 +42,7 @@ import {
   STARTS_AT_ONCE,
   MCP_TOOLS,
   actsAtOnce,
+  actsFreely,
   type Args,
   type StartWithoutConfirm,
   waitWithHive,
@@ -53,7 +56,7 @@ import { mcpMerges } from './mcp-merges.js';
 import { mcpIssues } from './mcp-issues.js';
 import { mcpSetup } from './mcp-setup.js';
 import { mcpWatch } from './mcp-watch.js';
-import type { AtOnce } from './mcp-limits.js';
+import { pastWords, type AtOnce } from './mcp-limits.js';
 import { localTimes } from './mcp-times.js';
 
 /** The protocol version answered to a client that names none. */
@@ -70,8 +73,15 @@ const ANSWER_MS = 30_000;
 /** How long a lapsed ask is kept on the person's bar for a late yes (MC3, decision 994). */
 const KEEP_MS = 24 * 60 * 60_000;
 
-/** A call that goes without the person's Confirm: why, by which group, and what its limit gave it. */
-type Goes = Pick<AtOnce, 'act' | 'split'> & { why: WithoutConfirm; group?: OrchestratorGroup };
+/**
+ * A call that goes without the person's Confirm: why, by which group, what its limit gave it, and
+ * the limit it goes past (NU12).
+ */
+type Goes = Pick<AtOnce, 'act' | 'split'> & {
+  why: WithoutConfirm;
+  group?: OrchestratorGroup;
+  past?: string;
+};
 
 /** A batch's way to the person (MC3). */
 type Batch = Extract<Prepared, { items: unknown }>;
@@ -227,6 +237,10 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     return name === 'start_from_issue' && why !== 'hive' ? undefined : why;
   }
 
+  /** Whether the person keeps limits on Alpha Ceph now (NU12); they hold when nothing says so. */
+  const limitsNow = (): Promise<boolean> =>
+    services.orchestrator?.limits().catch(() => true) ?? Promise.resolve(true);
+
   /** The person's groups now (NU10); none when there is no orchestrator or its read fails. */
   const groupsNow = (): Promise<OrchestratorGroups | undefined> =>
     services.orchestrator?.groups().catch(() => undefined) ?? Promise.resolve(undefined);
@@ -243,8 +257,10 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   /**
    * Whether `name`'s call goes without the person's Confirm, and why (NU8; NU10, decisions
    * 1122–1128): a start by the person's setting (Hive off) or, proven Alpha Ceph's own, while
-   * Hive is on; a tool of a group the person turned on, proven, within its limit, while Hive is
-   * on. Else it asks: `because` says why when only the proof or the limit kept it from going.
+   * Hive is on; any tool, proven, while Hive is on and the person keeps no limits (NU12, 1395), as
+   * Hive's own act within its limit and as the Confirm's past it (1400); else a tool of a group
+   * they turned on, proven, within its limit, while Hive is on. Else it asks: `because` says why
+   * when only the proof or the limit kept it from going.
    */
   async function decide(
     name: string,
@@ -257,19 +273,32 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     if (started) {
       // Decision 1128: while Hive is on, a start needs the proof too.
       const no = started === 'hive' ? await unproven(proof) : undefined;
-      return no ? { because: no } : { why: started };
+      if (no) return { because: no };
+      // Without limits (NU12): an issue kept for the person or the queue, told of what keeps it.
+      const kept = started === 'hive' && !(await limitsNow()) && (await prepared.atOnce?.(true));
+      if (!kept || !kept.limit) return { why: started };
+      return { why: 'no-limits', past: kept.limit, ...(kept.act ? { act: kept.act } : {}) };
     }
+    if (!(await hiveOn())) return {};
+    const free = !(await limitsNow());
     const group = ORCHESTRATED[name];
-    if (!group || !(await hiveOn()) || !(await groupsNow())?.[group]) return {};
+    if (!free && !(group && (await groupsNow())?.[group])) return {};
     const no = await unproven(proof);
     if (no) return { because: no };
-    const at = prepared.atOnce
-      ? await prepared.atOnce()
-      : { limit: 'it has no limit to act within' };
+    const at: AtOnce =
+      (await prepared.atOnce?.(free)) ?? (free ? {} : { limit: 'it has no limit to act within' });
+    if (free) {
+      const past = at.limit ?? at.split?.because;
+      return {
+        why: 'no-limits',
+        ...(past ? { past: pastWords(past) } : {}),
+        ...(at.act ? { act: at.act } : {}),
+      };
+    }
     if (at.limit) return { because: at.limit };
     return {
       why: 'orchestrator',
-      group,
+      ...(group ? { group } : {}),
       ...(at.act ? { act: at.act } : {}),
       ...(at.split ? { split: at.split } : {}),
     };
@@ -300,9 +329,9 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   async function goAtOnce(
     { name, recording }: Call,
     prepared: Prepared,
-    { why, group, act }: Goes,
+    { act, ...goes }: Goes,
   ): Promise<Record<string, unknown>> {
-    const skipped = recording?.skipped(name, prepared, why, group);
+    const skipped = recording?.skipped(name, prepared, goes);
     if ('items' in prepared) {
       const { results } = await confirm.runBatch(null, prepared, undefined);
       if (skipped) {
@@ -440,12 +469,12 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       const prepared = await call.prepare(args, signal);
       const decided = await decide(name, caller, prepared, proof);
       if ('why' in decided) {
-        const { split, why } = decided;
+        const { split, why, past } = decided;
         if (split && 'items' in prepared) {
           return await goInParts(call, args, prepared, decided, split);
         }
         const did = await goAtOnce(call, prepared, decided);
-        return { text: await written({ ...did, withoutConfirm: why }) };
+        return { text: await written({ ...did, withoutConfirm: why, ...(past ? { past } : {}) }) };
       }
       const said = prepared.words;
       const { because } = decided;
@@ -472,20 +501,27 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
 
   /**
    * What goes at once for `caller` now, for the texts (NU8, NU10): the start's why (proven while
-   * Hive is on, decision 1128) and the orchestrated tools listed whose group is on, proven.
+   * Hive is on, decision 1128) and the orchestrated tools listed whose group is on, proven; `free`,
+   * every tool does (NU12).
    */
   async function atOnceNow(
     caller: McpCaller,
     proof: () => Promise<Proof>,
-  ): Promise<{ start?: StartWithoutConfirm; orchestrated: Map<string, OrchestratorGroup> }> {
+  ): Promise<{
+    start?: StartWithoutConfirm;
+    orchestrated: Map<string, OrchestratorGroup>;
+    free: boolean;
+  }> {
     let start = await startsAtOnce('start_workspace', caller);
     const orchestrated = new Map<string, OrchestratorGroup>();
-    if (caller.via !== 'nucleus' || !(start === 'hive' || (await hiveOn()))) {
-      return { ...(start ? { start } : {}), orchestrated };
+    const on = await hiveOn();
+    if (caller.via !== 'nucleus' || !(start === 'hive' || on)) {
+      return { ...(start ? { start } : {}), orchestrated, free: false };
     }
     const proven = !(await unproven(proof));
     if (start === 'hive' && !proven) start = undefined;
-    if (proven) {
+    const free = proven && on && !(await limitsNow());
+    if (proven && !free) {
       const groups = await groupsNow();
       for (const tool of tools.filter(listedNow)) {
         const group = ORCHESTRATED[tool.name];
@@ -494,7 +530,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         if (group && groups?.[group]) orchestrated.set(tool.name, group);
       }
     }
-    return { ...(start ? { start } : {}), orchestrated };
+    return { ...(start ? { start } : {}), orchestrated, free };
   }
 
   const reply = (id: string | number | null, result: unknown): McpResponse => ({
@@ -537,7 +573,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
                 why: 'Symbiote cannot prove a process here',
               }));
       if (method === 'initialize') {
-        const { start: why, orchestrated } = await atOnceNow(caller, proof);
+        const { start: why, orchestrated, free } = await atOnceNow(caller, proof);
         // MC3: a lapsed Confirm stays on the person's bar; several starts or clean-ups, one call.
         const lapse =
           ' Unanswered, a Confirm stays on their Symbiote bar to confirm later: do not ask again unless they say so. Several starts or clean-ups go in one call, one Confirm.';
@@ -557,8 +593,9 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         const watches = (await ctx.watch.keeps(caller))
           ? "While Hive works on a workspace, keep one wait running, so that each stop of Hive's reaches you. "
           : '';
-        const waits =
-          why || acts
+        const waits = free
+          ? `Every tool acts at once, without the person's Confirm: Hive mode is on, and they keep no limits on Alpha Ceph. Say first in one line what you do. An answer's \`past\` names the limit of Hive's that a call went past: say it in your next report. ${watches}Several starts or clean-ups go in one call.`
+          : why || acts
             ? `${starts}${acts}${watches}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
             : `${watches}The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
         return reply(id, {
@@ -577,7 +614,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       }
       if (method === 'ping') return reply(id, {});
       if (method === 'tools/list') {
-        const { start: why, orchestrated } = await atOnceNow(caller, proof);
+        const { start: why, orchestrated, free } = await atOnceNow(caller, proof);
         const fromIssue = why === 'hive' ? why : undefined;
         // Listed while there is something to set up; called later, it says there is nothing (NU11).
         const missing = await missingNow();
@@ -605,11 +642,13 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
             const group = orchestrated.get(name);
             return {
               name,
-              description: at
-                ? description.replace(ASKS, STARTS_AT_ONCE[at])
-                : group
-                  ? description.replace(ASKS, actsAtOnce(name, group, restartsNow()))
-                  : description,
+              description: free
+                ? actsFreely(name, description)
+                : at
+                  ? description.replace(ASKS, STARTS_AT_ONCE[at])
+                  : group
+                    ? description.replace(ASKS, actsAtOnce(name, group, restartsNow()))
+                    : description,
               inputSchema,
               annotations,
               ...(name === 'wait' ? waiting : {}),

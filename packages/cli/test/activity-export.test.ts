@@ -576,6 +576,32 @@ describe('Nucleus as Markdown: a start without a Confirm (NU8, decision 785)', (
   });
 });
 
+describe('Alpha Ceph without limits as Markdown (NU12, decision 1400)', () => {
+  it('says what it did, and which limit of Hive’s it went past', () => {
+    const line = (s: number, more: { past?: string }) =>
+      ({
+        at: `2026-12-31T08:00:0${s}.000Z`,
+        kind: 'confirm',
+        ask: `s${s}`,
+        tool: 'restart_agent',
+        words: 'Start fix/a again',
+        stage: 'skipped',
+        why: 'no-limits',
+        ...more,
+      }) as const;
+    const text = markdown({
+      ...nucleus,
+      lines: [line(1, {}), line(2, { past: 'Hive stopped fix/a for its budget ran out' })],
+    });
+    expect(text).toContain(
+      '- 08:00:01 · Done without a Confirm (Alpha Ceph, no limits): Start fix/a again (`restart_agent`)\n',
+    );
+    expect(text).toContain(
+      '- 08:00:02 · Done without a Confirm (Alpha Ceph, no limits): Start fix/a again (`restart_agent`). Past Hive’s own limit: Hive stopped fix/a for its budget ran out',
+    );
+  });
+});
+
 describe('Nucleus as Markdown: a batch and a lapsed Confirm (MC3, decisions 989, 994)', () => {
   it('lists the items asked and what became of each; a late yes and its end', () => {
     const at = (s: number) => `2026-11-11T08:00:0${s}.000Z`;

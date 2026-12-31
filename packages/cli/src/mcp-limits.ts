@@ -1,6 +1,7 @@
 // What Alpha Ceph may do at once as orchestrator (NU10, decisions 1123, 1124): only on a workspace
 // Hive drives, and within each tool's limit, so that a proven call does at most what Hive itself
-// would. Each limit is the words the person's Confirm shows when the call asks instead.
+// would. Each limit is the words the person's Confirm shows when the call asks instead. Without
+// limits (NU12, decision 1400) it is what the call went past, in its answer and its record.
 import type { HivePause } from '@symbiote/core';
 import type { HiveStopKind } from './hive-record.js';
 import type { HiveFacts, Orchestrator } from './orchestrator.js';
@@ -12,7 +13,10 @@ import { plural, RESTARTS_SETTING, type Args } from './mcp-tools.js';
 export interface AtOnce {
   /** Why it asks although its group is on: not a Hive workspace's, or past its tool's limit. */
   limit?: string;
-  /** What it does when it goes at once, in place of the yes's act: an approval queued as Hive's. */
+  /**
+   * What it does when it goes at once, in place of the yes's act: an approval queued as Hive's; a
+   * start past what keeps its issue, with `limit` (NU12).
+   */
   act?: () => Promise<unknown>;
   /**
    * A batch's, when only some of its items may go at once (decision 1376): the arguments that name
@@ -41,6 +45,13 @@ export const PERSON_STOPS: ReadonlySet<HiveStopKind> = new Set([
   'landing',
   'request-closed',
 ]);
+
+/** Whose turn a limit says it is, at its end or before the next of several. */
+const DECIDES =
+  /: (?:the person decides|starting it again(?: once more)? is the person's choice)(?=;|$)/g;
+
+/** A limit a call went past (NU12, decision 1400): what holds, not whose turn it would be. */
+export const pastWords = (limit: string): string => limit.replace(DECIDES, '');
 
 const short = (sha: string) => sha.slice(0, 7);
 

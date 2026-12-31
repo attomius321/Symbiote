@@ -1,148 +1,20 @@
 import type {
-  HivePause,
   McpCaller,
   NucleusActivityLine,
-  OrchestratorGroups,
   WorkspaceHive,
   WorkspaceSummary,
 } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import type { McpServices } from '../src/mcp-context.js';
-import type { Proof } from '../src/nucleus-proof.js';
-import type { WorkEnded, WorkLeft } from '../src/workspace-ending.js';
 import type { HiveFacts } from '../src/orchestrator.js';
 import { ALL_OFF } from '../src/orchestrator.js';
 import { localTime } from '../src/mcp-times.js';
 import { ASKS } from '../src/mcp-tools.js';
 import { HEAD, NUCLEUS, askOf, entry, fakes, server, workspace, type Mcp } from './mcp-fakes.js';
+import { AT_ONCE, FORGED, PEER, STOPPED, asked, callOver, setup } from './mcp-orchestrated.js';
 
 // Alpha Ceph as orchestrator (NU10, decisions 1118–1128): while Hive is on, a tool of a group the
 // person turned on goes without a Confirm, only for a call proven to come from Alpha Ceph's own
 // process, on a workspace Hive drives, within the tool's limit. Anyone else's call still asks.
-
-const ALL_ON: OrchestratorGroups = {
-  agents: true,
-  merges: true,
-  verdicts: true,
-  cleanups: true,
-  marks: true,
-};
-const PROVEN: Proof = { proven: true, pid: 100, bridge: 101, session: 's-1' };
-const FORGED: Proof = {
-  proven: false,
-  why: "the call came from pid 200 (node mcp-stdio.js --as nucleus), not from Alpha Ceph's bridge (pid 101)",
-};
-/** Hive stopped fix/a after its rounds, at the commit its check passed on. */
-const STOPPED: HiveFacts = { step: 'stuck', checked: HEAD, stops: ['rounds'] };
-const PEER = { remotePort: 50001, localPort: 45005 };
-
-function setup(
-  over: {
-    groups?: OrchestratorGroups;
-    hive?: boolean;
-    proof?: Proof;
-    facts?: Record<string, HiveFacts>;
-    paused?: HivePause | null;
-    lands?: 'queue' | 'request';
-    /** Settings' restarts for each kind of stop (decision 1359): 1 unless given. */
-    restarts?: number;
-    merged?: boolean;
-    /** The workspaces, and how the work of some ended (decision 1374), in place of the two. */
-    workspaces?: WorkspaceSummary[];
-    ended?: Record<string, WorkEnded | WorkLeft>;
-    refuse?: NonNullable<Parameters<typeof fakes>[0]>['refuse'];
-    askMs?: number;
-    merges?: Parameters<typeof fakes>[0] extends infer O
-      ? O extends { merges?: infer M }
-        ? M
-        : never
-      : never;
-    withoutConfirm?: 'setting' | 'hive';
-  } = {},
-) {
-  const { services, calls, setQueue } = fakes({
-    workspaces: over.workspaces ?? [
-      workspace('fix/a', 'stopped', { merged: over.merged ?? false }),
-      workspace('feature/normal', 'stopped', { merged: true }),
-    ],
-    ...(over.merges ? { merges: over.merges } : {}),
-    ...(over.ended ? { ended: over.ended } : {}),
-    ...(over.refuse ? { refuse: over.refuse } : {}),
-  });
-  const lines: NucleusActivityLine[] = [];
-  const facts = over.facts ?? { 'fix/a': STOPPED };
-  const withOrchestrator: McpServices = {
-    ...services,
-    orchestrator: {
-      groups: () => Promise.resolve(over.groups ?? ALL_ON),
-      hive: (branch) => Promise.resolve(facts[branch] ?? null),
-      paused: () => Promise.resolve(over.paused ?? null),
-      lands: () => over.lands ?? 'queue',
-      restarts: () => over.restarts ?? 1,
-    },
-  };
-  const hive = over.hive ?? true;
-  const mcp = server(withOrchestrator, {
-    record: (line) => void lines.push(line),
-    hive: () => Promise.resolve(hive),
-    withoutConfirm: () =>
-      Promise.resolve(over.withoutConfirm ?? (hive ? ('hive' as const) : undefined)),
-    prove: () => Promise.resolve(over.proof ?? PROVEN),
-    ...(over.askMs === undefined ? {} : { askMs: over.askMs }),
-  });
-  return { mcp, calls, lines, setQueue };
-}
-
-let ids = 0;
-/** A call over a connection, as `/api/mcp` hands it: the proof reads its peer. */
-async function callOver(
-  mcp: Mcp,
-  name: string,
-  args: Record<string, unknown> = {},
-  caller: McpCaller = NUCLEUS,
-) {
-  const answer = (await mcp.handle(
-    { jsonrpc: '2.0', id: ++ids, method: 'tools/call', params: { name, arguments: args } },
-    caller,
-    undefined,
-    PEER,
-  )) as { result: { content: { text: string }[]; isError?: boolean } };
-  const text = answer.result.content.map((c) => c.text).join('');
-  let value: Record<string, unknown> | undefined;
-  try {
-    value = JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    value = undefined;
-  }
-  return { text, isError: answer.result.isError === true, value };
-}
-
-/** The call's ask once held, then declined: what it said and why it asked. */
-async function asked(mcp: Mcp, name: string, args: Record<string, unknown>, caller?: McpCaller) {
-  const pending = callOver(mcp, name, args, caller);
-  const id = await askOf(mcp);
-  const ask = mcp.asks().asks.find((a) => a.id === id);
-  await mcp.answer({ id, yes: false });
-  const done = await pending;
-  return { ask, done };
-}
-
-/** fix/a's merge, ready: what the merge actions act on. */
-const READY = [entry({ state: 'ready' })];
-
-/**
- * Each orchestrated tool, with arguments its limit lets go at once in `setup`'s defaults, and the
- * queue it needs: an approval or a queueing of fix/a, none of its own.
- */
-const AT_ONCE: [string, Record<string, unknown>, string, ReturnType<typeof entry>[]][] = [
-  ['restart_agent', { branch: 'fix/a' }, 'agents', []],
-  ['finish_review', { branch: 'fix/a', event: 'comment', summary: 'Read it' }, 'verdicts', []],
-  ['finish_review', { branch: 'fix/a', event: 'approve', summary: 'Good' }, 'verdicts', []],
-  ['queue_merge', { branch: 'fix/a' }, 'merges', []],
-  ['land_merge', { id: 'm1' }, 'merges', READY],
-  ['retry_merge', { id: 'm1' }, 'merges', READY],
-  ['recheck_merge', { id: 'm1' }, 'merges', READY],
-];
 
 describe('Alpha Ceph as orchestrator: its own calls act at once (NU10, decision 1122)', () => {
   it('acts at once on a workspace Hive stopped, for each group the person turned on, and records it', async () => {
