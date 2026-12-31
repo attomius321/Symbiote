@@ -6,17 +6,14 @@ import {
   addWorktree,
   AGENT_KINDS,
   branchNameProblem,
-  commitsBetween,
+  deleteLandedBranch,
   deleteMergedBranch,
-  isAncestor,
-  isCommit,
   listRefs,
   PERMISSION_MODES,
   removeWorktree,
   uncommittedFiles,
   userEmail,
   WorktreeRefused,
-  type RefList,
 } from '@symbiote/core';
 import { readPrompts } from './prompts.js';
 import { firstRecord, hiveEvent, readHive, writeHive } from './hive-record.js';
@@ -42,6 +39,7 @@ import { appendSent, readThread, readThreadEnd, real } from './thread.js';
 import { writerSpent } from './workspace-history.js';
 import type { WorkspacesContext, Workspaces } from './workspace-context.js';
 import type { WorkspaceTrunk } from './workspace-trunk.js';
+import { workspaceEnding } from './workspace-ending.js';
 import type { WorkspaceAgent } from './workspace-agent.js';
 import type { WorkspaceSummaries } from './workspace-summary.js';
 import type { WorkspaceOpen } from './workspace-open.js';
@@ -89,6 +87,7 @@ export function workspaceLifecycle(
     | 'viaCodex'
   >,
   {
+    mainOf,
     trunkOf,
     agentOf,
     defaultAgent,
@@ -101,7 +100,7 @@ export function workspaceLifecycle(
     sessionSettings,
     summary,
     openShells,
-  }: Pick<WorkspaceTrunk, 'trunkOf'> &
+  }: Pick<WorkspaceTrunk, 'mainOf' | 'trunkOf'> &
     Pick<
       WorkspaceAgent,
       | 'agentOf'
@@ -127,18 +126,11 @@ export function workspaceLifecycle(
     };
   }
 
-  /** Whether a workspace's commits are all in the default branch. */
-  async function isMerged(workspace: WorkspaceFile, refs: RefList): Promise<boolean> {
-    const tip = refs.branches.find((b) => b.name === workspace.branch)?.sha;
-    if (!tip || !(await isCommit(repo, workspace.base))) return false;
-    if ((await commitsBetween(repo, workspace.base, tip, 1)).count === 0) return false;
-    for (const end of await trunkOf(refs)) if (await isAncestor(repo, tip, end)) return true;
-    return false;
-  }
+  const { endingOf, isLoose } = workspaceEnding({ repo }, { mainOf, trunkOf });
 
   const ops: Pick<
     Workspaces,
-    'start' | 'startAgent' | 'stopAgent' | 'reply' | 'noteSent' | 'prompt' | 'clean'
+    'start' | 'startAgent' | 'stopAgent' | 'reply' | 'noteSent' | 'prompt' | 'cleanable' | 'clean'
   > = {
     async start(request) {
       const work = workOf(request);
@@ -410,15 +402,30 @@ export function workspaceLifecycle(
       });
     },
 
+    async cleanable(branch) {
+      const where = await place();
+      const workspace = await readRecord(where, branch);
+      const found = await endingOf(where, workspace, await listRefs(repo));
+      if (!found) return 'not-merged';
+      return (await isLoose(workspace)) ? 'loose-commit' : found.ended;
+    },
+
     async clean({ branch, unmerged }) {
       const where = await place();
       const workspace = await readRecord(where, branch);
       const refs = await listRefs(repo);
-      const merged = await isMerged(workspace, refs);
+      const { ended, held } = (await endingOf(where, workspace, refs)) ?? {};
       const tip = refs.branches.find((b) => b.name === workspace.branch)?.sha;
-      if (!merged && !unmerged) {
+      if (!ended && !unmerged) {
         throw new WorkspaceRefused(
           `${branch} is not merged into the default branch: clean up anyway to remove its worktree and keep the branch`,
+          409,
+        );
+      }
+      // Hive's may go with nobody asked: a commit that only its worktree names never does.
+      if (workspace.hive && (await isLoose(workspace))) {
+        throw new WorkspaceRefused(
+          `${branch}'s worktree is at a commit no branch holds: put it on a branch first`,
           409,
         );
       }
@@ -466,16 +473,21 @@ export function workspaceLifecycle(
       workspace.finished = now().toISOString();
       // Where its branch ended (V77, decision 566): History reads it once the branch is gone.
       if (tip) workspace.tip = tip;
-      if (merged) workspace.merged = true;
+      if (ended?.how === 'merged') workspace.merged = true;
+      if (ended?.how === 'landed') workspace.landed = ended.into;
+      if (ended?.how === 'answered') workspace.answered = true;
       await writeRecord(where, workspace);
-      if (merged) {
-        try {
-          await deleteMergedBranch(repo, workspace.branch);
-        } catch (error) {
-          // Not deleted: the record is open again, as it was before the branch was tried.
-          await writeRecord(where, open);
-          throw error;
+      try {
+        if (ended?.how === 'merged') await deleteMergedBranch(repo, workspace.branch);
+        // Its commits, if any, are in the branch it landed in: git is asked again as it goes.
+        // Asked for as not merged, it stays, as the ask said.
+        else if (held?.length && !unmerged) {
+          await deleteLandedBranch(repo, workspace.branch, held);
         }
+      } catch (error) {
+        // Not deleted: the record is open again, as it was before the branch was tried.
+        await writeRecord(where, open);
+        throw error;
       }
       // Its documents go with its worktree; the record keeps their names (V40).
       if (workspace.documents) await removeDocuments(where, workspace.branch);

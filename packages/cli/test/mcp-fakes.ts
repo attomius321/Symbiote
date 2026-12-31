@@ -21,6 +21,7 @@ import { symbioteMcp } from '../src/mcp.js';
 import { MergeRefused } from '../src/merge-context.js';
 import { ReviewRefused } from '../src/reviews.js';
 import { WorkspaceRefused } from '../src/workspace-record.js';
+import type { WorkEnded, WorkLeft } from '../src/workspace-ending.js';
 
 export const graph = JSON.parse(
   readFileSync(
@@ -156,6 +157,8 @@ export function fakes(
       clean?: Record<string, string>;
       enqueue?: Record<string, string>;
     };
+    /** How a workspace's work ended, by branch (decision 1374): merged or not as listed, unless given. */
+    ended?: Record<string, WorkEnded | WorkLeft>;
     /** Branches a review resolves, beside fix/a: none approved, at TIP (MC3). */
     reviewable?: string[];
     /** A start from an issue, or its refusal (HV10b). */
@@ -292,6 +295,11 @@ export function fakes(
           workspace: workspace(request.branch, 'working'),
           prompt: 'the prompt',
         });
+      },
+      cleanable: (branch) => {
+        const merged = list.find((w) => w.branch === branch)?.merged === true;
+        const ended = options.ended?.[branch];
+        return Promise.resolve(ended ?? (merged ? { how: 'merged' as const } : 'not-merged'));
       },
       clean: (request) => {
         calls.push(['clean', request]);

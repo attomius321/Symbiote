@@ -337,7 +337,10 @@ function HistoryRow({
         <span className="history-row-branch">{row.branch}</span>
       </span>
       <span className="list-more">
-        <StatusLabel tone={row.outcome === 'merged' ? 'ok' : 'idle'} className="history-outcome">
+        <StatusLabel
+          tone={row.outcome === 'merged' || row.outcome === 'answered' ? 'ok' : 'idle'}
+          className="history-outcome"
+        >
           {outcomeWord(row, merge)}
         </StatusLabel>
         {/* A Hive workspace's cost (V113): its split in the tooltip. */}

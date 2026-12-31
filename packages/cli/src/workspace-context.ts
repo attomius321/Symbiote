@@ -44,6 +44,7 @@ import type { Terminals } from './terminal.js';
 import type { ReviewPlace } from './reviews.js';
 import type { ActivityExport, ExportFormat } from './activity-export.js';
 import type { WorkspaceLaunches } from './workspace-launches.js';
+import type { WorkEnded, WorkLeft } from './workspace-ending.js';
 
 /** What `symbiote/config.json` says of workspaces and their agent; anything unknown is ignored. */
 export interface WorkspaceConfig {
@@ -197,9 +198,14 @@ export interface Workspaces {
   /** Its shells still open (V45), by number, each with what runs in it. */
   shells(branch: string): Promise<WorkspaceShells>;
   /**
-   * Cleans it up (V18c): its agent's sessions, its worktree and, once merged, its branch; the
-   * record stays, `finished`. Unmerged only when asked (`unmerged`); never with work not
-   * committed.
+   * How its work ended, when cleaning it up loses nothing (decision 1374): merged, landed by Hive
+   * in another branch, or answered with no commit; else what a clean-up would lose.
+   */
+  cleanable(branch: string): Promise<WorkEnded | WorkLeft>;
+  /**
+   * Cleans it up (V18c): its agent's sessions, its worktree and, once merged, its branch, or once
+   * Hive landed it elsewhere or answered it (`cleanable`); the record stays, `finished`. Unmerged
+   * only when asked (`unmerged`), its branch kept; never with work not committed.
    */
   clean(request: { branch: string; unmerged?: boolean }): Promise<{ finished: string }>;
 }

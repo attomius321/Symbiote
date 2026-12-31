@@ -42,6 +42,7 @@ export interface McpServices {
     | 'stopAgent'
     | 'startAgent'
     | 'start'
+    | 'cleanable'
     | 'clean'
   >;
   reviews?: Pick<BranchReviews, 'list' | 'resolve' | 'finish'>;

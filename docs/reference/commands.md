@@ -349,7 +349,10 @@ one and it is declined. One that cannot be done is shown with why, and is never 
 that name exists, for example, or files are not committed. **Confirm 2** does the two that are
 ticked, in order, and each row says how it went. If all went well, the request disappears. If one
 failed, it stays with each one's outcome until you click **Close**. The agent gets the same, one
-line each: started (or cleaned), failed and why, declined, or can't.
+line each: started (or cleaned), failed and why, declined, or can't. When Alpha Ceph may clean up
+only some of the workspaces it names [at once](configuration.md#alpha-ceph-as-orchestrator), those
+are cleaned up, and the **Confirm** lists only the rest. Without your answer, the rest are
+`waiting`.
 
 If you do not answer within 10 minutes, the agent is told that nothing was done yet. The request
 stays for 24 hours, and says that nobody answered it. **Confirm** then checks it again and does it,
@@ -366,7 +369,8 @@ Only Nucleus's calls can go without a **Confirm**. In Hive mode, Nucleus is call
 
 Each tool's description and Symbiote's instructions to Nucleus say what goes at once, and its answer
 has `withoutConfirm`: `setting`, `hive` or `orchestrator`. When a call asks although its group is
-on, the request says why under its words: "Asked because: …".
+on, the request says why under its words: "Asked because: …". If you decline or do not answer, the
+tool's answer says why too.
 
 ### What the tools say of Hive
 

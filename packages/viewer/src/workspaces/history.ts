@@ -31,13 +31,23 @@ export function mergedAs(
 
 const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString();
 
+/** What became of a branch not merged: for its row, and in a sentence. */
+const NOT_MERGED: Record<
+  Exclude<FinishedWorkspace['outcome'], 'merged'>,
+  { word: string; text: string }
+> = {
+  answered: { word: 'Answered', text: 'Answered, with no commit' },
+  kept: { word: 'Branch kept', text: 'Its branch is kept' },
+  gone: { word: 'Not merged', text: 'Not merged' },
+};
+
 /**
  * What became of a finished workspace's branch (decision 565), for its row: "Merged 13:14" while its
  * merge is known, with that day's date when it was cleaned up on a later one, its row's.
  */
 export function outcomeWord(workspace: FinishedWorkspace, merge: MergedRow | undefined): string {
   const { outcome, finished } = workspace;
-  if (outcome !== 'merged') return outcome === 'kept' ? 'Branch kept' : 'Not merged';
+  if (outcome !== 'merged') return NOT_MERGED[outcome].word;
   if (!merge) return 'Merged';
   const { at } = merge;
   return `Merged ${sameDay(at, finished) ? timeOfDay(at) : dateWords(at, Date.parse(finished))}`;
@@ -51,11 +61,7 @@ export function outcomeText(
 ): string {
   const { outcome, into, finished } = workspace;
   const words =
-    outcome === 'merged'
-      ? `Merged${into ? ` into ${into}` : ''}`
-      : outcome === 'kept'
-        ? 'Its branch is kept'
-        : 'Not merged';
+    outcome === 'merged' ? `Merged${into ? ` into ${into}` : ''}` : NOT_MERGED[outcome].text;
   return merge
     ? `${words} ${whenAt(merge.at, now)} as ${merge.sha.slice(0, 7)}`
     : `${words}. Finished ${whenAt(finished, now)}`;

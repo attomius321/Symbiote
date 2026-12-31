@@ -13,8 +13,10 @@ import {
   addWorktree,
   branchNameProblem,
   commitFolders,
+  deleteLandedBranch,
   deleteMergedBranch,
   fileGitState,
+  headIsKept,
   listRefs,
   listWorktrees,
   mainWorktree,
@@ -282,6 +284,89 @@ describe('removeWorktree and deleteMergedBranch', () => {
     expect(refused.message).toMatch(/not fully merged/);
     expect(repo.git('branch', '--list', 'ahead')).toContain('ahead');
     await expect(deleteMergedBranch(git, '-D')).rejects.toBeInstanceOf(WorktreeRefused);
+  });
+});
+
+describe('deleteLandedBranch', () => {
+  /** `work`, one commit past `release`'s; `main`, checked out, has neither's. */
+  async function landed() {
+    const { repo, shas } = fresh();
+    const git = await openRepo(repo.root);
+    repo.git('switch', '--quiet', '-c', 'work');
+    repo.write({ 'c.ts': 'export const c = 1;\n' });
+    const tip = repo.commit('C');
+    repo.git('branch', 'release', shas.B);
+    repo.git('switch', '--quiet', 'main');
+    const refused = (into: string[], branch = 'work') =>
+      deleteLandedBranch(git, branch, into).then(
+        () => 'deleted',
+        (e: unknown) => {
+          expect(e).toBeInstanceOf(WorktreeRefused);
+          return (e as Error).message;
+        },
+      );
+    return { repo, git, tip, refused };
+  }
+
+  it("deletes a branch whose commits are all in the branch it landed in, not checked out, and its upstream's settings", async () => {
+    const { repo, git, tip } = await landed();
+    repo.git('branch', '--force', 'release', tip);
+    repo.git('config', 'branch.work.remote', 'origin');
+    repo.git('config', 'branch.work.merge', 'refs/heads/work');
+    // git's own safe delete refuses it: it asks HEAD.
+    await expect(deleteMergedBranch(git, 'work')).rejects.toThrow(/not fully merged/);
+    await deleteLandedBranch(git, 'work', ['refs/heads/release']);
+    expect(repo.git('branch', '--list', 'work')).toBe('');
+    expect(repo.git('rev-parse', 'release')).toBe(tip);
+    expect(repo.git('config', '--list')).not.toContain('branch.work.');
+  });
+
+  it('keeps one with a commit that none of the branches named holds, whatever it is told', async () => {
+    const { repo, tip, refused } = await landed();
+    expect(await refused(['refs/heads/release'])).toBe(
+      "the branch 'work' has commits that refs/heads/release does not",
+    );
+    expect(await refused(['refs/heads/release', 'refs/remotes/origin/release'])).toMatch(
+      /has commits that refs\/heads\/release or refs\/remotes\/origin\/release does not/,
+    );
+    expect(await refused([])).toMatch(/has commits that no branch named holds/);
+    // Its own name proves nothing.
+    expect(await refused(['refs/heads/work'])).toMatch(/has commits/);
+    expect(repo.git('rev-parse', 'work')).toBe(tip);
+  });
+
+  it('refuses one checked out in a working tree, one that is not there, and a name that is a flag', async () => {
+    const { repo, git, tip, refused } = await landed();
+    repo.git('branch', '--force', 'release', tip);
+    const folder = join(elsewhere(), 'work');
+    repo.git('worktree', 'add', '--quiet', folder, 'work');
+    expect(await refused(['refs/heads/release'])).toBe(
+      `the branch 'work' is checked out at ${realpathSync(folder)}`,
+    );
+    await removeWorktree(git, folder);
+    expect(await refused(['refs/heads/release'], 'other')).toBe('no branch other');
+    expect(await refused(['refs/heads/release'], '-D')).toBe('not a valid branch name: -D');
+    expect(await refused(['refs/heads/release'])).toBe('deleted');
+  });
+});
+
+describe('headIsKept', () => {
+  it("says no only for a commit checked out that no branch, remote's branch or tag holds", async () => {
+    const { repo, shas } = fresh();
+    const git = await openRepo(repo.root);
+    const folder = join(elsewhere(), 'spike');
+    await addWorktree(git, { folder, branch: 'spike', base: shas.B });
+    expect(await headIsKept(folder)).toBe(true);
+    // Detached at a commit the history holds, then at one of its own: only the folder names it.
+    repo.git('-C', folder, 'switch', '--quiet', '--detach', shas.A);
+    expect(await headIsKept(folder)).toBe(true);
+    writeFileSync(join(folder, 'found.ts'), 'export const found = 1;\n');
+    repo.git('-C', folder, 'add', 'found.ts');
+    repo.git('-C', folder, 'commit', '--quiet', '-m', 'found');
+    expect(await headIsKept(folder)).toBe(false);
+    const own = repo.git('-C', folder, 'rev-parse', 'HEAD');
+    repo.git('update-ref', 'refs/remotes/origin/found', own);
+    expect(await headIsKept(folder)).toBe(true);
   });
 });
 

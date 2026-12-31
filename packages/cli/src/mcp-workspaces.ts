@@ -18,6 +18,7 @@ import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
 import { drivenBy, hiveDetailSays, hiveSays } from './mcp-hive.js';
 import type { McpLookup } from './mcp-lookup.js';
 import { workspaceNews } from './mcp-watch.js';
+import type { WorkEnded, WorkLeft } from './workspace-ending.js';
 import { hiveOf, pauseWords, restartLimit, type AtOnce } from './mcp-limits.js';
 import {
   via,
@@ -81,6 +82,20 @@ export function row(w: WorkspaceSummary) {
       : {}),
   };
 }
+
+/** How a workspace's work ended, for a clean-up's words. */
+const endedWords = (ended: WorkEnded) =>
+  ended.how === 'landed'
+    ? `landed in ${ended.into}`
+    : ended.how === 'answered'
+      ? 'answered, no commit'
+      : 'merged';
+
+/** Why a clean-up cannot be done as asked, and what to do. */
+const LEFT: Record<WorkLeft, string> = {
+  'not-merged': 'not merged: unmerged: true cleans it up and keeps its branch',
+  'loose-commit': 'its worktree is at a commit no branch holds: put it on a branch first',
+};
 
 /** What a start takes when it does not say: the agent offered first, Settings' mode (V110). */
 interface StartDefaults {
@@ -379,13 +394,23 @@ export function mcpWorkspaces(
       const unmerged = flag(args, 'unmerged');
       if (args.branches === undefined) {
         const branch = branchOf(args);
-        await workspaceOf(branch);
+        const w = await workspaceOf(branch);
+        const ended = await endedOf(w);
+        // Hive's, checked before asking, as each of several is: a yes could only fail.
+        const cant =
+          drivenBy(w) && !unmerged && typeof ended === 'string' ? LEFT[ended] : undefined;
+        if (cant) throw new ToolProblem(`${branch}: ${cant}`);
         return {
           words: unmerged
             ? `Clean up ${branch}: its agent's sessions and its worktree; its branch stays, not merged`
-            : `Clean up ${branch}: its agent's sessions and its worktree, and its branch once merged`,
+            : typeof ended !== 'string' && ended.how !== 'merged'
+              ? `Clean up ${branch}: its agent's sessions, its worktree and its branch, ${
+                  ended.how === 'landed' ? endedWords(ended) : 'which has no commit'
+                }`
+              : `Clean up ${branch}: its agent's sessions and its worktree, and its branch once merged`,
           act: () => ws().clean({ branch, ...(unmerged ? { unmerged: true } : {}) }),
-          atOnce: async () => ({ limit: await cleanLimit([branch], unmerged) }),
+          atOnce: async () =>
+            unmerged ? unmergedLimit([{ branch, ended }]) : { limit: await cleanLimit(branch) },
         };
       }
       // Several in one Confirm (MC3, decision 987).
@@ -405,14 +430,22 @@ export function mcpWorkspaces(
       const twice = branches.find((b, i) => branches.indexOf(b) !== i);
       if (twice) throw new ToolProblem(`branches: ${twice} twice`);
       const { workspaces } = await ws().list();
-      const items = branches.map((branch) => {
+      const found = branches.map((branch) => {
         const w = workspaces.find((one) => one.branch === branch);
         if (!w) throw new ToolProblem(`no workspace ${branch}`);
+        return w;
+      });
+      const endings = await Promise.all(
+        found.map(async (w) => ({ branch: w.branch, ended: await endedOf(w) })),
+      );
+      const items = found.map((w, i) => {
+        const { branch } = w;
+        const ended = endings[i]?.ended ?? 'not-merged';
         const changed = w.worktree.changed ?? 0;
         // Checked before asking: what the clean-up would refuse (MC3).
         const cant =
-          !w.merged && !unmerged
-            ? 'not merged: unmerged: true cleans it up and keeps its branch'
+          typeof ended === 'string' && !unmerged
+            ? LEFT[ended]
             : changed > 0
               ? `${plural(changed, 'file')} not committed in its worktree: commit or remove ${
                   changed === 1 ? 'it' : 'them'
@@ -420,7 +453,12 @@ export function mcpWorkspaces(
               : undefined;
         return {
           name: branch,
-          words: w.merged ? 'merged' : unmerged ? 'not merged: its branch stays' : 'not merged',
+          words:
+            typeof ended !== 'string' && (ended.how === 'merged' || !unmerged)
+              ? endedWords(ended)
+              : `${ended === 'loose-commit' ? 'at a commit on no branch' : 'not merged'}${
+                  unmerged ? ': its branch stays' : ''
+                }`,
           ...(cant ? { cant } : {}),
           act: () =>
             ws()
@@ -431,30 +469,77 @@ export function mcpWorkspaces(
       if (items.every((item) => item.cant)) {
         throw new ToolProblem(items.map((item) => `${item.name}: ${item.cant}`).join('; '));
       }
+      const others =
+        !unmerged &&
+        endings.some(({ ended }) => typeof ended !== 'string' && ended.how !== 'merged');
       return {
-        words: `Clean up ${plural(items.length, 'workspace')}: each one's worktree and agent sessions, and its branch once merged`,
+        words: `Clean up ${plural(items.length, 'workspace')}: each one's worktree and agent sessions, and its branch once merged${others ? ', landed or answered' : ''}`,
         items,
         did: 'cleaned',
-        atOnce: async () => ({ limit: await cleanLimit(branches, unmerged) }),
+        atOnce: async () => {
+          if (unmerged) return unmergedLimit(endings);
+          // Those that cannot be cleaned up are said with what goes at once: nothing to ask of them.
+          const limits = new Map<string, string>();
+          for (const { name, cant } of items) {
+            const limit = cant ? undefined : await cleanLimit(name);
+            if (limit) limits.set(name, limit);
+          }
+          if (limits.size === 0) return {};
+          const because = [...limits.values()].join('; ');
+          const goes = items.filter(({ name }) => !limits.has(name));
+          if (goes.every(({ cant }) => cant)) return { limit: because };
+          return {
+            split: {
+              goes: { branches: goes.map(({ name }) => name) },
+              asks: { branches: [...limits.keys()] },
+              because,
+            },
+          };
+        },
       };
     },
   };
 
   /**
-   * A clean-up's limit (NU10, decision 1124): only merged workspaces Hive drives; never with
-   * `unmerged`, which removes the worktree of work not merged.
+   * How a workspace's work ended, when cleaning it up loses nothing, or what it would lose (decision
+   * 1374); of the person's, and while Hive is off, merged or not, as before.
    */
-  async function cleanLimit(branches: readonly string[], unmerged: boolean) {
-    if (unmerged) return 'unmerged: true cleans up work that is not merged: the person decides';
-    const { workspaces } = await ws().list();
-    const kept: string[] = [];
-    for (const branch of branches) {
-      const facts = await hiveOf(services.orchestrator, branch);
-      const merged = workspaces.find((w) => w.branch === branch)?.merged === true;
-      if (typeof facts === 'string') kept.push(facts);
-      else if (!merged) kept.push(`${branch} is not merged: the person decides`);
+  async function endedOf(w: WorkspaceSummary): Promise<WorkEnded | WorkLeft> {
+    if (w.merged) return { how: 'merged' };
+    return drivenBy(w) ? ws().cleanable(w.branch) : 'not-merged';
+  }
+
+  /**
+   * A clean-up's limit (NU10, decisions 1124, 1374): only a workspace Hive drives whose work is
+   * merged, landed or answered, so that nothing is lost; asked of git at the act.
+   */
+  async function cleanLimit(branch: string): Promise<string | undefined> {
+    const facts = await hiveOf(services.orchestrator, branch);
+    if (typeof facts === 'string') return facts;
+    const ended = await ws().cleanable(branch);
+    if (typeof ended !== 'string') return undefined;
+    return ended === 'loose-commit'
+      ? `${branch}'s worktree is at a commit no branch holds: the person decides`
+      : `${branch} is not merged: the person decides`;
+  }
+
+  /**
+   * `unmerged: true` removes the worktree of work not merged: never at once. Where the call would go
+   * at once without it, it is refused: it would wait for the person for nothing (decision 1374).
+   */
+  async function unmergedLimit(
+    of: readonly { branch: string; ended: WorkEnded | WorkLeft }[],
+  ): Promise<AtOnce> {
+    const limits = await Promise.all(of.map(({ branch }) => cleanLimit(branch)));
+    if (limits.some((limit) => limit !== undefined)) {
+      return { limit: 'unmerged: true cleans up work that is not merged: the person decides' };
     }
-    return kept.length > 0 ? kept.join('; ') : undefined;
+    const ended = of.map(
+      (w) => `${w.branch} (${typeof w.ended === 'string' ? 'ended' : endedWords(w.ended)})`,
+    );
+    throw new ToolProblem(
+      `unmerged: true is not needed for ${ended.join(', ')}: call it without unmerged: true, and it goes at once, without the person's Confirm`,
+    );
   }
 
   return { reads, asking };

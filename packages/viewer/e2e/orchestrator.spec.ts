@@ -223,7 +223,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   await forged.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
   // Told which tools act at once: its own process only.
   expect(await own.description('clean_workspace')).toContain(
-    "Acts at once, without the person's Confirm, for merged workspaces Hive drives",
+    "Acts at once, without the person's Confirm, for workspaces Hive drives that are merged",
   );
   expect(await forged.description('clean_workspace')).toContain("Waits for the person's Confirm");
 

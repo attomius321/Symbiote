@@ -1,7 +1,15 @@
-import type { HivePause, McpCaller, NucleusActivityLine, OrchestratorGroups } from '@symbiote/core';
+import type {
+  HivePause,
+  McpCaller,
+  NucleusActivityLine,
+  OrchestratorGroups,
+  WorkspaceHive,
+  WorkspaceSummary,
+} from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { McpServices } from '../src/mcp-context.js';
 import type { Proof } from '../src/nucleus-proof.js';
+import type { WorkEnded, WorkLeft } from '../src/workspace-ending.js';
 import type { HiveFacts } from '../src/orchestrator.js';
 import { ALL_OFF } from '../src/orchestrator.js';
 import { ASKS } from '../src/mcp-tools.js';
@@ -38,6 +46,11 @@ function setup(
     /** Settings' restarts for each kind of stop (decision 1359): 1 unless given. */
     restarts?: number;
     merged?: boolean;
+    /** The workspaces, and how the work of some ended (decision 1374), in place of the two. */
+    workspaces?: WorkspaceSummary[];
+    ended?: Record<string, WorkEnded | WorkLeft>;
+    refuse?: NonNullable<Parameters<typeof fakes>[0]>['refuse'];
+    askMs?: number;
     merges?: Parameters<typeof fakes>[0] extends infer O
       ? O extends { merges?: infer M }
         ? M
@@ -47,11 +60,13 @@ function setup(
   } = {},
 ) {
   const { services, calls, setQueue } = fakes({
-    workspaces: [
+    workspaces: over.workspaces ?? [
       workspace('fix/a', 'stopped', { merged: over.merged ?? false }),
       workspace('feature/normal', 'stopped', { merged: true }),
     ],
     ...(over.merges ? { merges: over.merges } : {}),
+    ...(over.ended ? { ended: over.ended } : {}),
+    ...(over.refuse ? { refuse: over.refuse } : {}),
   });
   const lines: NucleusActivityLine[] = [];
   const facts = over.facts ?? { 'fix/a': STOPPED };
@@ -72,6 +87,7 @@ function setup(
     withoutConfirm: () =>
       Promise.resolve(over.withoutConfirm ?? (hive ? ('hive' as const) : undefined)),
     prove: () => Promise.resolve(over.proof ?? PROVEN),
+    ...(over.askMs === undefined ? {} : { askMs: over.askMs }),
   });
   return { mcp, calls, lines, setQueue };
 }
@@ -315,8 +331,14 @@ describe("each tool's limit (decisions 1123, 1124)", () => {
       'fix/a is not merged: the person decides',
     );
     expect(
-      await because({ merged: true }, 'clean_workspace', { branch: 'fix/a', unmerged: true }),
-    ).toContain('unmerged: true');
+      await because({ merged: false }, 'clean_workspace', { branch: 'fix/a', unmerged: true }),
+    ).toBe('unmerged: true cleans up work that is not merged: the person decides');
+    // Merged, its worktree at a commit of its own that no branch holds.
+    expect(
+      await because({ merged: true, ended: { 'fix/a': 'loose-commit' } }, 'clean_workspace', {
+        branch: 'fix/a',
+      }),
+    ).toBe("fix/a's worktree is at a commit no branch holds: the person decides");
   });
 
   it('runs a check again or merges again once for each merge and commit; removes only a failed or landed merge', async () => {
@@ -431,11 +453,248 @@ describe('what Alpha Ceph is told (decision 1127)', () => {
     expect((await said(1)).instructions).toContain('As orchestrator, restart_agent, ');
   });
 
+  it('says which clean-ups go at once, and that only the rest of several wait (decisions 1374, 1376)', async () => {
+    const { of } = await texts(setup().mcp);
+    expect(of('clean_workspace')).toContain(
+      "Acts at once, without the person's Confirm, for workspaces Hive drives that are merged, landed in the branch they started from, or answered with no commit (of several, only the others wait for the person); never with unmerged: true: Hive mode is on",
+    );
+  });
+
+  it("says in a call's answer why it asked, as its description promises (decision 1126)", async () => {
+    const why =
+      "feature/normal is not a workspace Hive drives (started in normal mode, or no workspace's): the person decides";
+    const args = { branch: 'feature/normal' };
+    const { done } = await asked(setup({ merged: true }).mcp, 'clean_workspace', args);
+    expect(done.text).toMatch(/^The person declined: Clean up feature\/normal.*Nothing was done\./);
+    expect(done.text).toContain(`It asked because: ${why}.`);
+    const late = await callOver(setup({ merged: true, askMs: 20 }).mcp, 'clean_workspace', args);
+    expect(late.text).toMatch(/^No answer from the person to: Clean up feature\/normal/);
+    expect(late.text).toContain(`It asked because: ${why}.`);
+    // With Hive off nothing is added.
+    const off = setup({ merged: true, askMs: 20, hive: false });
+    expect((await callOver(off.mcp, 'clean_workspace', args)).text).toMatch(
+      /unless they say so\.$/,
+    );
+  });
+
   it('says what it said before with Hive off, word for word', async () => {
     const plain = fakes({ workspaces: [workspace('fix/a', 'stopped')] });
     const before = await texts(server(plain.services, {}));
     const now = await texts(setup({ hive: false }).mcp);
     expect(now.tools).toEqual(before.tools);
     expect(now.instructions).toBe(before.instructions);
+  });
+});
+
+describe('clean-ups of what Hive ended (decisions 1374, 1376)', () => {
+  /** A workspace Hive drives, at `step`. */
+  const hives = (
+    branch: string,
+    step: WorkspaceHive['step'],
+    more: Partial<WorkspaceSummary> = {},
+  ) => workspace(branch, 'stopped', { hive: { step, round: 1, rounds: 5 }, ...more });
+  const LANDED = { how: 'landed', into: 'release' } as const;
+  const ended = { 'fix/landed': LANDED, 'spike/look': { how: 'answered' } } as const;
+  const workspaces = [
+    hives('fix/landed', 'landed'),
+    hives('spike/look', 'answered', { kind: 'spike', ahead: 0 }),
+    hives('fix/merged', 'landed', { merged: true }),
+    hives('fix/open', 'stuck'),
+    workspace('feature/normal', 'stopped', { merged: true }),
+  ];
+  const facts = Object.fromEntries(
+    workspaces.filter((w) => w.hive).map((w) => [w.branch, { step: 'landed', stops: [] }]),
+  ) as unknown as Record<string, HiveFacts>;
+  const cleaning = (over: Parameters<typeof setup>[0] = {}) =>
+    setup({ workspaces: [...workspaces], ended, facts, ...over });
+  const cleaned = (calls: unknown[][]) =>
+    calls.filter((c) => c[0] === 'clean').map((c) => c[1] as Record<string, unknown>);
+  const confirms = (lines: NucleusActivityLine[]) =>
+    lines.flatMap((l) => ('kind' in l && l.kind === 'confirm' ? [l] : []));
+
+  it('goes at once for work landed in the branch it started from, and for a task answered with no commit', async () => {
+    const { mcp, calls, lines } = cleaning();
+    for (const [branch, words] of [
+      ['fix/landed', 'landed in release'],
+      ['spike/look', 'which has no commit'],
+    ] as const) {
+      const done = await callOver(mcp, 'clean_workspace', { branch });
+      expect(done.value, done.text).toMatchObject({ withoutConfirm: 'orchestrator' });
+      expect(confirms(lines).at(-1)).toMatchObject({
+        stage: 'skipped',
+        words: `Clean up ${branch}: its agent's sessions, its worktree and its branch, ${words}`,
+      });
+    }
+    expect(cleaned(calls)).toEqual([{ branch: 'fix/landed' }, { branch: 'spike/look' }]);
+  });
+
+  it('of several, cleans up those within its limit at once and asks for the rest alone', async () => {
+    const { mcp, calls, lines } = cleaning();
+    const pending = callOver(mcp, 'clean_workspace', {
+      branches: ['fix/merged', 'feature/normal', 'fix/landed', 'fix/open', 'spike/look'],
+    });
+    const id = await askOf(mcp);
+    // Done before the person answers.
+    expect(cleaned(calls)).toEqual([
+      { branch: 'fix/merged' },
+      { branch: 'fix/landed' },
+      { branch: 'spike/look' },
+    ]);
+    expect(mcp.asks().asks[0]).toMatchObject({
+      words:
+        "Clean up 1 workspace: each one's worktree and agent sessions, and its branch once merged",
+      items: [{ id: 'i1', name: 'feature/normal', words: 'merged' }],
+      because:
+        "feature/normal is not a workspace Hive drives (started in normal mode, or no workspace's): the person decides",
+    });
+    await mcp.answer({ id, yes: true });
+    const done = await pending;
+    expect(done.isError).toBe(false);
+    const withoutConfirm = 'orchestrator';
+    expect(done.value).toEqual({
+      results: [
+        { branch: 'fix/merged', outcome: 'cleaned', withoutConfirm },
+        { branch: 'feature/normal', outcome: 'cleaned' },
+        { branch: 'fix/landed', outcome: 'cleaned', withoutConfirm },
+        {
+          branch: 'fix/open',
+          outcome: 'cant',
+          error: 'not merged: unmerged: true cleans it up and keeps its branch',
+        },
+        { branch: 'spike/look', outcome: 'cleaned', withoutConfirm },
+      ],
+    });
+    expect(cleaned(calls).at(-1)).toEqual({ branch: 'feature/normal' });
+    // Nucleus's record: what went at once, then what was asked.
+    expect(confirms(lines).map((l) => l.stage)).toEqual([
+      'skipped',
+      'done',
+      'asked',
+      'ended',
+      'done',
+    ]);
+    expect(confirms(lines)[0]).toMatchObject({
+      why: 'orchestrator',
+      group: 'cleanups',
+      words:
+        "Clean up 4 workspaces: each one's worktree and agent sessions, and its branch once merged, landed or answered",
+      items: [
+        { name: 'fix/merged', words: 'merged' },
+        { name: 'fix/landed', words: 'landed in release' },
+        { name: 'fix/open', words: 'not merged', cant: expect.any(String) as string },
+        { name: 'spike/look', words: 'answered, no commit' },
+      ],
+    });
+  });
+
+  it('says what it cleaned up when the person declines the rest, or does not answer', async () => {
+    const branches = ['fix/landed', 'feature/normal'];
+    const first = { branch: 'fix/landed', outcome: 'cleaned', withoutConfirm: 'orchestrator' };
+    const declined = cleaning();
+    const { done } = await asked(declined.mcp, 'clean_workspace', { branches });
+    expect(done.isError).toBe(false);
+    expect(done.value).toMatchObject({
+      results: [first, { branch: 'feature/normal', outcome: 'declined' }],
+      note: expect.stringMatching(/^The person declined: Clean up 1 workspace/) as string,
+    });
+    const lapsed = cleaning({ askMs: 20 });
+    const late = await callOver(lapsed.mcp, 'clean_workspace', { branches });
+    expect(late.isError).toBe(false);
+    expect(late.value).toMatchObject({
+      results: [first, { branch: 'feature/normal', outcome: 'waiting' }],
+      note: expect.stringMatching(/stays on their Symbiote bar for 24 hours/) as string,
+    });
+    // Confirmed later: that one alone.
+    const [ask] = lapsed.mcp.asks().asks;
+    await lapsed.mcp.answer({ id: ask?.id ?? '', yes: true });
+    expect(cleaned(lapsed.calls)).toEqual([{ branch: 'fix/landed' }, { branch: 'feature/normal' }]);
+    // Another ask of its own waits already: the rest is not asked, the first still cleaned up.
+    const busy = cleaning();
+    const other = callOver(busy.mcp, 'clean_workspace', { branch: 'feature/normal' });
+    await askOf(busy.mcp);
+    expect((await callOver(busy.mcp, 'clean_workspace', { branches })).value).toMatchObject({
+      results: [
+        first,
+        {
+          branch: 'feature/normal',
+          outcome: 'not-asked',
+          error: expect.stringMatching(/An ask of yours waits/) as string,
+        },
+      ],
+    });
+    await busy.mcp.answer({ id: busy.mcp.asks().asks[0]?.id ?? '', yes: false });
+    await other;
+  });
+
+  it('says how one failed, and still asks for the rest', async () => {
+    const { mcp } = cleaning({ refuse: { clean: { 'fix/landed': 'its folder is in use' } } });
+    const { done } = await asked(mcp, 'clean_workspace', {
+      branches: ['fix/landed', 'feature/normal'],
+    });
+    // Nothing was cleaned up: an error, as for a batch of which nothing was done.
+    expect(done.isError).toBe(true);
+    expect(done.value).toMatchObject({
+      results: [
+        { branch: 'fix/landed', outcome: 'failed', error: 'its folder is in use' },
+        { branch: 'feature/normal', outcome: 'declined' },
+      ],
+    });
+  });
+
+  it('refuses unmerged: true for work that needs none: it would wait for the person for nothing', async () => {
+    const { mcp, calls } = cleaning();
+    for (const [args, which] of [
+      [{ branch: 'fix/landed' }, 'fix/landed (landed in release)'],
+      [
+        { branches: ['spike/look', 'fix/merged'] },
+        'spike/look (answered, no commit), fix/merged (merged)',
+      ],
+    ] as const) {
+      const done = await callOver(mcp, 'clean_workspace', { ...args, unmerged: true });
+      expect(done.isError).toBe(true);
+      expect(done.text).toContain(which);
+      expect(done.text).toContain('call it without unmerged: true');
+    }
+    expect(cleaned(calls)).toEqual([]);
+    expect(mcp.asks().asks).toEqual([]);
+    // One of them not merged: the person decides on all, as asked.
+    const { ask } = await asked(mcp, 'clean_workspace', {
+      branches: ['fix/landed', 'fix/open'],
+      unmerged: true,
+    });
+    expect(ask?.items).toHaveLength(2);
+  });
+
+  it('refuses at once what the clean-up would refuse after the yes', async () => {
+    const { mcp, calls } = cleaning({ ended: { ...ended, 'spike/look': 'loose-commit' } });
+    for (const [branch, why] of [
+      ['fix/open', 'not merged: unmerged: true cleans it up and keeps its branch'],
+      ['spike/look', 'its worktree is at a commit no branch holds: put it on a branch first'],
+    ] as const) {
+      const done = await callOver(mcp, 'clean_workspace', { branch });
+      expect(done).toMatchObject({ isError: true, text: `${branch}: ${why}` });
+      const batch = await callOver(mcp, 'clean_workspace', { branches: [branch, 'fix/landed'] });
+      expect(batch.value).toMatchObject({
+        results: [
+          { branch, outcome: 'cant', error: why },
+          { branch: 'fix/landed', outcome: 'cleaned' },
+        ],
+      });
+    }
+    expect(cleaned(calls)).toEqual([{ branch: 'fix/landed' }, { branch: 'fix/landed' }]);
+    expect(mcp.asks().asks).toEqual([]);
+  });
+
+  it('asks once for them all while the group is off, saying how each ended', async () => {
+    const { mcp, calls } = cleaning({ groups: ALL_OFF });
+    const { ask } = await asked(mcp, 'clean_workspace', { branches: ['fix/landed', 'fix/merged'] });
+    expect(ask).toMatchObject({
+      items: [
+        { name: 'fix/landed', words: 'landed in release' },
+        { name: 'fix/merged', words: 'merged' },
+      ],
+    });
+    expect(ask).not.toHaveProperty('because');
+    expect(cleaned(calls)).toEqual([]);
   });
 });
