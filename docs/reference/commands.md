@@ -391,6 +391,9 @@ about to ask, when it stopped.
 `overview` counts these workspaces by Hive's step. It says that one needs you only when Hive stopped
 it, or when Hive waits for you: for your merge of its request, or for your checkout.
 
+While Hive mode is on, each time in the tools' answers is by your machine's clock, with its offset
+from UTC: `2026-12-30T07:20:10+02:00`.
+
 ### Waiting for Hive
 
 While Hive mode is on, `wait` ends when something is someone's turn or is over:

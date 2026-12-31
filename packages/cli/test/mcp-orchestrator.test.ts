@@ -12,6 +12,7 @@ import type { Proof } from '../src/nucleus-proof.js';
 import type { WorkEnded, WorkLeft } from '../src/workspace-ending.js';
 import type { HiveFacts } from '../src/orchestrator.js';
 import { ALL_OFF } from '../src/orchestrator.js';
+import { localTime } from '../src/mcp-times.js';
 import { ASKS } from '../src/mcp-tools.js';
 import { HEAD, NUCLEUS, askOf, entry, fakes, server, workspace, type Mcp } from './mcp-fakes.js';
 
@@ -293,7 +294,10 @@ describe("each tool's limit (decisions 1123, 1124)", () => {
     });
     const refused = await callOver(mcp, 'restart_agent', { branch: 'fix/a' });
     expect(refused.isError).toBe(true);
-    expect(refused.text).toContain("Hive's usage pause holds until 2026-11-15T20:00:00.000Z");
+    // By the machine's clock (decision 1379).
+    expect(refused.text).toContain(
+      `Hive's usage pause holds until ${localTime('2026-11-15T20:00:00.000Z')}: a window is at 93 %`,
+    );
     expect(calls.some((c) => c[0] === 'startAgent')).toBe(false);
     expect(mcp.asks().asks).toEqual([]);
   });

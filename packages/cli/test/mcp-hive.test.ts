@@ -5,16 +5,18 @@ import {
   type WorkspaceHiveDetail,
   type WorkspaceSummary,
 } from '@symbiote/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir } from '../../core/test/helpers/git-repo.js';
 import { hiveWorkspace } from '../src/hive-workspace.js';
 import type { McpServices } from '../src/mcp-context.js';
+import { localTime } from '../src/mcp-times.js';
 import { ALL_OFF } from '../src/orchestrator.js';
 import {
   ALPHA_CEPH,
   HEAD,
   NUCLEUS,
   PEER,
+  askOf,
   call,
   entry,
   fakes,
@@ -29,6 +31,8 @@ import {
 
 const COMMIT = 'd'.repeat(40);
 const STOPPED = '2026-12-30T05:20:10.000Z';
+/** The same in an answer: by the machine's clock (decision 1379). */
+const SAID = localTime(STOPPED);
 
 /** A workspace Hive drives, at `step`; its agent's state is what the agent says, not Hive. */
 const driven = (
@@ -74,7 +78,7 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
       round: 5,
       rounds: 5,
       stop: 'rounds',
-      stopped: STOPPED,
+      stopped: SAID,
       note: 'after 5 rounds the check still fails',
       check: { commit: COMMIT, ok: false, failed: 'make test' },
     });
@@ -82,7 +86,7 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
       step: 'reviewing',
       round: 2,
       rounds: 5,
-      runs: { what: 'review', since: STOPPED },
+      runs: { what: 'review', since: SAID },
       check: { commit: COMMIT, ok: true },
       // Not a pass: a finding proven, and three that Symbiote could prove neither way.
       review: { commit: HEAD, verdict: 'changes', proven: 1, unproven: 3 },
@@ -144,7 +148,7 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
         step: 'writing',
         round: 2,
         rounds: 5,
-        pause: { reason: 'usage', percent: 93, until: STOPPED },
+        pause: { reason: 'usage', percent: 93, until: SAID },
       },
     ]);
   });
@@ -188,7 +192,7 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
         workspace: 'fix/a',
         state: 'stuck',
         stop: 'rounds',
-        stopped: STOPPED,
+        stopped: SAID,
         note: 'after 5 rounds the check still fails',
       },
       {
@@ -201,7 +205,7 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
         workspace: 'fix/f',
         state: 'stuck',
         stop: 'asked',
-        stopped: STOPPED,
+        stopped: SAID,
         note: 'after 5 rounds the check still fails',
       },
       { workspace: 'fix/g', state: 'ready' },
@@ -276,8 +280,8 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
     expect(value.hive).toMatchObject({
       step: 'stuck',
       stop: 'rounds',
-      stopped: STOPPED,
-      open: { at: STOPPED, text: 'Fix the empty list.' },
+      stopped: SAID,
+      open: { at: SAID, text: 'Fix the empty list.' },
       reviews: [
         { round: 1, commit: HEAD, verdict: 'approved', proven: 0, dropped: 1 },
         { round: 5, commit: COMMIT, verdict: 'changes', proven: 1, unproven: 1, dropped: 1 },
@@ -443,7 +447,7 @@ describe('every stop reaches who waits for it (decision 1372)', () => {
             round: 5,
             rounds: 5,
             stop: 'rounds',
-            stopped: STOPPED,
+            stopped: SAID,
             note: 'after 5 rounds the check still fails',
           },
         },
@@ -880,5 +884,53 @@ describe('a message while Hive checks or reviews a workspace (decision 1377)', (
     expect((await call(off, 'reply', message)).isError).toBe(false);
     expect(sent(calls)).toEqual([{ ...message, by: 'nucleus' }]);
     expect(lists).toBe(0);
+  });
+});
+
+describe("the times in the tools' answers (decision 1379)", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+
+  it("are the machine's clock's, with its offset then", () => {
+    const at = (tz: string, iso: string) => {
+      process.env.TZ = tz;
+      return localTime(iso);
+    };
+    expect(at('Europe/Bucharest', STOPPED)).toBe('2026-12-30T07:20:10+02:00');
+    expect(at('Europe/Bucharest', '2026-07-01T22:30:00Z')).toBe('2026-07-02T01:30:00+03:00');
+    expect(at('America/St_Johns', STOPPED)).toBe('2026-12-30T01:50:10-03:30');
+    expect(at('UTC', STOPPED)).toBe('2026-12-30T05:20:10+00:00');
+    // The same instant: an input that takes a time reads either.
+    expect(Date.parse(at('America/St_Johns', STOPPED))).toBe(
+      Date.parse('2026-12-30T05:20:10.000Z'),
+    );
+    expect(at('Europe/Bucharest', '2026-13-99T99:99:99Z')).toBe('2026-13-99T99:99:99Z');
+  });
+
+  it('while Hive is on, wherever an answer has one; never inside words', async () => {
+    process.env.TZ = 'Europe/Bucharest';
+    const note = `since ${STOPPED} its check fails`;
+    const list = [stuck('fix/a', { note }), workspace('feature/b', 'ready', { merged: true })];
+    const { services } = fakes({ workspaces: list });
+    const mcp = server(services, HIVE_ON);
+    const { value } = await call(mcp, 'workspaces');
+    expect(rows(value)[0]).toMatchObject({
+      created: '2026-10-25T12:00:00+02:00',
+      hive: { stopped: '2026-12-30T07:20:10+02:00', note },
+    });
+    // What an asked tool did, once confirmed.
+    const pending = call(mcp, 'clean_workspace', { branch: 'feature/b' });
+    await mcp.answer({ id: await askOf(mcp), yes: true });
+    expect((await pending).value).toEqual({ finished: '2026-10-25T13:00:00+02:00' });
+  });
+
+  it('are as they were with Hive off', async () => {
+    process.env.TZ = 'Europe/Bucharest';
+    const { services } = fakes({ workspaces: [workspace('fix/c', 'working')] });
+    const { value } = await call(server(services), 'workspaces');
+    expect(rows(value)[0]?.created).toBe('2026-10-25T10:00:00.000Z');
   });
 });

@@ -54,6 +54,7 @@ import { mcpIssues } from './mcp-issues.js';
 import { mcpSetup } from './mcp-setup.js';
 import { mcpWatch } from './mcp-watch.js';
 import type { AtOnce } from './mcp-limits.js';
+import { localTimes } from './mcp-times.js';
 
 /** The protocol version answered to a client that names none. */
 const LATEST_PROTOCOL = '2025-06-18';
@@ -288,6 +289,10 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     return done;
   }
 
+  /** An answer's JSON; while Hive is on, its times by the machine's clock (decision 1379). */
+  const written = async (value: unknown) =>
+    JSON.stringify(value, (await hiveOn()) ? localTimes : undefined);
+
   /**
    * Does a call that goes without a Confirm, recorded with why (NU8, NU10): a batch's results, or
    * the fields of what it did.
@@ -394,7 +399,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     }
     const all = whole.items.map(({ name }) => outcomes.get(name) ?? { branch: name, ...left });
     return {
-      text: JSON.stringify({ results: all, ...(note ? { note } : {}) }),
+      text: await written({ results: all, ...(note ? { note } : {}) }),
       ...(all.some((r) => r.outcome === whole.did) ? {} : { isError: true as const }),
     };
   }
@@ -421,7 +426,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         const value = await read(args, caller, signal);
         // A text is the answer itself (V84's Markdown); anything else, its JSON.
         if (signal.aborted) return null;
-        return { text: typeof value === 'string' ? value : JSON.stringify(value) };
+        return { text: typeof value === 'string' ? value : await written(value) };
       }
       const asks = asking[name];
       if (!asks) throw new ToolProblem(`unknown tool: ${name}`);
@@ -440,7 +445,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
           return await goInParts(call, args, prepared, decided, split);
         }
         const did = await goAtOnce(call, prepared, decided);
-        return { text: JSON.stringify({ ...did, withoutConfirm: why }) };
+        return { text: await written({ ...did, withoutConfirm: why }) };
       }
       const said = prepared.words;
       const { because } = decided;
@@ -454,7 +459,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
           return { text: lapsedText(said, because), isError: true };
         case 'yes':
           return {
-            text: JSON.stringify(asked.value),
+            text: await written(asked.value),
             ...(asked.batch?.none ? { isError: true as const } : {}),
           };
       }
