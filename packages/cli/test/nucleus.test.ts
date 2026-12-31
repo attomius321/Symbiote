@@ -598,6 +598,12 @@ describe('nucleus (V35)', () => {
       state: 'working',
       id: 's9',
     });
+    // Which conversation it is: its session proves a call (NU10), its start what it was told (1372).
+    expect(await s.conversation?.()).toEqual({
+      agent: 'claude',
+      sessionId: 'session-9',
+      started: NOW.toISOString(),
+    });
     // Its files are out of git: the checkout stays clean.
     expect(repo.git('status', '--porcelain')).toBe('');
   });
@@ -766,6 +772,7 @@ describe('nucleus (V35)', () => {
       thread: 'thread-1',
     });
     expect(state.conversation).toMatchObject({ kind: 'codex', state: 'working', id: 'thread-1' });
+    expect(await s.conversation?.()).toEqual({ agent: 'codex', started: NOW.toISOString() });
     await s.terminal({ cols: 100, rows: 30 });
     expect(opening[0]).toMatchObject({
       command: '/usr/bin/codex',

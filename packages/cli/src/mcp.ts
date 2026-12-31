@@ -44,6 +44,7 @@ import { mcpReviews } from './mcp-reviews.js';
 import { mcpMerges } from './mcp-merges.js';
 import { mcpIssues } from './mcp-issues.js';
 import { mcpSetup } from './mcp-setup.js';
+import { mcpWatch } from './mcp-watch.js';
 
 /** The protocol version answered to a client that names none. */
 const LATEST_PROTOCOL = '2025-06-18';
@@ -133,6 +134,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   const missingNow = () =>
     services.setup?.missing().catch(() => undefined) ?? Promise.resolve(undefined);
   const tools = MCP_TOOLS.filter(available);
+  /** Whether Hive mode is on now; a read that fails is off. */
+  const hiveOn = () => options.hive?.().catch(() => false) ?? Promise.resolve(false);
   const ctx: McpContext = {
     services,
     options,
@@ -146,6 +149,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     held,
     lapsed,
     exclusive,
+    hiveOn,
+    watch: mcpWatch({ services, hiveOn }),
   };
   const confirm = mcpConfirm(ctx);
   const { ask, recorder } = confirm;
@@ -188,9 +193,6 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     // A start from an issue needs Hive on (HV10b): the person's setting alone starts none.
     return name === 'start_from_issue' && why !== 'hive' ? undefined : why;
   }
-
-  /** Whether Hive mode is on now; a read that fails is off. */
-  const hiveOn = () => options.hive?.().catch(() => false) ?? Promise.resolve(false);
 
   /** The person's groups now (NU10); none when there is no orchestrator or its read fails. */
   const groupsNow = (): Promise<OrchestratorGroups | undefined> =>

@@ -333,7 +333,7 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 | `mark_merged` | Marks merged work in the docs, as `mark-merged.mjs` and the "Docs: merged" commit do by hand: the commands `merged` names in [`symbiote/config.json`](configuration.md#the-settings-file-symbioteconfigjson), run at the default branch's tip in Symbiote's cache, one commit, moved onto the branch and pushed as the merger does. Listed only where the repository names those commands; refused while a merge into the branch is under way | Yes, unless Alpha Ceph as orchestrator lets it go at once |
 | `set_up_repository` | Sets up a new project, as [**Set Up Project**](../guide/pages.md#set-up-a-new-project) does: the first commit, with `message`; with `github: "private"` or `"public"`, a GitHub repository in your account, named by `name` or as the folder; the push. The request names the files' count, what stays out of the commit, the repository and the push. Listed only while there is no commit or no `origin`. It works in the repository `symbiote view` serves, and does not run `git init` | Yes, always |
 | `usage`, `code_map` | Your subscriptions' usage; where the code is, by folder | |
-| `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most | |
+| `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most. While Hive mode is on, [until something is someone's turn](#waiting-for-hive) | |
 
 Each tool says whether it only reads (MCP's `readOnlyHint`), so your agent's client can run the
 reads without asking you. An argument a tool does not take is refused before anything runs: `wait`
@@ -386,3 +386,18 @@ about to ask, when it stopped.
 
 `overview` counts these workspaces by Hive's step. It says that one needs you only when Hive stopped
 it, or when Hive waits for you: for your merge of its request, or for your checkout.
+
+### Waiting for Hive
+
+While Hive mode is on, `wait` ends when something is someone's turn or is over:
+
+- Hive stopped a workspace, landed it, has a spike's answer, or waits for you.
+- A merge that Hive did not queue landed, failed, is ready, or needs someone.
+- The agent of a workspace that Hive does not drive changed state.
+
+It does not end at each turn of a writer's or each step of a merge: Hive and the merger take those.
+
+Alpha Ceph hears of each stop once, even one that comes while it does something else. Symbiote keeps
+what its conversation was told, by `wait` or by a tool that lists it, and `wait` answers at once with
+what it was not told. After `symbiote view` restarts, `wait` says the stops there are once more. Your
+own agent, through `symbiote mcp`, hears of what comes while its `wait` runs.

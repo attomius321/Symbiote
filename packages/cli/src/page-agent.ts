@@ -99,10 +99,14 @@ export interface PageAgent {
   /** Records a line of Symbiote's own (its tools, a Confirm), redacted; Nucleus's only. */
   record?: (line: NucleusActivityLine) => void;
   /**
-   * Its conversation as its record names it: the agent and Claude Code's session ID (NU10: what
-   * proves a call Alpha Ceph's own); null for none.
+   * Its conversation as its record names it: the agent, Claude Code's session ID (NU10: what
+   * proves a call Alpha Ceph's own) and when it started, which no other did (1372); null for none.
    */
-  conversation?: () => Promise<{ agent: 'claude' | 'codex'; sessionId?: string } | null>;
+  conversation?: () => Promise<{
+    agent: 'claude' | 'codex';
+    sessionId?: string;
+    started?: string;
+  } | null>;
   /**
    * Stops reading Codex's thread for the activity and waits for what is being written: the server
    * closing, a test before it removes the repository (fix/git-page-feature-extend).
@@ -367,6 +371,7 @@ export function pageAgent(
       return {
         agent: record.agent,
         ...(record.agent === 'claude' && record.sessionId ? { sessionId: record.sessionId } : {}),
+        ...(record.started ? { started: record.started } : {}),
       };
     },
 

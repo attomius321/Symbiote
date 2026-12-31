@@ -3,7 +3,21 @@
 import type { BranchReviewInfo, Graph, MergeEntry, WorkspaceSummary } from '@symbiote/core';
 import type { DiffStatus, Pair } from './diffs.js';
 import type { McpServices, McpContext } from './mcp-context.js';
+import { drivenBy } from './mcp-hive.js';
 import { ToolProblem, type Need } from './mcp-tools.js';
+import { mergeNews, workspaceNews, type News } from './mcp-watch.js';
+
+/** Every state now, as `wait` compares them. */
+export interface States {
+  /** Every workspace there is. */
+  branches: ReadonlySet<string>;
+  /** Each workspace's agent's state, by branch; while Hive is on, only of those it does not drive. */
+  workspaces: ReadonlyMap<string, string>;
+  /** Each merge's state, by ID; none while Hive is on: they are news. */
+  merges: ReadonlyMap<string, { branch: string; state: string }>;
+  /** While Hive is on, what is someone's turn or over (decision 1372). */
+  news: News[];
+}
 
 /** Resolves after `ms`, or when `signal` aborts. */
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -64,17 +78,22 @@ export function mcpLookup({
     }
   }
 
-  /** What every state is now, for `wait`. */
-  async function states(): Promise<{
-    workspaces: Map<string, string>;
-    merges: Map<string, { branch: string; state: string }>;
-  }> {
+  /** What every state is now, for `wait`; `hive`: whether Hive mode is on. */
+  async function states(hive: boolean): Promise<States> {
     const [list, queue] = await Promise.all([services.workspaces?.list(), services.merges?.list()]);
+    const workspaces = list?.workspaces ?? [];
+    const merges = queue?.merges ?? [];
     return {
-      workspaces: new Map((list?.workspaces ?? []).map((w) => [w.branch, w.agent.state])),
-      merges: new Map(
-        (queue?.merges ?? []).map((e) => [e.id, { branch: e.branch, state: e.state }]),
+      branches: new Set(workspaces.map((w) => w.branch)),
+      workspaces: new Map(
+        workspaces
+          .filter((w) => !hive || !drivenBy(w))
+          .map((w) => [w.branch, w.agent.state] as const),
       ),
+      merges: new Map(
+        hive ? [] : merges.map((e) => [e.id, { branch: e.branch, state: e.state }] as const),
+      ),
+      news: hive ? [...workspaces.flatMap(workspaceNews), ...merges.flatMap(mergeNews)] : [],
     };
   }
 

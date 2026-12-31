@@ -8,7 +8,8 @@ import {
 import { describe, expect, it } from 'vitest';
 import { createRepo, tempDir } from '../../core/test/helpers/git-repo.js';
 import { hiveWorkspace } from '../src/hive-workspace.js';
-import { HEAD, call, fakes, server, workspace } from './mcp-fakes.js';
+import type { McpServices } from '../src/mcp-context.js';
+import { HEAD, NUCLEUS, call, entry, fakes, server, workspace } from './mcp-fakes.js';
 
 // What Symbiote's tools say of the workspaces Hive drives (decisions 1371–1373, 1377–1379): a night
 // of Hive showed that `wait` and the lists read the agents' states alone, so a stop of Hive's passed
@@ -366,5 +367,186 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
     const now = await answers(list);
     expect(now.texts).toEqual((await answers(without)).texts);
     expect(now.asked).toEqual([]);
+  });
+});
+
+describe('every stop reaches who waits for it (decision 1372)', () => {
+  const STARTED = '2026-12-30T00:10:00.000Z';
+  /** Hive's landing of a branch, ended at `ended`. */
+  const landed = (branch: string, ended: string) =>
+    driven(branch, {
+      step: 'landed',
+      landing: {
+        round: 2,
+        at: COMMIT,
+        into: 'main',
+        entry: 'm9',
+        queued: STARTED,
+        ended,
+        outcome: 'landed',
+      },
+    });
+
+  /** Hive on, over workspaces a test sets, with Nucleus's conversation started at `STARTED`. */
+  function night(first: WorkspaceSummary[]) {
+    const fake = fakes({ workspaces: first, merges: [] });
+    let conversation = {
+      agent: 'claude' as 'claude' | 'codex',
+      sessionId: 's-1',
+      started: STARTED,
+    };
+    const services: McpServices = {
+      ...fake.services,
+      nucleus: {
+        exportActivity: () => Promise.reject(new Error('not asked')),
+        conversation: () => Promise.resolve(conversation),
+      },
+    };
+    const mcp = server(services, { ...HIVE_ON, minuteMs: 60, pollMs: 5 });
+    return {
+      ...fake,
+      mcp,
+      /** A new conversation, or another agent's. */
+      talk: (more: Partial<typeof conversation>) => (conversation = { ...conversation, ...more }),
+      wait: async (caller = NUCLEUS, minutes = 1) =>
+        (await call(mcp, 'wait', { minutes }, caller)).value,
+    };
+  }
+
+  const NOTHING = { changed: [], waited: 1 };
+  const names = (value: Record<string, unknown>) =>
+    (value.changed as { workspace?: string; merge?: string }[]).map((c) => c.workspace ?? c.merge);
+
+  it('answers at once with a stop that fell between two waits, once, in words', async () => {
+    const n = night([driven('fix/a', { step: 'checking' }), driven('fix/b', { step: 'writing' })]);
+    expect(await n.wait()).toEqual(NOTHING);
+    // Between two waits.
+    n.setWorkspaces([stuck('fix/a'), driven('fix/b', { step: 'writing' })]);
+    expect(await n.wait(NUCLEUS, 5)).toEqual({
+      changed: [
+        {
+          workspace: 'fix/a',
+          hive: {
+            step: 'stuck',
+            round: 5,
+            rounds: 5,
+            stop: 'rounds',
+            stopped: STOPPED,
+            note: 'after 5 rounds the check still fails',
+          },
+        },
+      ],
+    });
+    expect(await n.wait()).toEqual(NOTHING);
+    // Started again and stopped again: another stop.
+    n.setWorkspaces([stuck('fix/a', { stopped: '2026-12-30T06:00:00.000Z' })]);
+    expect(names(await n.wait(NUCLEUS, 5))).toEqual(['fix/a']);
+    expect(await n.wait()).toEqual(NOTHING);
+  });
+
+  it('says no stop twice: what the lists and one workspace said is told', async () => {
+    for (const [tool, args] of [
+      ['overview', {}],
+      ['workspaces', {}],
+      ['workspace', { branch: 'fix/a' }],
+    ] as const) {
+      const n = night([stuck('fix/a')]);
+      expect((await call(n.mcp, tool, args, NUCLEUS)).isError).toBe(false);
+      expect(await n.wait(), tool).toEqual(NOTHING);
+    }
+    // One workspace read says nothing of another; the person's own agent's read is not Nucleus's.
+    const n = night([stuck('fix/a'), stuck('fix/b')]);
+    await call(n.mcp, 'workspace', { branch: 'fix/b' }, NUCLEUS);
+    await call(n.mcp, 'overview', {}, { via: 'mcp', client: 'codex' });
+    expect(names(await n.wait(NUCLEUS, 5))).toEqual(['fix/a']);
+  });
+
+  it('tells a new conversation the stops there are, not what landed before it started', async () => {
+    const n = night([stuck('fix/a'), landed('fix/b', '2026-12-29T22:00:00.000Z')]);
+    expect(names(await n.wait(NUCLEUS, 5))).toEqual(['fix/a']);
+    expect(await n.wait()).toEqual(NOTHING);
+    n.talk({ started: '2026-12-30T09:00:00.000Z', sessionId: 's-2' });
+    expect(names(await n.wait(NUCLEUS, 5))).toEqual(['fix/a']);
+  });
+
+  it('answers at once with what landed or was answered between two waits, and what waits for the person', async () => {
+    const n = night([
+      driven('fix/a', { step: 'landing' }),
+      driven('spike/b', { step: 'writing' }),
+      driven('fix/c', { step: 'writing' }),
+    ]);
+    expect(await n.wait()).toEqual(NOTHING);
+    n.setWorkspaces([
+      landed('fix/a', '2026-12-30T03:00:00.000Z'),
+      driven('spike/b', { step: 'answered' }),
+      driven('fix/c', {
+        step: 'writing',
+        pause: { reason: 'trust', folder: '/w/fix/c', pauseAt: 90, since: STOPPED },
+      }),
+    ]);
+    const { changed } = await n.wait(NUCLEUS, 5);
+    expect(changed).toMatchObject([
+      {
+        workspace: 'fix/a',
+        hive: { step: 'landed', landing: { into: 'main', outcome: 'landed' } },
+      },
+      { workspace: 'spike/b', hive: { step: 'answered' } },
+      {
+        workspace: 'fix/c',
+        waitingFor: 'the person to trust /w/fix/c in Claude Code',
+        hive: { step: 'writing' },
+      },
+    ]);
+    expect(await n.wait()).toEqual(NOTHING);
+  });
+
+  it("ends on what someone must act on, not on each of the writer's turns or of the merger's steps", async () => {
+    const n = night([driven('fix/a', { step: 'writing' })]);
+    const waiting = n.wait(NUCLEUS, 10);
+    const turns = async () => {
+      const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+      await pause();
+      n.setWorkspaces([
+        driven('fix/a', { step: 'checking' }),
+        driven('fix/b', { step: 'writing' }, { agent: { state: 'working', kind: 'claude' } }),
+      ]);
+      await pause();
+      const mine = { by: 'hive' as const, branch: 'fix/a', state: 'queued' as const };
+      n.setWorkspaces([driven('fix/a', { step: 'landing' })]);
+      n.setQueue([entry({ id: 'm1', ...mine }), entry({ id: 'm2', state: 'queued' })]);
+      await pause();
+      n.setQueue([
+        entry({ id: 'm1', ...mine, state: 'ready' }),
+        entry({ id: 'm2', state: 'checking' }),
+      ]);
+      await pause();
+      n.setQueue([entry({ id: 'm2', branch: 'fix/a', state: 'failed', message: 'the check' })]);
+    };
+    const [value] = await Promise.all([waiting, turns()]);
+    expect(value).toEqual({
+      changed: [{ merge: 'm2', branch: 'fix/a', now: 'failed', message: 'the check' }],
+    });
+  });
+
+  it("tells the person's own agent what comes while it waits, not what was there", async () => {
+    const n = night([stuck('fix/a'), driven('fix/b', { step: 'reviewing' })]);
+    const theirs = { via: 'mcp', client: 'codex' } as const;
+    expect(await n.wait(theirs)).toEqual(NOTHING);
+    const waiting = n.wait(theirs, 5);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    n.setWorkspaces([stuck('fix/a'), stuck('fix/b')]);
+    expect(names(await waiting)).toEqual(['fix/b']);
+    // Not kept for it: each of its waits starts from what is there.
+    expect(await n.wait(theirs)).toEqual(NOTHING);
+  });
+
+  it('still says each change of a workspace Hive does not drive', async () => {
+    const n = night([workspace('fix/n', 'working')]);
+    const waiting = n.wait(NUCLEUS, 5);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    n.setWorkspaces([workspace('fix/n', 'ready')]);
+    expect(await waiting).toEqual({
+      changed: [{ workspace: 'fix/n', was: 'working', now: 'ready' }],
+    });
   });
 });

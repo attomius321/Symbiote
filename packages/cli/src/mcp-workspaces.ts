@@ -17,6 +17,7 @@ import { parseSuggestRequest, parseWorkspaceRequest } from './server-requests.js
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
 import { drivenBy, hiveDetailSays, hiveSays } from './mcp-hive.js';
 import type { McpLookup } from './mcp-lookup.js';
+import { workspaceNews } from './mcp-watch.js';
 import { hiveOf, pauseWords, restartLimit, type AtOnce } from './mcp-limits.js';
 import {
   via,
@@ -98,16 +99,18 @@ export function mcpWorkspaces(
     services,
     exclusive,
     options: mcpOptions,
-  }: Pick<McpContext, 'services' | 'exclusive' | 'options'>,
+    watch,
+  }: Pick<McpContext, 'services' | 'exclusive' | 'options' | 'watch'>,
   { service, workspaceOf }: Pick<McpLookup, 'service' | 'workspaceOf'>,
 ) {
   const reads: Record<string, McpRead> = {
-    async workspaces() {
+    async workspaces(_args, caller) {
       const { workspaces } = await service('workspaces').list();
+      await watch.tell(caller, workspaces.flatMap(workspaceNews));
       return { workspaces: workspaces.map(row) };
     },
 
-    async workspace(args) {
+    async workspace(args, caller) {
       const branch = branchOf(args);
       const w = await workspaceOf(branch);
       const ws = service('workspaces');
@@ -119,6 +122,7 @@ export function mcpWorkspaces(
         hive ? services.hiveWorkspace?.detail(branch).catch(() => null) : null,
       ]);
       const review = reviews?.reviews.find((r) => r.branch === branch);
+      await watch.tell(caller, workspaceNews(w));
       return {
         ...row(w),
         ...(hive && detail ? { hive: { ...hiveSays(hive), ...hiveDetailSays(detail) } } : {}),
