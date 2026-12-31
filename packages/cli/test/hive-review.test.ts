@@ -122,6 +122,28 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(settings.sandbox).not.toHaveProperty('filesystem');
   });
 
+  it('sees none of the machine’s temporary files from a copy, but its own (decision 1383)', () => {
+    const settings = JSON.parse(
+      reviewerSettings({ writes: ['/tmp/own'], keeps: ['/tmp/claude'], hides: ['/tmp'] }),
+    ) as { sandbox: Record<string, unknown> };
+    expect(settings.sandbox.filesystem).toEqual({
+      allowWrite: ['/tmp/own'],
+      denyWrite: ['/tmp/claude'],
+      denyRead: ['/tmp'],
+    });
+  });
+
+  it('has our sandbox in place of its own where it reaches what the check does (decision 1382)', () => {
+    const folder = { writes: ['/home/ada', '/tmp'], keeps: ['/home/ada/.claude'] };
+    const settings = JSON.parse(reviewerSettings({ ...folder, reach: 'check' })) as Record<
+      string,
+      unknown
+    >;
+    // Claude Code's opens no socket and no port of the machine's. All else is as it was.
+    const confined = JSON.parse(reviewerSettings(folder)) as typeof settings;
+    expect(settings).toEqual({ ...confined, sandbox: { enabled: false } });
+  });
+
   it("reads the project's model and level, and leaves a word it does not take", () => {
     const root = folder();
     expect(readReviewerConfig(root)).toEqual({});
@@ -133,9 +155,14 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(readReviewerConfig(root)).toEqual({ model: 'sonnet', effort: 'max' });
     writeFileSync(
       join(root, 'symbiote', 'config.json'),
-      JSON.stringify({ hive: { reviewer: { model: 'rm -rf /', effort: 7 } } }),
+      JSON.stringify({ hive: { reviewer: { model: 'rm -rf /', effort: 7, reach: 'everything' } } }),
     );
     expect(readReviewerConfig(root)).toEqual({});
+    writeFileSync(
+      join(root, 'symbiote', 'config.json'),
+      JSON.stringify({ hive: { reviewer: { reach: 'check' } } }),
+    );
+    expect(readReviewerConfig(root)).toEqual({ reach: 'check' });
   });
 
   it('reads its answer, leaving out a finding without a defect', () => {
