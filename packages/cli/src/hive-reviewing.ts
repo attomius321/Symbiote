@@ -165,6 +165,8 @@ export function hiveReviewing(
           instructions: readPrompts(root).text['hive.reviewer'],
           model,
           effort,
+          ...(config.reach ? { reach: config.reach } : {}),
+          ...(summary.issue ? { issue: true } : {}),
         },
         {
           claude,
@@ -196,6 +198,7 @@ export function hiveReviewing(
       commit: tip,
       model,
       effort,
+      ...(config.reach && !summary.issue ? { reach: config.reach } : {}),
     });
     return act(
       record.branch,

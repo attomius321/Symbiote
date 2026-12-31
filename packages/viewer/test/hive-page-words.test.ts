@@ -42,6 +42,7 @@ describe("Settings' Hive mode page, Hive off (V92)", () => {
       'Budget per workspace',
       'Running reviewer',
       'Model and effort',
+      'What it reaches',
     ]) {
       expect(at(text), text).toBeGreaterThan(-1);
     }

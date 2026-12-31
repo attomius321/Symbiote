@@ -213,6 +213,7 @@ const PATHS = [
   '/api/hive/reviewer/efforts',
   '/api/hive/reviewer/effort',
   '/api/hive/reviewer/model',
+  '/api/hive/reviewer/reach',
   `/diff/${SHA}..${HEAD}`,
   `/diff/${SHA}..${HEAD}/`,
   `/diff/${SHA}..${HEAD}/api/graph`,

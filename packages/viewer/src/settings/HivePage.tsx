@@ -4,6 +4,7 @@ import type {
   HiveLandingSetting,
   HiveLandsBy,
   HivePacingSetting,
+  HiveReachSetting,
   HiveState,
   OrchestratorState,
 } from '@symbiote/core';
@@ -25,6 +26,8 @@ import {
   LANDS_BY,
   pauseAtWords,
   pauseChoices,
+  REACHES,
+  reachHelp,
   restartChoices,
   roundChoices,
   sinceWords,
@@ -135,6 +138,7 @@ export function HivePage({
           </HiveGroup>
           <HiveGroup title="Running reviewer" {...says}>
             <ReviewerLevels />
+            <ReviewerReach />
           </HiveGroup>
           <HiveGroup
             title="Alpha Ceph as orchestrator"
@@ -485,7 +489,7 @@ function ReviewerLevels() {
         missing ? (
           <Warned>The running reviewer needs Claude Code: it is not installed here.</Warned>
         ) : (
-          'Proves defects with failing tests: a clean Claude Code, in its sandbox, in a throwaway copy of the workspace’s folder.'
+          'Proves defects with failing tests: a clean Claude Code, in a sandbox, in a throwaway copy of the workspace’s folder.'
         )
       }
     >
@@ -503,6 +507,33 @@ function ReviewerLevels() {
           }
         />
       )}
+    </Row>
+  );
+}
+
+/** What the running reviewer reaches besides its folder (decision 1380): nothing, or what the
+ * project's check reaches, Docker among it; `hive.reviewer.reach`. */
+function ReviewerReach() {
+  const { setting, busy, save } = useHiveSetting<HiveReachSetting>('/api/hive/reviewer/reach');
+  const name = 'What it reaches';
+  return (
+    <Row name={name} about={reachHelp(setting?.reach ?? 'confined')}>
+      <Choice
+        label="The reviewer reaches"
+        choices={REACHES}
+        value={setting?.reach}
+        disabled={busy || !setting}
+        onPick={(reach) =>
+          void save(
+            { reach },
+            () =>
+              reach === 'check'
+                ? 'Saved. The next review reaches what the check does.'
+                : 'Saved. The next review is confined.',
+            { what: name },
+          )
+        }
+      />
     </Row>
   );
 }

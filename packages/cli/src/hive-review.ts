@@ -1,10 +1,12 @@
 // Hive's running reviewer (HV3, decisions 676–678): one review of a commit the check passed on. A
 // clean-context Claude Code (`claude -p`) in the workspace's own folder at that commit, through a
 // layer that is thrown away (`hive-folder.ts`, decision 1354), its commands in Claude Code's sandbox,
+// or in ours where they reach what the check does (`hive.reviewer.reach`, decisions 1380–1382),
 // which reports only defects a failing test of its own shows. Symbiote then runs each test again in
 // the folder opened afresh, with only its files added: a finding is proven when its test fails there
 // and its output names it, dropped when its test passes, and told as not proven in any other case
 // (decision 1357). What was written is removed whatever the end.
+import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -15,7 +17,9 @@ import {
   type EffortChange,
   type HiveFinding,
   type HiveLogStep,
+  type HiveReachSetting,
   type HiveReview,
+  type HiveReviewReach,
   type MergeAgentEvent,
   type ModelChange,
 } from '@symbiote/core';
@@ -28,8 +32,14 @@ import {
   modelWordProblem,
 } from './agent-levels.js';
 import { SESSION_TOOLS, shellWord, type ClaudeCode } from './claude-code.js';
-import { clearFolder } from './clear-folder.js';
-import { putFiles, takeFiles, type OpenReviewFolder, type ReviewFolder } from './hive-folder.js';
+import {
+  clearReview,
+  putFiles,
+  takeFiles,
+  type OpenReviewFolder,
+  type ReviewFolder,
+} from './hive-folder.js';
+import { confinedWords, reachLine, reachPrompt } from './hive-reach.js';
 import { claudeLine } from './merge-agent.js';
 import type { MergeLog } from './merge-log.js';
 import { CONFIG_FILES } from './plugins.js';
@@ -49,8 +59,12 @@ import {
 export const REVIEWER_MODEL = 'opus';
 export const REVIEWER_EFFORT = 'high';
 
-/** `hive.reviewer.model` and `hive.reviewer.effort` in the project's config, where set. */
-export function readReviewerConfig(root: string): { model?: string; effort?: string } {
+/** `hive.reviewer.model`, `.effort` and `.reach` in the project's config, where set. */
+export function readReviewerConfig(root: string): {
+  model?: string;
+  effort?: string;
+  reach?: HiveReviewReach;
+} {
   const file = CONFIG_FILES.find((name) => existsSync(join(root, name)));
   if (!file) return {};
   let value: unknown;
@@ -65,10 +79,12 @@ export function readReviewerConfig(root: string): { model?: string; effort?: str
   const v = (reviewer && typeof reviewer === 'object' ? reviewer : {}) as {
     model?: unknown;
     effort?: unknown;
+    reach?: unknown;
   };
   return {
     ...(typeof v.model === 'string' && MODEL_ID.test(v.model) ? { model: v.model } : {}),
     ...(typeof v.effort === 'string' && EFFORT_LEVEL.test(v.effort) ? { effort: v.effort } : {}),
+    ...(v.reach === 'check' ? { reach: v.reach } : {}),
   };
 }
 
@@ -121,14 +137,23 @@ export const REVIEW_SCHEMA = {
  * and run in it, none outside (the network is refused); nothing asked (`dontAsk`), edits only in its
  * folder; no hook of any settings file, and nothing that Claude Code remembers of the project. Its
  * commands may write wherever that is thrown away, as the project's tools do in the person's caches,
- * but not in what is lent as it is (decision 1355). Given with `--setting-sources ""`: no user,
- * project or local settings are read, so neither the person's (their MCP servers, hooks, plugins) nor
- * the branch's own reach it.
+ * but not in what is lent as it is (decision 1355), and see none of the machine's temporary files
+ * (1383). Where they reach what the check does, each is confined by the folder itself, and this sandbox,
+ * which opens no port and no socket of the machine's, is off (1382). Given with `--setting-sources ""`:
+ * no user, project or local settings are read, so neither the person's (their MCP servers, hooks,
+ * plugins) nor the branch's own reach it.
  */
 export function reviewerSettings({
   writes,
   keeps,
-}: Pick<ReviewFolder, 'writes' | 'keeps'>): string {
+  hides = [],
+  reach = 'confined',
+}: Pick<ReviewFolder, 'writes' | 'keeps'> &
+  Partial<Pick<ReviewFolder, 'hides' | 'reach'>>): string {
+  const filesystem = {
+    ...{ allowWrite: writes, denyWrite: keeps },
+    ...(hides.length > 0 ? { denyRead: hides } : {}),
+  };
   return JSON.stringify({
     disableAllHooks: true,
     autoMemoryEnabled: false,
@@ -137,14 +162,17 @@ export function reviewerSettings({
       allow: ['Bash', 'Edit(./**)', 'Write(./**)'],
       deny: [...SESSION_TOOLS],
     },
-    sandbox: {
-      enabled: true,
-      failIfUnavailable: true,
-      autoAllowBashIfSandboxed: true,
-      allowUnsandboxedCommands: false,
-      network: { allowLocalBinding: true },
-      ...(writes.length > 0 ? { filesystem: { allowWrite: writes, denyWrite: keeps } } : {}),
-    },
+    sandbox:
+      reach === 'check'
+        ? { enabled: false }
+        : {
+            enabled: true,
+            failIfUnavailable: true,
+            autoAllowBashIfSandboxed: true,
+            allowUnsandboxedCommands: false,
+            network: { allowLocalBinding: true },
+            ...(writes.length > 0 ? { filesystem } : {}),
+          },
   });
 }
 
@@ -414,6 +442,10 @@ export interface ReviewRequest {
   instructions: string;
   model: string;
   effort: string;
+  /** What the project lets it reach (decision 1380); absent: nothing. */
+  reach?: HiveReviewReach;
+  /** The workspace is from an issue, which anybody may have written: confined all the same (1381). */
+  issue?: boolean;
 }
 
 /** What a review needs from its surroundings; tests give fakes and shorter limits. */
@@ -549,8 +581,8 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
 
   /** The workspace's folder at the commit, always at one path: a command may name it. */
   const opened = (open: OpenReviewFolder) => {
-    const { repo, workspace, tip, folder } = request;
-    return open({ repo, workspace, tip, at: folder });
+    const { repo, workspace, tip, folder, issue, reach = 'confined' } = request;
+    return open({ repo, workspace, tip, at: folder, reach: issue ? 'confined' : reach });
   };
 
   /**
@@ -585,20 +617,41 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
       );
       for (const { path, text } of files) texts.set(path, text);
       if (toRun.length > 0) {
-        await clearFolder(request.folder);
+        await clearReview(request.folder);
         const folder = await opened(open);
         if (stopped) return null;
         await putFiles(folder, files);
         for (const { i, test, command } of toRun) {
-          deps.steps?.step('rerun', test || command);
           const { program, args, cwd } = folder.confined('sh', ['-c', command]);
           const line = [program, ...args].map((word) => shellWord(word, 'linux')).join(' ');
           const onOutput = (chunk: string) => deps.steps?.out(chunk);
-          const result = await group(run(line, cwd, { timeoutMs: rerunMs, onOutput }));
+          const once = async (title: string) => {
+            deps.steps?.step('rerun', title);
+            const result = await group(run(line, cwd, { timeoutMs: rerunMs, onOutput }));
+            if (result) deps.steps?.end(result.code === 0);
+            return result;
+          };
+          let result = await once(test || command);
           if (!result) return null;
-          deps.steps?.end(result.code === 0);
+          let verdict = rerunVerdict(test, result);
+          // A server or a container that is slow to start fails a test too: twice is a proof (1386).
+          if (verdict.kept && folder.reach === 'check') {
+            result = await once(`${test} (again)`);
+            if (!result) return null;
+            verdict =
+              result.code === 0
+                ? unproven("its test failed on Symbiote's first run and passed on the second")
+                : rerunVerdict(test, result);
+          }
           const { code, output } = result;
-          results[i] = { ...rerunVerdict(test, result), code, output: lastLines(output) };
+          const confined = verdict.unproven && test !== '' && folder.reach === 'confined';
+          results[i] = {
+            ...verdict,
+            ...(confined
+              ? { why: `${verdict.why}. ${confinedWords(folder, request.issue === true)}` }
+              : {}),
+            ...{ code, output: lastLines(output) },
+          };
         }
       }
     } catch (error) {
@@ -620,6 +673,9 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     deps.steps?.step('review', 'The reviewer');
     if (folder.copied !== undefined)
       deps.steps?.out(`In a copy of the workspace’s folder: ${folder.copied}\n`);
+    const name = `symbiote-review-${randomBytes(3).toString('hex')}`;
+    const line = reachLine(folder.reach, name);
+    if (line) deps.steps?.out(line);
     const { program, args, cwd } = folder.agent(
       deps.claude,
       reviewerArgs({
@@ -632,7 +688,7 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     const answer = await group(
       spawn(program, args, {
         cwd,
-        input: request.prompt,
+        input: `${request.prompt}\n${reachPrompt(folder.reach, name)}\n`,
         timeoutMs: reviewerMs,
         ...(deps.steps
           ? {
@@ -700,7 +756,7 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
       stopped ? null : ended('failed', { error: (error as Error).message }),
     )
     .then(async (outcome) => {
-      await clearFolder(request.folder).catch(() => undefined);
+      await clearReview(request.folder).catch(() => undefined);
       return stopped ? null : outcome;
     });
   return {
@@ -814,6 +870,10 @@ export interface ReviewerSettings {
   setEffort(change: EffortChange): Promise<AgentLevels>;
   /** Sets `hive.reviewer.model`, one of Claude Code's models; null removes it. */
   setModel(change: ModelChange): Promise<AgentLevels>;
+  /** What its reviews reach (decision 1380). */
+  reach(): Promise<HiveReachSetting>;
+  /** Sets `hive.reviewer.reach`; confined, the default, removes it. */
+  setReach(change: HiveReachSetting): Promise<HiveReachSetting>;
 }
 
 /** The Reviewer's settings of the project at `root`, on Claude Code as `claude` finds it. */
@@ -848,6 +908,7 @@ export function reviewerSettingsService(
       ...about,
     };
   }
+  const reach = () => Promise.resolve({ reach: readReviewerConfig(root).reach ?? 'confined' });
   return {
     efforts,
     async setEffort({ effort }) {
@@ -889,6 +950,14 @@ export function reviewerSettingsService(
       }
       await writeConfig(root, ['hive', 'reviewer', 'model'], model ?? undefined);
       return efforts();
+    },
+    reach,
+    async setReach(change) {
+      if (change.reach !== 'confined' && change.reach !== 'check')
+        throw new PromptRefused('reach: "confined" or "check"', 400);
+      const value = change.reach === 'check' ? change.reach : undefined;
+      await writeConfig(root, ['hive', 'reviewer', 'reach'], value);
+      return reach();
     },
   };
 }

@@ -142,6 +142,8 @@ const REPOSITORY: NavEntry[] = [
     'rounds per workspace',
     'hive.restarts',
     'restarts without you',
+    'hive.reviewer.reach',
+    'docker',
   ]),
 ];
 /** Not a prompt's: listed first among the agents, with or without the prompts. */

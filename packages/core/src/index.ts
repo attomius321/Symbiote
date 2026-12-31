@@ -393,6 +393,8 @@ export {
   type IssueWatchSetting,
   type IssueWatchVerdict,
   type HiveLandingSetting,
+  type HiveReachSetting,
+  type HiveReviewReach,
   type HiveSandboxSetting,
   type WriterEcosystem,
   type HiveLandsBy,

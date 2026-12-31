@@ -1,6 +1,6 @@
 // Hive turned off and on again (HV4): its writers, checks and reviews stopped, and what the
 // sessions show reconciled when it is back on.
-import { clearFolder } from './clear-folder.js';
+import { clearReviews } from './hive-folder.js';
 import { readHive, type HiveFile } from './hive-record.js';
 import { killGroup } from './programs.js';
 import type { ReviewPlace } from './reviews.js';
@@ -106,7 +106,7 @@ export function hiveOff(
         await event(where, record.branch, 'orphan-killed', { pid: orphan.pid });
       }
       // What a review of another runner left (decision 1354): none is running here.
-      await clearFolder(reviewFolderOf(record.branch)).catch(() => undefined);
+      await clearReviews(reviewFolderOf(record.branch)).catch(() => undefined);
       if (record.step === 'reviewing') {
         if (record.review || record.interrupted) {
           const again: HiveFile = { ...record };

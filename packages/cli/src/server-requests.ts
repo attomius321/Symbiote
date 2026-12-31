@@ -11,6 +11,7 @@ import {
   type CheckoutTarget,
   type Graph,
   type HistoryScope,
+  type HiveReachSetting,
   type ChangedBlob,
   type LineCount,
   type LocalReview,
@@ -538,6 +539,14 @@ export function parseModelChange(text: string): ModelChange {
     throw new Error('model: its ID, as sonnet, or null for the default');
   }
   return { model };
+}
+
+/** `{ reach }` (decision 1380): what the running reviewer reaches, `hive.reviewer.reach`. */
+export function parseReach(text: string): HiveReachSetting {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  const reach = value?.reach;
+  if (reach !== 'confined' && reach !== 'check') throw new Error('reach: "confined" or "check"');
+  return { reach };
 }
 
 /** `{ about }` (HV9c): `hive.issues.about`'s text, or null to remove it. */

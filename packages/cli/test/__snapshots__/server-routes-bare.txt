@@ -28,6 +28,7 @@ GET /api/hive/pacing → 404 not found
 GET /api/hive/reviewer/efforts → 404 not found
 GET /api/hive/reviewer/effort → 404 not found
 GET /api/hive/reviewer/model → 404 not found
+GET /api/hive/reviewer/reach → 404 not found
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 308 → /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 200 <!doctype html><title>viewer</title>
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 404 {"base":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -221,6 +222,7 @@ POST /api/hive/pacing → 405 method not allowed
 POST /api/hive/reviewer/efforts → 405 method not allowed
 POST /api/hive/reviewer/effort → 405 method not allowed
 POST /api/hive/reviewer/model → 405 method not allowed
+POST /api/hive/reviewer/reach → 405 method not allowed
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 308 → /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 405 method not allowed
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 405 method not allowed

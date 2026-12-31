@@ -28,6 +28,7 @@ GET /api/hive/pacing → 200 {"fake":"read"}
 GET /api/hive/reviewer/efforts → 200 {"fake":"efforts"}
 GET /api/hive/reviewer/effort → 405 method not allowed
 GET /api/hive/reviewer/model → 405 method not allowed
+GET /api/hive/reviewer/reach → 200 {"fake":"reach"}
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 308 → /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 200 <!doctype html><title>viewer</title>
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 404 {"base":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -221,6 +222,7 @@ POST /api/hive/pacing → 400 pauseAt, budget, rounds or restarts
 POST /api/hive/reviewer/efforts → 405 method not allowed
 POST /api/hive/reviewer/effort → 400 effort: a level, as high, or null for each agent's own
 POST /api/hive/reviewer/model → 400 model: its ID, as sonnet, or null for the default
+POST /api/hive/reviewer/reach → 400 reach: "confined" or "check"
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 308 → /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 405 method not allowed
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 405 method not allowed

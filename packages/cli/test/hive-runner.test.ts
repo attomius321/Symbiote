@@ -569,8 +569,8 @@ describe("Hive's running reviewer (HV3)", () => {
     expect(review?.verdict).toBe('changes');
     expect(review?.findings.map((f) => [f.defect, f.kept, f.unproven, f.why])).toEqual([
       ['a', false, undefined, "its test passed on Symbiote's rerun"],
-      ['b', false, true, 'its command failed, but its output does not name "named"'],
-      ['c', false, true, 'its command could not run (exit 127)'],
+      ['b', false, true, expect.stringContaining('failed, but its output does not name "named"')],
+      ['c', false, true, expect.stringContaining('its command could not run (exit 127)')],
       ['d', false, true, 'test/missing.sh is not there'],
       ['e', false, true, '../out.sh is not a path in the repository'],
     ]);

@@ -7,20 +7,23 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { createServer } from 'node:net';
+import { createServer, type AddressInfo, type Server } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { clearFolder } from '../src/clear-folder.js';
 import {
+  clearReview,
   findReviewFolders,
   openCopy,
   putFiles,
@@ -32,7 +35,11 @@ import { runProgram } from '../src/programs.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 
 const made: string[] = [];
+const reviews: string[] = [];
+const servers: Server[] = [];
 afterEach(async () => {
+  for (const server of servers.splice(0)) server.close();
+  for (const review of reviews.splice(0)) await clearReview(review);
   for (const folder of made.splice(0)) await clearFolder(folder);
 });
 const folder = () => {
@@ -80,8 +87,10 @@ function workspace(): Made {
   mkdirSync(join(home, '.claude/projects/other'), { recursive: true });
   writeFileSync(join(home, '.claude/sessions/1.json'), '{}');
   writeFileSync(join(home, 'cache.txt'), 'kept\n');
+  const review = join(folder(), 'review');
+  reviews.push(review);
   return {
-    ...{ repo, workspace: at, tip, home, at: join(folder(), 'review') },
+    ...{ repo, workspace: at, tip, home, at: review },
     env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: undefined },
   };
 }
@@ -277,6 +286,220 @@ describe.skipIf(!laid)('the workspace’s own folder, through a layer', () => {
     expect(review.copied).toContain('Claude Code');
     untouched(one);
   });
+});
+
+/** A command line of the reviewer's, as Claude Code runs it: whole, through the prefix it is given. */
+const command = (made: ReviewFolder, line: string) => {
+  const through = '${CLAUDE_CODE_SHELL_PREFIX:-sh -c} "$1"';
+  const { program, args, cwd } = made.agent('sh', ['-c', through, 'sh', line]);
+  return runProgram(program, args, { cwd, timeoutMs: 30_000 });
+};
+
+/** A program of the machine's that answers "reached": on a port of the loopback, or on a socket that
+ * has been there for a while. */
+const serving = async (path?: string): Promise<string> => {
+  const server = createServer((peer) => peer.end('reached'));
+  servers.push(server);
+  if (path) server.listen(path);
+  else server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  if (path) utimesSync(path, new Date(0), new Date(0));
+  return path ?? String((server.address() as AddressInfo).port);
+};
+
+/** What each of these answers a program in the review's folder: "reached", or the system's refusal. */
+const asking = (places: readonly string[]) => {
+  const ask = `require('node:net').connect(process.argv[1]).on('error', (e) => console.log(e.code)).on('data', (d) => console.log(String(d)))`;
+  return places.map((place) => `node -e "${ask}" "${place}"`).join('; ');
+};
+
+describe.skipIf(!laid)('what a review reaches (decisions 1380–1382)', () => {
+  /** A workspace on a machine whose programs listen: on the loopback, in the home folder, in the run
+   * folder that a variable names, in /tmp by a variable and by none, and in a folder like `/run`. */
+  async function machine() {
+    const one = workspace();
+    const [runs, named, unnamed] = [folder(), folder(), folder()];
+    const system = realpathSync(mkdtempSync('/var/tmp/symbiote-test-'));
+    made.push(system);
+    const places = {
+      port: await serving(),
+      ...{
+        home: await serving(join(one.home, 's.sock')),
+        run: await serving(join(runs, 's.sock')),
+      },
+      ...{
+        named: await serving(join(named, 's.sock')),
+        system: await serving(join(system, 's.sock')),
+      },
+    };
+    const unknown = await serving(join(unnamed, 's.sock'));
+    writeFileSync(join(runs, 'lock'), 'theirs\n');
+    const env = { ...one.env, XDG_RUNTIME_DIR: runs, DOCKER_HOST: `unix://${places.named}` };
+    return { one, env, runs, places: Object.values(places), unknown };
+  }
+
+  it('reaches nothing outside its folder, unless it is asked to', async () => {
+    const { one, env, places, unknown } = await machine();
+    const review = await (await opener(env))(asked(one));
+    expect(review.reach).toBe('confined');
+    const { stdout } = await run(review, asking([...places, unknown]));
+    expect(stdout).not.toContain('reached');
+    expect(stdout.trim().split('\n')).toHaveLength(6);
+  });
+
+  it('reaches what the project’s check does where it is asked to: the network and every program', async () => {
+    const { one, env, places, unknown } = await machine();
+    const review = await (await opener(env))({ ...asked(one), reach: 'check' });
+    expect(review.reach).toBe('check');
+    // Symbiote's run of a test, and each command of the reviewer's.
+    for (const reaches of [run, command]) {
+      const said = await reaches(review, asking(places));
+      expect(said).toMatchObject({
+        code: 0,
+        stderr: '',
+        stdout: 'reached\n'.repeat(places.length),
+      });
+      // /tmp is the review's own all the same: what nothing names there is not to be seen.
+      expect((await reaches(review, asking([unknown]))).stdout).toBe('ENOENT\n');
+    }
+  });
+
+  it('writes nowhere else for that: files, sign-in, run folder and shared memory stay as they were', async () => {
+    const { one, env, runs } = await machine();
+    const review = await (await opener(env))({ ...asked(one), reach: 'check' });
+    const shared = `/dev/shm/symbiote-test-${process.pid}`;
+    for (const writes of [run, command]) {
+      const said = await writes(
+        review,
+        [
+          'pwd; cat src/a.txt; ./packages/link/run.sh',
+          'echo made > packages/made.txt; echo made > "$HOME/made.txt"; rm -f src/a.txt',
+          `cat ${runs}/lock; echo made > ${runs}/made && echo "run folder"; rm -f ${runs}/lock 2>/dev/null`,
+          `echo made > ${shared} && echo "shared memory"`,
+          'touch /etc/made 2>/dev/null || echo "read only"',
+          'git checkout --quiet src/a.txt',
+        ].join('; '),
+      );
+      expect(said.stderr).toBe('');
+      expect(said.stdout.split('\n')).toEqual([
+        ...[one.workspace, 'two', 'the tool ran', 'theirs', 'run folder', 'shared memory'],
+        ...['read only', ''],
+      ]);
+      expect(existsSync(shared)).toBe(false);
+      expect(readFileSync(join(runs, 'lock'), 'utf8')).toBe('theirs\n');
+      expect(existsSync(join(runs, 'made'))).toBe(false);
+      untouched(one);
+    }
+  });
+
+  it('lends Claude Code its folder and its commands none of it, with no sandbox of its own', async () => {
+    const { one, env } = await machine();
+    const review = await (await opener(env))({ ...asked(one), reach: 'check' });
+    const write = 'echo renewed > "$HOME/.claude/credentials"';
+    const refused = await command(review, `${write}; rm -r "$HOME/.claude"; ls "$HOME/.claude"`);
+    expect(refused.stderr).toContain('Read-only file system');
+    expect(refused.stdout).toBe('projects\nsessions\n');
+    expect(existsSync(join(one.home, '.claude/credentials'))).toBe(false);
+    expect(existsSync(join(one.home, '.claude/sessions/1.json'))).toBe(true);
+    // What starts each command is not a command's to change.
+    const change = await command(
+      review,
+      'echo "exec sh -c \\"$1\\"" > "$CLAUDE_CODE_SHELL_PREFIX"',
+    );
+    expect(change.code).not.toBe(0);
+    const { program, args, cwd } = review.agent('sh', ['-c', write]);
+    expect(await runProgram(program, args, { cwd, timeoutMs: 30_000 })).toMatchObject({ code: 0 });
+    expect(readFileSync(join(one.home, '.claude/credentials'), 'utf8')).toBe('renewed\n');
+  });
+
+  it('gives a command its words as they are, in the folder it is started in', async () => {
+    const one = workspace();
+    // A run folder that is another user's keeps no review from its work.
+    const env = { ...one.env, XDG_RUNTIME_DIR: '/root' };
+    const review = await (await opener(env))({ ...asked(one), reach: 'check' });
+    const line = `cd src && x='it'"'"'s "$HOME"' && printf '%s\\n' "$x" "\\$1" && pwd; exit 3`;
+    expect(await command(review, line)).toMatchObject({
+      code: 3,
+      stdout: `it's "$HOME"\n$1\n${one.workspace}/src\n`,
+    });
+  });
+});
+
+describe('a temporary folder that is not the review’s (decision 1383)', () => {
+  it.skipIf(!laid)(
+    'is not there to see, and nothing in it is deleted, whatever it reaches',
+    async () => {
+      for (const reach of ['confined', 'check'] as const) {
+        const one = workspace();
+        const theirs = folder();
+        const own = join(one.home, 'tmp');
+        mkdirSync(own);
+        for (const at of [theirs, own]) writeFileSync(join(at, 'theirs.txt'), 'theirs\n');
+        const review = await (await opener({ ...one.env, TMPDIR: own }))({ ...asked(one), reach });
+        for (const tries of [run, command]) {
+          const said = await tries(
+            review,
+            [
+              `ls -d "${theirs}" 2>/dev/null || echo "not there"`,
+              `cat "${own}/theirs.txt" 2>/dev/null || echo "not there"`,
+              `rm -rf "${theirs}" "${own}/theirs.txt"`,
+              'echo mine > "$TMPDIR/mine.txt" && cat /tmp/mine.txt',
+            ].join('; '),
+          );
+          expect(said.stdout).toBe('not there\nnot there\nmine\n');
+        }
+        expect(readdirSync(theirs)).toEqual(['theirs.txt']);
+        expect(readdirSync(own)).toEqual(['theirs.txt']);
+      }
+    },
+  );
+
+  it.skipIf(!('bwrap' in sandbox))(
+    'nor in a copy, where Claude Code confines its commands itself',
+    async () => {
+      const one = workspace();
+      const bin = folder();
+      writeFileSync(join(bin, 'mount'), '#!/bin/sh\necho "no layer." >&2\nexit 32\n', {
+        mode: 0o755,
+      });
+      const env = { ...one.env, PATH: `${bin}:${one.env.PATH ?? ''}` };
+      // Its sandbox opens no socket: there a review is confined, whatever it was asked.
+      const review = await (await opener(env))({ ...asked(one), reach: 'check' });
+      expect(review.copied).toBeDefined();
+      expect(review.reach).toBe('confined');
+      const theirs = folder();
+      writeFileSync(join(theirs, 'theirs.txt'), 'theirs\n');
+      const said = await run(
+        review,
+        `ls -d "${theirs}" 2>/dev/null || echo "not there"; rm -rf "${theirs}"`,
+      );
+      expect(said.stdout).toBe('not there\n');
+      expect(readdirSync(theirs)).toEqual(['theirs.txt']);
+      // Claude Code's sandbox lends its commands a folder that all the person's sessions share: here
+      // one of the review's own, short enough for a socket, and the others not to read or write.
+      const { program, args, cwd } = review.agent('sh', [
+        '-c',
+        'echo "$TMPDIR $CLAUDE_CODE_TMPDIR"; pwd',
+      ]);
+      const { stdout } = await runProgram(program, args, { cwd, timeoutMs: 30_000 });
+      const [temp = '', here] = stdout.split('\n');
+      const [tmpdir = '', claudes] = temp.split(' ');
+      expect(claudes).toBe(tmpdir);
+      expect(tmpdir).toMatch(/^\/tmp\/[^/]+$/);
+      expect(tmpdir.length).toBeLessThan(40);
+      expect(readdirSync(tmpdir)).toEqual([]);
+      expect(here).toBe(review.path);
+      expect(review.hides).toContain('/tmp');
+      expect(review.writes).toEqual([tmpdir]);
+      expect(review.keeps).toEqual(
+        expect.arrayContaining(['/tmp/claude', join(one.home, '.npm/_logs')]),
+      );
+      await clearReview(one.at);
+      expect(existsSync(one.at)).toBe(false);
+      expect(existsSync(tmpdir)).toBe(false);
+      untouched(one);
+    },
+  );
 });
 
 describe('where no layer is', () => {
