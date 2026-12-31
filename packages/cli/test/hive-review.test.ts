@@ -124,12 +124,16 @@ describe("the reviewer's run (decisions 676, 677)", () => {
 
   it('sees none of the machine’s temporary files from a copy, but its own (decision 1383)', () => {
     const settings = JSON.parse(
-      reviewerSettings({ writes: ['/tmp/own'], keeps: ['/tmp/claude'], hides: ['/tmp'] }),
+      reviewerSettings({
+        ...{ writes: ['/tmp/own'], keeps: ['/tmp/claude'], hides: ['/tmp'] },
+        sees: ['/tmp/project/.git'],
+      }),
     ) as { sandbox: Record<string, unknown> };
     expect(settings.sandbox.filesystem).toEqual({
       allowWrite: ['/tmp/own'],
       denyWrite: ['/tmp/claude'],
       denyRead: ['/tmp'],
+      allowRead: ['/tmp/project/.git'],
     });
   });
 

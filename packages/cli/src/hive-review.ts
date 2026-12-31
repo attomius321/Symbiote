@@ -143,12 +143,14 @@ export function reviewerSettings({
   writes,
   keeps,
   hides = [],
+  sees = [],
   reach = 'confined',
 }: Pick<ReviewFolder, 'writes' | 'keeps'> &
-  Partial<Pick<ReviewFolder, 'hides' | 'reach'>>): string {
+  Partial<Pick<ReviewFolder, 'hides' | 'sees' | 'reach'>>): string {
   const filesystem = {
     ...{ allowWrite: writes, denyWrite: keeps },
     ...(hides.length > 0 ? { denyRead: hides } : {}),
+    ...(sees.length > 0 ? { allowRead: sees } : {}),
   };
   return JSON.stringify({
     disableAllHooks: true,
