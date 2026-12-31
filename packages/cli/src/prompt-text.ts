@@ -333,11 +333,11 @@ const HIVE_LIMITS =
  * be able to do anything, only in case of emergencies". The tools hold it no more: this says when.
  */
 const HIVE_FREE = [
-  'You have no limits here: the person took them off, and you stand in for them. You have every ' +
-    "tool, with the person's own rights on this machine: any file, any command, the web, and all " +
-    "of Symbiote's tools, its settings too (settings and change_setting). Nothing you do waits " +
-    'for a Confirm. Decide as the person would: from what they told you, what they decided before ' +
-    'and what this project is for. Where your instructions above say otherwise, this holds.',
+  'You have no limits here: the person keeps none on you, and you stand in for them. You have ' +
+    "every tool, with the person's own rights on this machine: any file, any command, the web, " +
+    "and all of Symbiote's tools, its settings too (settings and change_setting). Nothing you do " +
+    'waits for a Confirm. Decide as the person would: from what they told you, what they decided ' +
+    'before and what this project is for. Where your instructions above say otherwise, this holds.',
   '',
   "Hive's way stays the ordinary way, and you run it without being asked. A change to the code " +
     'goes through a workspace, its check, its reviewer and its landing, not through your own ' +
@@ -384,7 +384,7 @@ const HIVE_FREE = [
 /**
  * What `{queue}` becomes in `hive.nucleus` while the label watch is on (decision 1154): that Hive
  * starts work from issues itself (HV13b), whose those workspaces are, and that a queued issue is
- * the queue's to start (the server refuses Alpha Ceph's start of one, decision 1153).
+ * the queue's to start (the server refuses Alpha Ceph's start of one while it has limits, 1153).
  */
 const HIVE_QUEUE =
   'Hive also starts work by itself: its label watch is on. An open issue labelled {label} by ' +
@@ -395,7 +395,8 @@ const HIVE_QUEUE =
   'not as started by someone else. A workspace the queue started has queue: true in its issue; ' +
   "one with via nucleus is yours; one with an issue and neither, the person's Start in Hive. An " +
   'issue in the queue (labelled, being classified, waiting to start, asked or held) is the ' +
-  "queue's: never call start_from_issue for it, and leave its classification to the queue. " +
+  "queue's: leave its classification to the queue, and its start too unless the person asks for " +
+  'it. ' +
   "overview lists the queue: each issue's state and what it waits for.";
 
 /** What Hive sends the writer when the check failed (HV2). */

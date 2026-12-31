@@ -612,7 +612,8 @@ describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 
     // Its workspaces are Hive's; how a queue start is told; never start_from_issue a queued one.
     expect(paragraph).toContain("Hive's like any other");
     expect(paragraph).toContain('queue: true');
-    expect(paragraph).toMatch(/never call start_from_issue for it/);
+    // Theirs to ask for all the same: without limits he can start it (NU12).
+    expect(paragraph).toMatch(/leave its classification to the queue, and its start too unless/);
     expect(paragraph).toContain('overview');
     expect(
       hiveNucleusText(text, { rounds: 3, restarts: 1, queue: { label: 'ready', atOnce: 3 } }),
