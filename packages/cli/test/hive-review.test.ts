@@ -79,7 +79,7 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(after('--settings')).toBe('{"disableAllHooks":true}');
     expect(after('--permission-mode')).toBe('dontAsk');
     expect(after('--tools')).toBe('Bash,Read,Edit,Write,Grep,Glob');
-    expect(after('--max-budget-usd')).toBe('5');
+    expect(after('--max-budget-usd')).toBe('10');
     expect(args).toContain('--strict-mcp-config');
     expect(args).toContain('--no-session-persistence');
     expect(JSON.parse(after('--json-schema') ?? '')).toMatchObject({
@@ -258,7 +258,7 @@ describe('what a review looks at (decisions 1391, 1392)', () => {
     expect(prompt).toContain('This is the first review of this change');
     expect(prompt).toContain('every defect you can show, not only the first few');
     expect(prompt).toContain('look for the same mistake in the rest of the change');
-    expect(prompt).toContain('You have 30 minutes');
+    expect(prompt).toContain('You have 45 minutes');
     expect(prompt).not.toContain('An earlier review');
   });
 
@@ -281,7 +281,7 @@ describe('what a review looks at (decisions 1391, 1392)', () => {
     expect(HIVE_REVIEW_ANSWER).toContain('"minor"');
     expect(REVIEW_SCHEMA.properties.minor).toEqual({ type: 'array', items: { type: 'string' } });
     expect(REVIEW_SCHEMA.required).not.toContain('minor');
-    expect(prompt).toContain('You have 30 minutes');
+    expect(prompt).toContain('You have 45 minutes');
     expect(prompt).not.toContain('This is the first review');
   });
 

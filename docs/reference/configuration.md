@@ -507,7 +507,7 @@ copied, and a test that needs it is not proven. The review's log says when it wa
 
 It is asked on Opus at high effort unless Settings' **Hive Mode** page, under **Running reviewer**,
 says otherwise. One review takes minutes and, by Claude Code's own count, about as much as the
-agent's work on the goal; it stops after 30 minutes or $5. Its output is kept in Symbiote's cache,
+agent's work on the goal; it stops after 45 minutes or $10. Its output is kept in Symbiote's cache,
 `hive-reviews/`, and what it runs, as it runs, in the review's log beside Hive's record.
 
 If the review cannot run, Hive lands the workspace on its check alone, and the approval says it

@@ -88,11 +88,15 @@ export function readReviewerConfig(root: string): {
   };
 }
 
-/** How long the reviewer may work, and each rerun of its tests (decisions 676, 678). */
-export const REVIEWER_MS = 30 * 60_000;
+/**
+ * How long the reviewer may work, and each rerun of its tests (decisions 676, 678). A review cut
+ * off gives nothing, and after two of them Hive lands the work unreviewed. The longest of 88 first
+ * reviews took 23 minutes and $4.21, and a first review is asked for more now (decision 1394).
+ */
+export const REVIEWER_MS = 45 * 60_000;
 export const RERUN_MS = 10 * 60_000;
-/** Its spend at most, at list price, by Claude Code's own count (HV1's costliest review: $1.37). */
-export const REVIEWER_BUDGET_USD = 5;
+/** Its spend at most, at list price, by Claude Code's own count (decision 1394). */
+export const REVIEWER_BUDGET_USD = 10;
 
 /** What one review reads of the reviewer's answer, at most. */
 const MAX_FINDINGS = 10;
