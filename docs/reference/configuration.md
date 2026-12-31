@@ -51,6 +51,7 @@ is.
 | `hive.budget` | none | Dollars a workspace Hive drives may spend, by Claude Code's own count: its agent's sessions and its running reviews. Reached, Hive stops the workspace. See [Pacing: usage and budget](#pacing-usage-and-budget). |
 | `hive.reviewer.model` | `opus` | The model [Hive's running reviewer](#the-running-reviewer) is asked on. Set it in Settings' **Hive Mode** page, under **Running reviewer**. |
 | `hive.reviewer.effort` | `high` | The effort level the running reviewer is asked at, if its model takes it. |
+| `hive.reviewer.reach` | `confined` | What the running reviewer's commands and tests reach on this machine: `confined`, no network, no server and no Docker; or `check`, all that `merge.checks` reaches. See [What the reviewer reaches](#what-the-reviewer-reaches). Set it in Settings' **Hive Mode** page, row **What it reaches**. |
 | `hive.issues.watch` | off | The [label watch](#watching-a-label): `{ "on": true, "label": "symbiote", "every": 60 }`. While Hive is on, Hive reads `origin`'s open issues with the label every `every` seconds (30 to 3,600) and lets in an issue whose label someone with write access set. `label` has 1 to 50 characters, no comma, and is none of `hive.issues.labels`. Set it in Settings' **Hive Mode** page, rows **Label watch**, **Watched label** and **Read every**. |
 | `hive.issues.atOnce` | `1` | How many workspaces from issues may be open at once, 1 to 5, before [the queue](#the-issue-queue) starts another: Hive's starts and yours, a stopped one too. Set it in Settings' **Hive Mode** page, row **Issues at once**. |
 | `hive.issues.startBelowBar` | `false` | `true`: [the queue](#the-issue-queue) starts every take with no click before the classifier meets [the precision bar](#the-precision-bar) in this repository. Set it in Settings' **Hive Mode** page, row **Start below the bar**, which says what it accepts. |
@@ -136,7 +137,7 @@ and leaves any other brace as text:
 | `hive.land` | What Hive sends the agent when a landing failed: a conflict with the branch it lands in, the check failing on the merge, or that branch moved past a fast-forward | `{why}` (required), `{branch}`, `{at}`, `{into}`, `{merge}`, `{merges}` |
 | `hive.plan` | Hive's OK to a plan the agent wrote first, in place of yours | none |
 | `hive.decide` | What Hive sends an agent that asks you a question or for a permission: no one answers in Hive mode, so it decides | none |
-| `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, which you cannot change. In Settings it is the **Reviewer** page; its model and effort are on the **Hive Mode** page | none |
+| `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, and to the message with the change [what the reviewer reaches](#what-the-reviewer-reaches): you cannot change these. In Settings it is the **Reviewer** page; its model and effort are on the **Hive Mode** page | none |
 | `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{queue}` |
 | `hive.queue` | What `{queue}` in `hive.nucleus` becomes while the [label watch](#watching-a-label) is on: that the issue queue starts workspaces itself, that they are Hive's, and that a queued issue is the queue's to start. With the watch off, the line holding `{queue}` goes. A `hive.nucleus` of your own without `{queue}` gets it at its end | `{label}`, `{atOnce}` (as "1 workspace") |
 
@@ -425,15 +426,18 @@ none of the agent's context:
   writes in that folder, in the repository or in your home folder goes into a throwaway layer. The
   layer is deleted when the review ends, whatever the end, so the agent's work and your caches stay
   as they were.
+- **With temporary folders of its own**: it neither sees nor changes what other programs keep in
+  `/tmp`, or in the folder that `TMPDIR` names.
 - **Told** the brief, the branch's change, the check's result and, from round 2, the defects the
   last round reported and the agent's report.
-- **Confined**: Claude Code's sandbox runs every command it runs, with no network but its own. Edits
-  outside the workspace's folder are refused, and nothing is asked. It reads none of your settings
-  files or the project's: no hooks, plugins or MCP servers.
+- **Confined**: its commands have no network, no server of this machine and no Docker, unless you
+  [let them reach what the check does](#what-the-reviewer-reaches). Edits outside the workspace's
+  folder are refused, and nothing is asked. It reads none of your settings files or the project's:
+  no hooks, plugins or MCP servers.
 - **Reporting only what a test shows**: each defect with a failing test of its own, the command that
   runs it, and the test's name.
 - **Checked by Symbiote**: each test runs again in the same folder, through a new layer with only
-  the reviewer's test files added. It has no network there, no Docker and no other service.
+  the reviewer's test files added. It reaches there what the reviewer reached.
 
 Symbiote's own run of the test decides what becomes of a defect:
 
@@ -467,6 +471,45 @@ was not reviewed:
 Hive runs the agent in Claude Code's `auto` permission mode, whatever the **New Goal** page or the
 settings file say: Claude Code's own classifier refuses a risky action instead of asking. What it
 still asks, Hive answers (`hive.decide`).
+
+#### What the reviewer reaches
+
+A confined reviewer's commands reach no program that already runs on your machine, such as Docker or
+a database. Code that needs one, the reviewer can only read. To let it run such code, set
+`hive.reviewer.reach` to `check`, or pick **Like the Check** in Settings' **Hive Mode** page, row
+**What it reaches**. The next review reads the setting. Symbiote's own runs of the reviewer's tests
+reach the same.
+
+| | `confined`, the default | `check` |
+|---|---|---|
+| The network, and servers on this machine | No | Yes |
+| Docker, and other programs that answer on a socket | No | Yes |
+| What is installed in the workspace and in your home folder | Yes | Yes |
+| What it writes in files | Thrown away | Thrown away |
+| How often a test must fail to prove a defect | Once | Twice in a row |
+
+A test can also fail because its server was slow to start, so with `check` one failure proves
+nothing. If the test passes the second time, the defect is not proven. Of the sockets in `/tmp`, the
+reviewer has only those that an environment variable names, such as `DOCKER_HOST`.
+
+`check` gives the reviewer the reach that `merge.checks` already has when it runs the agent's code.
+Before you pick it, know that:
+
+- **It could change containers it did not start**, because it can use Docker. It is told to touch
+  only what it starts, to name that `symbiote-review-…`, and to remove it. Nothing enforces this. A
+  review stopped halfway can leave such containers behind.
+- **It could send what it reads.** Its commands can read the files you can, your sign-in files
+  among them, and they have the network. A confined reviewer's commands can send nothing.
+- **What a container writes in a mounted folder stays.** Docker sees the workspace's real folder,
+  without what the reviewer wrote in its layer. The reviewer is told to copy files into a container
+  instead of mounting them.
+
+Two reviews are always confined: one of a workspace [from an issue](#starting-work-from-an-issue),
+which anyone may have written, and one in a copy.
+
+The test of a confined reviewer may prove nothing, for example because it needs a database. The
+reason shown with the defect then says that the test ran confined, and names this setting where it
+would help.
 
 ### Pacing: usage and budget
 
@@ -1023,8 +1066,9 @@ calls that could go without a **Confirm** are checked.
 
 Measured on Claude Code 2.1.325, this stops `symbiote mcp --as nucleus`, a copied key, and another
 Claude Code session given Nucleus's MCP file. It also stops a session started with Alpha Ceph's
-session ID (`claude -p --session-id`). Claude Code's sandbox, which issue writers and the running
-reviewer run in, cannot reach `127.0.0.1` at all.
+session ID (`claude -p --session-id`). Issue writers and a confined running reviewer cannot reach
+`127.0.0.1` at all. A running reviewer that [reaches what the check
+does](#what-the-reviewer-reaches) can, as the check itself can.
 
 What a program running as you could still do:
 

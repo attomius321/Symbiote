@@ -259,6 +259,9 @@ None of the person's secrets are in its environment, and no program of the machi
 bubblewrap has no check, and neither has a Mac. `--no-sandbox` is the person's own choice on the
 command line; `symbiote view` never passes it.
 
+`confine` has a second caller, Hive's running reviewer (`hive-folder.ts`). Only that one may leave
+the network and the sockets open (`Confined.reaches`, decision 1382). To Check never does.
+
 **Symbiote works in the copy from inside the sandbox too** (`Box.git`, `Box.write`, `Box.take`).
 What ran there may have left a link that leads out of the copy, or a git setting that starts a
 program. A run cannot write in the copy's `.git`. It has its packages' own commands first on its
