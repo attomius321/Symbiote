@@ -36,6 +36,7 @@ import {
   type WorkspaceFile,
 } from './workspace-record.js';
 import { startPoint, workOf, worktreeFolder } from './workspace-start.js';
+import { wakeSession } from './session-wake.js';
 import { removeWriter } from './writer-reach.js';
 import { prepareSymbioteFolder, type ReviewPlace } from './reviews.js';
 import { appendSent, readThread, readThreadEnd, real } from './thread.js';
@@ -62,6 +63,7 @@ export function workspaceLifecycle(
     place,
     repo,
     root,
+    settleMs,
     shellsByBranch,
     stopWaitMs,
     terminals,
@@ -81,6 +83,7 @@ export function workspaceLifecycle(
     | 'place'
     | 'repo'
     | 'root'
+    | 'settleMs'
     | 'shellsByBranch'
     | 'stopWaitMs'
     | 'terminals'
@@ -98,7 +101,7 @@ export function workspaceLifecycle(
     modelFor,
     processEnded,
     promptOf,
-    sessionSettings,
+    sessionOptions,
     summary,
     openShells,
   }: Pick<WorkspaceTrunk, 'trunkOf'> &
@@ -112,7 +115,7 @@ export function workspaceLifecycle(
       | 'modelFor'
       | 'processEnded'
       | 'promptOf'
-      | 'sessionSettings'
+      | 'sessionOptions'
     > &
     Pick<WorkspaceSummaries, 'summary'> &
     Pick<WorkspaceOpen, 'openShells'>,
@@ -352,9 +355,16 @@ export function workspaceLifecycle(
         throw new WorkspaceRefused(`its worktree is gone: ${workspace.worktree}`, 409);
       }
       // A session that wakes reads its settings file again, and does not start without it; an
-      // issue's writer's own is written again too (HV10). No flag is given: the session keeps the
-      // options it started with, and a flag starts a copy (Claude Code 2.1.325's own words).
-      if (workspace.agent?.hooks) await sessionSettings(where, workspace);
+      // issue's writer's own is written again too (HV10). It keeps the options it started with; a
+      // copy in its place gets the same (decision 1362).
+      const options = workspace.agent?.hooks
+        ? await sessionOptions(
+            where,
+            workspace,
+            workspace.agent.permissionMode ?? config().permissionMode,
+            workspace.agent,
+          )
+        : undefined;
       const session = newestSession(workspace, await agent.sessions(), real);
       if (!session?.sessionId || !session.id) {
         throw new WorkspaceRefused(
@@ -381,17 +391,26 @@ export function workspaceLifecycle(
           );
         }
       }
+      // A session its thread has nothing of, where it has another's, is itself a copy without the
+      // hooks: its conversation goes on in one that has them (decision 1362).
+      const thread = options ? await readThread(symbioteFolder(where), branch, Infinity) : [];
+      const adopt = thread.length > 0 && !thread.some((e) => e.session === session.sessionId);
       await note(session.sessionId);
-      const resumed = await agent.resume({
+      const resumed = await wakeSession(agent, {
         sessionId: session.sessionId,
         cwd: workspace.worktree,
         text,
+        adopt,
+        ...(options ? { options } : {}),
+        ...(alive ? { settleMs } : {}),
       });
       if (!resumed.ok) throw new WorkspaceRefused(resumed.error, 502);
       const refs = await listRefs(repo);
       const sessions = await agent.sessions();
       const newest = newestSession(workspace, sessions, real);
-      const copy = newest && newest.sessionId !== session.sessionId ? newest.id : undefined;
+      // One it did not name is found by the list, as before 2.1.358's words were read.
+      const other = newest && newest.sessionId !== session.sessionId ? newest.id : undefined;
+      const copy = resumed.copy ?? (resumed.adopted ? undefined : other);
       return {
         workspace: await summary(where, workspace, refs, await trunkOf(refs), sessions),
         ...(copy ? { copy } : {}),

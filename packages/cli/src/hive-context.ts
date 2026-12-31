@@ -89,7 +89,7 @@ export interface HiveRunnerOptions {
    * Symbiote's cache, read only (the merger's `list` would start a merge it finds queued).
    */
   merges?: () => Promise<MergeEntry[]>;
-  /** How long a message taken may go without its prompt before Hive stops (decision 719). */
+  /** How long a turn may go without its prompt before Hive reads git instead (decision 1364). */
   unseenMs?: number;
   /**
    * What Hive lands with (HV4): with it, Hive approves and queues what it checked and reviewed,

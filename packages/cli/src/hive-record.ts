@@ -74,6 +74,8 @@ export interface HiveMessage {
   sent?: true;
   /** Sent with the writer's turn stopped: it waits on a question or a permission (HV4). */
   stop?: true;
+  /** Sent a second time: nothing showed that the writer took up the first (decision 1364). */
+  again?: true;
 }
 
 /** A Hive workspace's state on disk. */
@@ -517,6 +519,7 @@ export function parseHive(value: unknown): HiveFile | null {
             ...(text(message.copy) ? { copy: text(message.copy) } : {}),
             ...(message.sent === true ? { sent: true as const } : {}),
             ...(message.stop === true ? { stop: true as const } : {}),
+            ...(message.again === true ? { again: true as const } : {}),
           },
         }
       : {}),

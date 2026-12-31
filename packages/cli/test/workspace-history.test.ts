@@ -126,6 +126,7 @@ async function service(repo: TestRepo) {
   const asked = (name: string) => () => Promise.reject(new Error(`${name} was asked for`));
   opened.length = 0;
   return workspaces(await openRepo(repo.root), cache, {
+    settleMs: 0,
     claude: asked('Claude Code'),
     codex: asked('Codex'),
     now: () => new Date('2026-10-29T09:00:00Z'),

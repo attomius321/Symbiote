@@ -492,16 +492,23 @@ export function transcriptSpend(): { of(path: string): Promise<number | undefine
 
 /**
  * The writer's transcripts, as its hooks named them in the workspace's thread: each absolute
- * `.jsonl` path once, in order (a thread is a file in the repository: it names nothing else).
+ * `.jsonl` path once, in order (a thread is a file in the repository: it names nothing else). A
+ * conversation gone on in a copy (`fork`) counts there alone (decision 1363): the copy's transcript
+ * repeats what it was copied from, and its count holds that session's; one that went on itself
+ * afterwards counts too.
  */
 export function writerTranscripts(thread: readonly ThreadEntry[]): string[] {
   const paths: string[] = [];
+  let last: string | undefined;
   for (const entry of thread) {
     if (entry.kind !== 'start' && entry.kind !== 'prompt') continue;
     const path = entry.transcript;
-    if (path && isAbsolute(path) && path.endsWith('.jsonl') && !paths.includes(path)) {
-      paths.push(path);
+    if (!path || !isAbsolute(path) || !path.endsWith('.jsonl')) continue;
+    if (entry.kind === 'start' && entry.source === 'fork' && last && last !== path) {
+      paths.splice(paths.indexOf(last), 1);
     }
+    if (!paths.includes(path)) paths.push(path);
+    last = path;
   }
   return paths;
 }

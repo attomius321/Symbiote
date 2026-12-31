@@ -38,7 +38,6 @@ import {
   type WorkspaceRefused,
 } from '../src/workspace-record.js';
 import { workspaces } from '../src/workspaces.js';
-import type { AgentSession } from '../src/claude-code.js';
 import {
   alive,
   cache,
@@ -1682,7 +1681,7 @@ describe('A branch being landed: queued or merged (decision 717)', () => {
   });
 });
 
-describe('A turn Hive cannot see (decisions 718–720)', () => {
+describe("A session still ending when Hive's message comes (decision 720)", () => {
   it("a session still ending when Hive's message comes: Symbiote waits for it, and the message reaches it, not a copy", async () => {
     const repo = repository(['test -f fixed.txt']);
     const s = await setup(repo);
@@ -1726,114 +1725,6 @@ describe('A turn Hive cannot see (decisions 718–720)', () => {
     await runner.tick();
     expect((await readHive(s.where, 'feature/slow'))?.message?.sent).toBe(true);
     expect(s.fake.listed).toHaveLength(1);
-  });
-
-  it('no prompt recorded after its message: Hive stops with a note, not left waiting (the honeycomb workspace)', async () => {
-    const repo = repository(['test -f fixed.txt']);
-    const s = await setup(repo);
-    await s.turn(true);
-    const worktree = await s.start('feature/deaf');
-    const runner = s.runner({ unseenMs: 30_000 });
-    await s.fake.endTurn(worktree, { files: { 'a.txt': 'a\n' } });
-    // From here on its hooks record nothing.
-    s.fake.deafen();
-    await runner.tick();
-    await runner.idle();
-    const taken = await readHive(s.where, 'feature/deaf');
-    // Its session took the message, but no prompt was recorded: taken, not sent.
-    expect(taken).toMatchObject({ step: 'writing', round: 2, message: { key: 'hive.check' } });
-    expect(taken?.message?.taken).toBeDefined();
-    expect(taken?.message?.sent).toBeUndefined();
-    // The writer works on unseen, commits and finishes: Hive waits out its delay, then stops.
-    await s.fake.endTurn(worktree, { files: { 'fixed.txt': 'yes\n' } });
-    await runner.tick();
-    expect((await readHive(s.where, 'feature/deaf'))?.step).toBe('writing');
-    for (let i = 0; i < 60; i++) {
-      if ((await readHive(s.where, 'feature/deaf'))?.step !== 'writing') break;
-      await runner.tick();
-    }
-    const stuck = await readHive(s.where, 'feature/deaf');
-    expect(stuck).toMatchObject({ step: 'stuck', round: 2 });
-    expect(stuck?.note).toMatch(
-      /^the writer's turn cannot be seen: no prompt recorded after Hive's message at \d\d:\d\d UTC$/,
-    );
-    expect(stuck?.checks).toHaveLength(1);
-    expect((await s.service.list()).workspaces[0]?.hive).toMatchObject({
-      step: 'stuck',
-      note: stuck?.note,
-    });
-    expect(events(s.where, 'feature/deaf').slice(-3)).toEqual(['message', 'taken', 'stuck']);
-  });
-
-  it("a copy Claude Code starts in its session's place is noticed at once, by its ID", async () => {
-    const repo = repository(['test -f fixed.txt']);
-    const s = await setup(repo);
-    await s.turn(true);
-    const worktree = await s.start('feature/copied');
-    const runner = s.runner();
-    s.fake.copies();
-    await s.fake.endTurn(worktree, { files: { 'a.txt': 'a\n' } });
-    await runner.tick();
-    await runner.idle();
-    const stuck = await readHive(s.where, 'feature/copied');
-    expect(stuck).toMatchObject({ step: 'stuck', round: 2 });
-    expect(stuck?.note).toMatch(
-      /^the writer's turn cannot be seen: no prompt recorded after Hive's message at \d\d:\d\d UTC \(Claude Code took it into a copy of its session, s2, whose hooks record nothing\)$/,
-    );
-    // Hive leaves the copy be: it does not stop the writer.
-    expect(s.fake.stop).toHaveBeenCalledTimes(1);
-  });
-
-  it('a first turn whose hooks record nothing: noticed once its session works or ends, not while its card says it failed', async () => {
-    const repo = repository(['true']);
-    const s = await setup(repo);
-    await s.turn(true);
-    s.fake.deafen();
-    await s.start('feature/silent');
-    const runner = s.runner({ unseenMs: 10_000 });
-    const session = s.fake.listed[0] as AgentSession;
-    // Its agent failed: not a turn Hive cannot see; HV4 starts it again, once (decision 773).
-    Object.assign(session, { state: 'failed' });
-    delete session.status;
-    for (let i = 0; i < 20; i++) s.now();
-    await runner.tick();
-    expect(await readHive(s.where, 'feature/silent')).toMatchObject({
-      step: 'writing',
-      restarted: 1,
-    });
-    // The new session at work with nothing recorded since: past the delay (the clock moves a
-    // second at each read), a turn Hive cannot see.
-    for (let i = 0; i < 20; i++) s.now();
-    await runner.tick();
-    const stuck = await readHive(s.where, 'feature/silent');
-    expect(stuck).toMatchObject({ step: 'stuck', round: 1 });
-    expect(stuck?.note).toMatch(
-      /^the writer's turn cannot be seen: no prompt recorded since its turn began at \d\d:\d\d UTC$/,
-    );
-  });
-
-  it('a record an older runner marked sent, with no prompt after it, is noticed too', async () => {
-    const repo = repository(['true']);
-    const s = await setup(repo);
-    await s.turn(true);
-    const worktree = await s.start('feature/old');
-    await s.fake.endTurn(worktree, { files: { 'o.txt': 'o\n' } });
-    const record = await readHive(s.where, 'feature/old');
-    if (!record) throw new Error('no record');
-    const since = s.now().toISOString();
-    await writeHive(s.where, {
-      ...record,
-      round: 2,
-      since,
-      message: { key: 'hive.review', text: 'Fix the defects.', at: since, sent: true },
-    });
-    const runner = s.runner({ unseenMs: 10_000 });
-    for (let i = 0; i < 30; i++) {
-      if ((await readHive(s.where, 'feature/old'))?.step !== 'writing') break;
-      await runner.tick();
-    }
-    expect(await readHive(s.where, 'feature/old')).toMatchObject({ step: 'stuck', round: 2 });
-    expect(s.fake.resume).not.toHaveBeenCalled();
   });
 });
 
@@ -2414,6 +2305,7 @@ describe('Hive off = main', () => {
     const s = await setup(repo);
     // The same start by a service that knows nothing of Hive, as on main.
     const plain = workspaces(s.git, cache, {
+      settleMs: 0,
       claude: () => Promise.resolve(s.fake.claude),
       now: () => new Date('2026-10-31T09:00:00.000Z'),
       env: { PATH: '/usr/bin' },

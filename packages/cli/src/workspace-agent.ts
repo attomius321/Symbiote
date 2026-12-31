@@ -27,7 +27,7 @@ import {
   modelProblem,
   modelWordProblem,
 } from './agent-levels.js';
-import { agentSettings, type ClaudeCode } from './claude-code.js';
+import { agentSettings, type ClaudeCode, type SessionOptions } from './claude-code.js';
 import { documentsDir } from './workspace-documents.js';
 import {
   startedAs,
@@ -157,6 +157,22 @@ export function workspaceAgent({
     return { settings, strictMcpConfig: true };
   }
 
+  /** What a Claude Code session of `workspace` is started with, its settings written. */
+  async function sessionOptions(
+    where: ReviewPlace,
+    workspace: WorkspaceFile,
+    permissionMode: PermissionMode,
+    how: StartedAs,
+  ): Promise<SessionOptions> {
+    return {
+      name: workspace.branch,
+      permissionMode,
+      addDir: symbioteFolder(where),
+      ...(await sessionSettings(where, workspace)),
+      ...startedAs(how),
+    };
+  }
+
   /**
    * What `{hive}` becomes for a workspace Hive drives (HV2): Hive's start text with the check it
    * will run, from the commit the workspace started at.
@@ -283,12 +299,8 @@ export function workspaceAgent({
         await writeRecord(where, workspace);
         const result = await agent.claude.start({
           cwd: workspace.worktree,
-          name: workspace.branch,
           prompt,
-          permissionMode,
-          addDir: symbioteFolder(where),
-          ...(await sessionSettings(where, workspace)),
-          ...level,
+          ...(await sessionOptions(where, workspace, permissionMode, level)),
         });
         workspace.agent = result.ok
           ? {
@@ -347,6 +359,7 @@ export function workspaceAgent({
   return {
     settingsFile,
     sessionSettings,
+    sessionOptions,
     found,
     defaultAgent,
     modelFor,

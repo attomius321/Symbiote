@@ -15,6 +15,7 @@ import { workspaceLaunches } from './workspace-launches.js';
 import { symbioteFolder } from './workspace-record.js';
 import { CONFIG_FILES } from './plugins.js';
 import { reviewPlace, type ReviewPlace } from './reviews.js';
+import { SETTLE_MS } from './session-wake.js';
 import { workspacesFolder } from './thread.js';
 import type {
   WorkspaceConfig,
@@ -132,6 +133,7 @@ export function workspaces(
     advisor,
     hive,
     stopWaitMs = 10_000,
+    settleMs = SETTLE_MS,
     hivePacing,
     toCheck,
   }: WorkspacesOptions,
@@ -177,6 +179,7 @@ export function workspaces(
     advisor,
     hive,
     stopWaitMs,
+    settleMs,
     hivePacing,
     toCheck,
     hiveOn,

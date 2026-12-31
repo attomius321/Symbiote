@@ -141,6 +141,8 @@ export interface PageAgentContext {
   terminals: Terminals | undefined;
   /** The folder Claude Code does not trust yet (NU11); null when it does, or not known. */
   trust: () => Promise<string | null>;
+  /** How long a session a message just stopped is left before it is woken (decision 1362). */
+  settleMs: number;
   name: string;
   /** What it is called now: `hiveName` while Hive mode is on (decision 687), else `name`. */
   called: () => Promise<string>;

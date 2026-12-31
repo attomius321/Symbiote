@@ -854,6 +854,7 @@ describe('workspaces', () => {
   ) =>
     openRepo(repo.root).then((git) =>
       workspaces(git, cache, {
+        settleMs: 0,
         claude: () => Promise.resolve(claude),
         codex: () => Promise.resolve(codexAgent),
         now: () => NOW,
@@ -1709,6 +1710,7 @@ describe('workspaces', () => {
     const forget = vi.fn(() => Promise.resolve());
     let holds = true;
     const s = workspaces(git, cache, {
+      settleMs: 0,
       claude: () => Promise.resolve(claude),
       now: () => NOW,
       env: { PATH: '/usr/bin' },
@@ -2727,22 +2729,105 @@ describe('workspaces', () => {
     expect(resumed).toBeGreaterThanOrEqual(ended);
   });
 
-  it('says when Claude Code made a copy, and refuses what it cannot send', async () => {
+  /** Symbiote's settings and the options of the workspace's start, as a resume gives them. */
+  const optionsOf = (repo: TestRepo) =>
+    ({
+      name: 'feature/one',
+      permissionMode: 'default',
+      addDir: join(repo.root, 'symbiote'),
+      settings: join(repo.root, 'symbiote', 'claude-settings.json'),
+      effort: 'high',
+    }) as const;
+
+  /** A copy of the workspace's session, as Claude Code lists it. */
+  const copyIn = (cwd: string, n: number): AgentSession => ({
+    cwd,
+    kind: 'background',
+    startedAt: 90 + n,
+    id: `s${n}`,
+    sessionId: `session-${n}`,
+    state: 'working',
+    status: 'busy',
+  });
+
+  it("a copy Claude Code starts instead of waking the session is ended, and the message goes into one with the workspace's options (decision 1362)", async () => {
+    const { repo } = fresh();
+    const { claude, listed, stop, remove } = fakeClaude();
+    const s = await service(repo, claude);
+    const { workspace } = await s.start({
+      brief: 'One',
+      branch: 'feature/one',
+      planFirst: true,
+      effort: 'high',
+    });
+    Object.assign(listed[0] as AgentSession, { state: 'done', status: 'idle' });
+    let n = 1;
+    const resume = vi.fn<ClaudeCode['resume']>(() => {
+      n += 1;
+      listed.push(copyIn(workspace.worktree.path, n));
+      return Promise.resolve({ ok: true, copy: `s${n}` });
+    });
+    claude.resume = resume;
+    const replied = await s.reply({ branch: 'feature/one', text: 'OK' });
+    expect(replied).not.toHaveProperty('copy');
+    expect(replied.workspace.agent).toMatchObject({ state: 'working', id: 's3' });
+    expect(resume.mock.calls.map(([request]) => request)).toEqual([
+      { sessionId: 'session-1', cwd: workspace.worktree.path, text: 'OK' },
+      {
+        sessionId: 'session-1',
+        cwd: workspace.worktree.path,
+        text: 'OK',
+        as: optionsOf(repo),
+      },
+    ]);
+    expect(stop.mock.calls.map(([id]) => id)).toEqual(['s1', 's2']);
+    expect(remove).toHaveBeenCalledWith('s2');
+    expect(listed.map((x) => x.id)).toEqual(['s1', 's3']);
+  });
+
+  it("a message to a session the thread knows nothing of, a copy without the hooks, brings it back with the workspace's options (decision 1362)", async () => {
+    const { repo } = fresh();
+    const { claude, listed } = fakeClaude();
+    const s = await service(repo, claude);
+    const { workspace } = await s.start({
+      brief: 'One',
+      branch: 'feature/one',
+      planFirst: true,
+      effort: 'high',
+    });
+    const cwd = workspace.worktree.path;
+    await appendThread(join(repo.root, 'symbiote'), 'feature/one', {
+      at: '2026-10-15T09:00:01.000Z',
+      session: 'session-1',
+      kind: 'prompt',
+      text: 'Start',
+    });
+    // The session took its last message into a copy, which works and finished unseen.
+    Object.assign(listed[0] as AgentSession, { state: 'stopped' });
+    delete (listed[0] as AgentSession).status;
+    listed.push({ ...copyIn(cwd, 2), state: 'done', status: 'idle' });
+    const resume = vi.fn<ClaudeCode['resume']>(() => {
+      listed.push(copyIn(cwd, 3));
+      return Promise.resolve({ ok: true, copy: 's3' });
+    });
+    claude.resume = resume;
+    const replied = await s.reply({ branch: 'feature/one', text: 'Go on' });
+    expect(replied).not.toHaveProperty('copy');
+    // The copy's conversation, the later one, goes on: once.
+    expect(resume.mock.calls.map(([request]) => request)).toEqual([
+      { sessionId: 'session-2', cwd, text: 'Go on', as: optionsOf(repo) },
+    ]);
+  });
+
+  it('says when Claude Code made a copy that records nothing, and refuses what it cannot send', async () => {
     const { repo } = fresh();
     const { claude, listed } = fakeClaude();
     const s = await service(repo, claude);
     const { workspace } = await s.start({ brief: 'One', branch: 'feature/one', planFirst: true });
     Object.assign(listed[0] as AgentSession, { state: 'done', status: 'idle' });
+    // One it does not say, found by what it lists.
     claude.resume = () => {
-      listed.push({
-        cwd: workspace.worktree.path,
-        kind: 'background',
-        startedAt: 99,
-        id: 's2',
-        sessionId: 'session-2',
-        state: 'working',
-        status: 'busy',
-      });
+      listed.push(copyIn(workspace.worktree.path, 2));
       return Promise.resolve({ ok: true });
     };
     expect((await s.reply({ branch: 'feature/one', text: 'OK' })).copy).toBe('s2');
@@ -3482,6 +3567,7 @@ describe('workspaces', () => {
     };
     const s = await openRepo(repo.root).then((git) =>
       workspaces(git, cache, {
+        settleMs: 0,
         claude: () => Promise.resolve(claude),
         codex: () => Promise.resolve(codex),
         advisor: {

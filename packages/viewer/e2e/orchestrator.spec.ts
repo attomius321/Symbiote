@@ -155,11 +155,11 @@ async function startHive(page: Page) {
 }
 
 /** The project's check (`merge.checks`). */
-const setChecks = (checks: string[]) => {
+const setChecks = (checks: string[], hive?: Record<string, unknown>) => {
   mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
   writeFileSync(
     join(symbiote.repo, 'symbiote', 'config.json'),
-    JSON.stringify({ merge: { checks } }),
+    JSON.stringify({ merge: { checks }, ...(hive ? { hive } : {}) }),
   );
 };
 
@@ -259,17 +259,16 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   ).toContainText('Alpha Ceph as orchestrator, Clean-ups');
 });
 
-test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it again at once; the program's call asks", async ({
+test("a writer whose rounds ran out: Alpha Ceph starts it again at once; the program's call asks", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   symbiote = await serveWorkspaces();
-  setChecks(['test -f fixed.txt']);
+  // One round (decision 1358): the first failed check stops it.
+  setChecks(['test -f fixed.txt'], { rounds: 1 });
   await page.goto(`${symbiote.url}git`);
   await hive(page, true);
   await startHive(page);
-  // From here on Claude Code takes every message into a copy, whose hooks record nothing.
-  symbiote.copies();
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');

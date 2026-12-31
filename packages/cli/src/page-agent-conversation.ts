@@ -11,7 +11,7 @@ import { AppServerError, AppServerStartFailed, type CodexServer } from './app-se
 import { codexFolders, type Codex } from './codex.js';
 import type { ReviewPlace } from './reviews.js';
 import { real } from './thread.js';
-import type { AgentSession, ClaudeCode } from './claude-code.js';
+import type { AgentSession, ClaudeCode, PageSessionOptions } from './claude-code.js';
 import { AGENT_NAMES } from './agent-levels.js';
 import {
   type PageAgentRecord,
@@ -21,6 +21,7 @@ import {
 } from './page-agent-context.js';
 import { commandOf, checkModel, type PageAgentLevels } from './page-agent-levels.js';
 import { put, type PageAgentFiles } from './page-agent-files.js';
+import { wakeSession } from './session-wake.js';
 
 /**
  * The session a start made: the background session named `name` in the checkout that
@@ -97,6 +98,7 @@ export function pageAgentConversation(
     place,
     recordPath,
     root,
+    settleMs,
     spec,
     terminals,
     trust,
@@ -114,6 +116,7 @@ export function pageAgentConversation(
     | 'place'
     | 'recordPath'
     | 'root'
+    | 'settleMs'
     | 'spec'
     | 'terminals'
     | 'trust'
@@ -218,6 +221,29 @@ export function pageAgentConversation(
     };
   }
 
+  /** What Claude Code's session is started with, its files written: its gate, tools, servers. */
+  async function sessionOptions(
+    where: ReviewPlace,
+    as: string,
+    { effort, model }: { effort?: string; model?: string },
+  ): Promise<PageSessionOptions> {
+    const settings = await settingsFile(where, as);
+    const mcpConfig = await mcpFile(where);
+    const instructions = spec.instructions?.(root, as);
+    const addDirs = spec.folders?.(root) ?? [];
+    return {
+      name,
+      ...(effort ? { effort } : {}),
+      ...(model ? { model } : {}),
+      ...(instructions ? { instructions } : {}),
+      settings,
+      ...(mcpConfig ? { mcpConfig } : {}),
+      ...(addDirs.length > 0 ? { addDirs } : {}),
+      tools: spec.tools(root),
+      permissionMode: spec.permissionMode,
+    };
+  }
+
   /**
    * Starts Claude Code's session, and finds the one it made: the new background session named
    * `name` in the checkout (decision 239).
@@ -230,20 +256,11 @@ export function pageAgentConversation(
   ): Promise<AgentSession & { id: string }> {
     // Copied: what Claude Code lists after the start is told from what it listed before.
     const before = [...((await agent.sessions()) ?? [])];
-    const settings = await settingsFile(where, as);
-    const mcpConfig = await mcpFile(where);
-    const instructions = spec.instructions?.(root, as);
-    const addDirs = spec.folders?.(root) ?? [];
+    const { prompt, ...at } = request;
     const result = await agent.startPageAgent({
       cwd: root,
-      name,
-      ...request,
-      ...(instructions ? { instructions } : {}),
-      settings,
-      ...(mcpConfig ? { mcpConfig } : {}),
-      ...(addDirs.length > 0 ? { addDirs } : {}),
-      tools: spec.tools(root),
-      permissionMode: spec.permissionMode,
+      ...(prompt === undefined ? {} : { prompt }),
+      ...(await sessionOptions(where, as, at)),
     });
     if (!result.ok) throw new PageAgentRefused(result.error, 502);
     const session = newPageAgentSession(before, (await agent.sessions()) ?? [], root, real, name);
@@ -386,7 +403,8 @@ export function pageAgentConversation(
         409,
       );
     }
-    // A live process is stopped first: a resume of a running session makes a copy (V18c).
+    // A live process is stopped first: a resume of a running session makes a copy (V18c), one
+    // without its gate and its servers, which `wakeSession` ends (decision 1362).
     const alive = session.status !== undefined;
     if (alive && (session.status !== 'idle' || session.waitingFor !== undefined)) {
       throw new PageAgentRefused(
@@ -399,10 +417,40 @@ export function pageAgentConversation(
       if (!stopped.ok) throw new PageAgentRefused(stopped.error, 409);
     }
     // The session wakes reading its files again: its gate in the name it started under.
-    await settingsFile(where, record.name ?? name);
-    await mcpFile(where);
-    const resumed = await agent.resume({ sessionId, cwd: root, text });
+    const resumed = await wakeSession(agent, {
+      sessionId,
+      cwd: root,
+      text,
+      options: await sessionOptions(where, record.name ?? name, record),
+      ...(alive ? { settleMs } : {}),
+    });
     if (!resumed.ok) throw new PageAgentRefused(resumed.error, 502);
+    if (resumed.copy) {
+      throw new PageAgentRefused(
+        `Claude Code started a copy of ${await called()}'s session without its gate, and Symbiote could not stop it: run \`claude stop ${resumed.copy}\`, then ask again`,
+        502,
+      );
+    }
+    if (resumed.adopted) await goesOnIn(where, record, agent, resumed.adopted);
+  }
+
+  /**
+   * Its conversation goes on in another session, started with its options (decision 1362): the
+   * record names that one, and the one it was copied from goes out of Claude Code's list.
+   */
+  async function goesOnIn(
+    where: ReviewPlace,
+    record: ReadRecord,
+    agent: ClaudeCode,
+    id: string,
+  ): Promise<void> {
+    const session = ((await agent.sessions()) ?? []).find((s) => s.id === id);
+    const next: ReadRecord = { ...record, id };
+    delete next.former;
+    if (session?.sessionId) next.sessionId = session.sessionId;
+    else delete next.sessionId;
+    await put(where, recordPath(where), `${JSON.stringify(next, null, 2)}\n`);
+    if (record.id && record.id !== id) await agent.remove(record.id);
   }
 
   return { serverOf, conversationOf, state, readsOf, start, reply };

@@ -232,6 +232,8 @@ export interface WorkspacesOptions {
   hive?: () => Promise<boolean>;
   /** How long a reply waits for a stopped session's process to end before it resumes it. */
   stopWaitMs?: number;
+  /** How long a session a reply just stopped is left before it is woken (decision 1362); 1 s. */
+  settleMs?: number;
   /**
    * Hive's gate (HV5, decision 796): a Hive writer's start waits while it says so, and Hive's
    * runner starts it later. Without it, every start goes at once.
@@ -251,6 +253,7 @@ export interface WorkspacesContext extends WorkspacesOptions {
   root: string;
   node: string;
   stopWaitMs: number;
+  settleMs: number;
   /** Whether Hive mode is on; a record that cannot be read is off. */
   hiveOn: () => Promise<boolean>;
   /** Where reviews and workspaces are kept. */

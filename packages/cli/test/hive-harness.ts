@@ -84,9 +84,11 @@ export async function until(ready: () => boolean | Promise<boolean>, what: strin
  * `UserPromptSubmit` does; `endTurn` commits (or leaves files) in the worktree and records the
  * report, as `Stop` does; a stop is a stopped session. As the real one (V18c spike, the honeycomb
  * workspace's copy on 2026-10-31): a resume of a session whose process still lives starts a copy
- * under a new ID, without the original's settings, so its hooks record nothing; `linger` keeps a
- * stopped session's process listed for that many more listings; `deafen` silences every hook (a
- * settings file whose hook is gone); `copies` makes every resume a copy; `drowse` leaves a resumed
+ * under a new ID, without the original's settings, so its hooks record nothing, and says so; one
+ * with a start's options (`as`) starts a copy that has them, its hooks recording it as a `fork`
+ * (2.1.358, measured 2026-12-31). `linger` keeps a stopped session's process listed for that many
+ * more listings; `deafen` silences every hook (a settings file whose hook is gone); `copies` makes
+ * every resume without options a copy, `said: false` one it does not name; `drowse` leaves a resumed
  * session `working` with its process `idle`, its prompt recorded, until `wake`: what the real one
  * lists for a moment after a resume (feature/hive-pull-requests, 2026-11-02), and Symbiote reads
  * as an interrupted turn. `endTurn`'s `listed` is the state Claude Code lists once the turn ended:
@@ -98,8 +100,10 @@ export function fakeClaude(symbiote: string, now: () => Date) {
   const deaf = new Set<string>();
   let allDeaf = false;
   let lingering = 0;
-  let copying = false;
+  let copying: { said: boolean } | null = null;
   let drowsy = false;
+  /** Sessions made: an ID is never given twice, whatever was removed. */
+  let made = 0;
   /** Stopped sessions whose process is still listed, and for how many more listings. */
   const ending = new Map<AgentSession, number>();
   const hook = (session: AgentSession, input: Record<string, unknown>) =>
@@ -111,7 +115,7 @@ export function fakeClaude(symbiote: string, now: () => Date) {
           now().toISOString(),
         );
   const add = (cwd: string): AgentSession => {
-    const n = listed.length + 1;
+    const n = ++made;
     const session: AgentSession = {
       cwd,
       kind: 'background',
@@ -129,14 +133,20 @@ export function fakeClaude(symbiote: string, now: () => Date) {
     await hook(session, { hook_event_name: 'UserPromptSubmit', prompt });
     return { ok: true };
   });
-  const resume = vi.fn<ClaudeCode['resume']>(async ({ sessionId, text }) => {
+  const resume = vi.fn<ClaudeCode['resume']>(async ({ sessionId, text, as }) => {
     const session = listed.find((s) => s.sessionId === sessionId);
     if (!session) return { ok: false, error: 'no such session' };
+    if (as) {
+      const copy = add(session.cwd);
+      await hook(copy, { hook_event_name: 'SessionStart', source: 'fork' });
+      await hook(copy, { hook_event_name: 'UserPromptSubmit', prompt: text });
+      return { ok: true, copy: copy.id ?? '' };
+    }
     if (copying || session.status !== undefined) {
       // A copy with the conversation, not the settings: it works, and nothing is recorded.
       const copy = add(session.cwd);
       deaf.add(copy.sessionId ?? '');
-      return { ok: true };
+      return { ok: true, ...(copying?.said === false ? {} : { copy: copy.id ?? '' }) };
     }
     Object.assign(session, { state: 'working', status: drowsy ? 'idle' : 'busy' });
     await hook(session, { hook_event_name: 'UserPromptSubmit', prompt: text });
@@ -166,6 +176,11 @@ export function fakeClaude(symbiote: string, now: () => Date) {
     }
     return Promise.resolve(listed);
   });
+  const remove = vi.fn<ClaudeCode['remove']>((id) => {
+    const at = listed.findIndex((s) => s.id === id);
+    if (at >= 0) listed.splice(at, 1);
+    return Promise.resolve({ ok: true });
+  });
   const claude: ClaudeCode = {
     command: '/usr/bin/claude',
     start,
@@ -173,7 +188,7 @@ export function fakeClaude(symbiote: string, now: () => Date) {
     sessions,
     stop,
     resume,
-    remove: () => Promise.resolve({ ok: true }),
+    remove,
     account: () => Promise.resolve('your Pro subscription'),
     efforts: () => Promise.resolve(['low', 'medium', 'high']),
     models: () => Promise.resolve([]),
@@ -208,6 +223,7 @@ export function fakeClaude(symbiote: string, now: () => Date) {
     start,
     resume,
     stop,
+    remove,
     sessions,
     sessionIn,
     endTurn,
@@ -215,8 +231,10 @@ export function fakeClaude(symbiote: string, now: () => Date) {
     linger: (listings: number) => (lingering = listings),
     /** From now on no hook records anything. */
     deafen: () => (allDeaf = true),
-    /** Every resume starts a copy. */
-    copies: () => (copying = true),
+    /** Every hook records again, a copy's without the settings never. */
+    undeafen: () => (allDeaf = false),
+    /** From now on every resume without options starts a copy, which it names unless `said: false`. */
+    copies: ({ said = true }: { said?: boolean } = {}) => (copying = { said }),
     /** From now on a resumed session lists `working` and `idle` until `wake`. */
     drowse: () => (drowsy = true),
     /** The newest session in `worktree` at work: its process busy. */
@@ -396,6 +414,7 @@ export async function setup(
   const merges = land ? merger(git, cache, { now }) : undefined;
   const reviews = land ? branchReviews(git, cache, { now }) : undefined;
   const service = workspaces(git, cache, {
+    settleMs: 0,
     claude: () => Promise.resolve(fake.claude),
     now,
     env: { PATH: '/usr/bin' },

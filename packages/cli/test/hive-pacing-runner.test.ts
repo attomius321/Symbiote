@@ -325,6 +325,7 @@ async function setup(repo: TestRepo, { paced = true }: { paced?: boolean } = {})
       trust: () => Promise.resolve(untrusted),
     });
   const service = workspaces(git, cache, {
+    settleMs: 0,
     claude: () => Promise.resolve(fake.claude),
     now,
     env: { PATH: '/usr/bin' },

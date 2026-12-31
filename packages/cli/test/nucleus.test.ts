@@ -231,6 +231,7 @@ const service = async (
     claude: () => Promise.resolve(claude),
     codex: () => Promise.resolve(codex),
     now: () => NOW,
+    settleMs: 0,
     env: { PATH: '/usr/bin' },
     gate: GATE,
     bridge: BRIDGE,
@@ -672,6 +673,56 @@ describe('nucleus (V35)', () => {
     stop.mockClear();
     await s.ask({ text: 'Once more' });
     expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('goes on in a session with its gate and its servers when Claude Code starts a copy without them (decision 1362)', async () => {
+    const repo = fresh();
+    const { claude, listed, stop, remove, set, startPageAgent } = fakeClaude(repo.root);
+    const s = await service(repo, { claude });
+    await s.ask({ text: 'Q' });
+    set('s9', { state: 'done', status: 'idle' });
+    let n = 9;
+    const resume = vi.fn<ClaudeCode['resume']>(({ as }) => {
+      n += 1;
+      listed.push({
+        cwd: repo.root,
+        kind: 'background',
+        startedAt: n,
+        id: `s${n}`,
+        sessionId: `session-${n}`,
+        ...(as ? { name: as.name } : {}),
+        state: 'working',
+        status: 'busy',
+      });
+      return Promise.resolve({ ok: true, copy: `s${n}` });
+    });
+    claude.resume = resume;
+    const state = await s.ask({ text: 'And why?' });
+    // The copy without its gate was ended; the conversation is the one with a start's options.
+    expect(stop.mock.calls.map(([id]) => id)).toEqual(['s9', 's10']);
+    const { cwd, prompt, ...options } = startPageAgent.mock.calls[0]?.[0] ?? {};
+    expect([cwd, prompt]).toEqual([repo.root, expect.stringContaining('Q')]);
+    expect(resume.mock.calls.map(([request]) => request)).toEqual([
+      { sessionId: 'session-9', cwd: repo.root, text: 'And why?' },
+      { sessionId: 'session-9', cwd: repo.root, text: 'And why?', as: options },
+    ]);
+    expect(state.conversation).toMatchObject({ id: 's11', state: 'working' });
+    expect(JSON.parse(readFileSync(record(repo), 'utf8'))).toMatchObject({
+      id: 's11',
+      sessionId: 'session-11',
+    });
+    expect(remove.mock.calls.map(([id]) => id)).toEqual(['s10', 's9']);
+
+    // One it cannot stop: said, with what to run.
+    set('s11', { state: 'done', status: 'idle' });
+    stop.mockImplementation((id) => {
+      if (id === 's12') return Promise.resolve({ ok: false, error: 'no' });
+      for (const session of listed) if (session.id === id) delete session.status;
+      return Promise.resolve({ ok: true });
+    });
+    await expect(s.ask({ text: 'Once more' })).rejects.toThrow(
+      /started a copy of Nucleus's session without its gate.*`claude stop s12`/,
+    );
   });
 
   it('starts a new conversation: the old session stopped and removed, the record gone', async () => {

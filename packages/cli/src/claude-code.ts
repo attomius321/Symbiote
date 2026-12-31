@@ -315,26 +315,47 @@ export function agentState(
   }
 }
 
+/** What a workspace's session is started with, beside its folder and its first message. */
+export interface SessionOptions {
+  name: string;
+  permissionMode: PermissionMode;
+  addDir: string;
+  /** Symbiote's settings file (V18c): the hooks that record the thread. */
+  settings?: string;
+  /** No MCP server of the person's (HV10, decision 1054): an issue's writer. */
+  strictMcpConfig?: boolean;
+  /** Its effort level (V30b, `--effort`): the session keeps it, through a resume too. */
+  effort?: string;
+  /** Its model (V47, `--model`), over the project's: the session keeps it, as its level. */
+  model?: string;
+}
+
+/** What a page's agent's session is started with, beside its folder and its first message. */
+export interface PageSessionOptions {
+  name: string;
+  /** Its instructions (V50, decision 383): appended to the system prompt, kept by a wake. */
+  instructions?: string;
+  settings: string;
+  tools: readonly string[];
+  permissionMode: 'dontAsk' | 'default';
+  /** Its MCP servers' file (`--mcp-config`, MC1): Nucleus's, Symbiote's; none otherwise. */
+  mcpConfig?: string;
+  /** Folders outside `cwd` it works in too (`--add-dir`; Scribe's skill library, SK1). */
+  addDirs?: readonly string[];
+  /** Its effort level (`--effort`), kept as a workspace's is. */
+  effort?: string;
+  /** Its model (V47, `--model`), over the project's. */
+  model?: string;
+}
+
 /** What Symbiote asks of Claude Code (V18); tests pass a fake. */
 export interface ClaudeCode {
   /** The program, as found. */
   command: string;
   /** Starts a background session in `cwd` (`claude --bg`); its words when it does not start. */
-  start(request: {
-    cwd: string;
-    name: string;
-    prompt: string;
-    permissionMode: PermissionMode;
-    addDir: string;
-    /** Symbiote's settings file (V18c): the hooks that record the thread. */
-    settings?: string;
-    /** No MCP server of the person's (HV10, decision 1054): an issue's writer. */
-    strictMcpConfig?: boolean;
-    /** Its effort level (V30b, `--effort`): the session keeps it, through a resume too. */
-    effort?: string;
-    /** Its model (V47, `--model`), over the project's: the session keeps it, as its level. */
-    model?: string;
-  }): Promise<{ ok: true } | { ok: false; error: string }>;
+  start(
+    request: SessionOptions & { cwd: string; prompt: string },
+  ): Promise<{ ok: true } | { ok: false; error: string }>;
   /**
    * Starts a page's agent as a background session in `cwd`: Nucleus (V35, decision 236), read tools
    * and Bash, nothing asked (`dontAsk`); Scribe (V41, decision 275), Write and Edit too, in
@@ -342,25 +363,13 @@ export interface ClaudeCode {
    * `settings`, no MCP server. A wake keeps all of it (V35 spike). Without a prompt the session
    * waits for its first, typed in its terminal (V50). Its words when it does not start.
    */
-  startPageAgent(request: {
-    cwd: string;
-    name: string;
-    /** Its first message; absent, none: it waits, and no turn runs (V50 spike). */
-    prompt?: string;
-    /** Its instructions (V50, decision 383): appended to the system prompt, kept by a wake. */
-    instructions?: string;
-    settings: string;
-    tools: readonly string[];
-    permissionMode: 'dontAsk' | 'default';
-    /** Its MCP servers' file (`--mcp-config`, MC1): Nucleus's, Symbiote's; none otherwise. */
-    mcpConfig?: string;
-    /** Folders outside `cwd` it works in too (`--add-dir`; Scribe's skill library, SK1). */
-    addDirs?: readonly string[];
-    /** Its effort level (`--effort`), kept as a workspace's is. */
-    effort?: string;
-    /** Its model (V47, `--model`), over the project's. */
-    model?: string;
-  }): Promise<{ ok: true } | { ok: false; error: string }>;
+  startPageAgent(
+    request: PageSessionOptions & {
+      cwd: string;
+      /** Its first message; absent, none: it waits, and no turn runs (V50 spike). */
+      prompt?: string;
+    },
+  ): Promise<{ ok: true } | { ok: false; error: string }>;
   /**
    * Its sessions, finished ones included; null when it cannot list them. `fresh`: read now, not
    * the list read in the last 2 s (a reply waiting for a stop to end, decision 720). `keepMs`:
@@ -371,14 +380,17 @@ export interface ClaudeCode {
   stop(id: string): Promise<{ ok: true } | { ok: false; error: string }>;
   /**
    * Continues a session that is not running with `text` (`claude --bg --resume <session>
-   * "<text>"`), with no other flag: any flag, or a running session, makes a copy without the
-   * hooks (V18c spike).
+   * "<text>"`), with no other flag. `copy`: the short ID of the copy Claude Code says it started
+   * instead of waking it, without the session's options, as for a session it still counts as
+   * running (`wakeSession` handles one). `as`: started on purpose, with a start's options, which
+   * the copy keeps and whose hooks record it (2.1.358, measured).
    */
   resume(request: {
     sessionId: string;
     cwd: string;
     text: string;
-  }): Promise<{ ok: true } | { ok: false; error: string }>;
+    as?: SessionOptions | PageSessionOptions;
+  }): Promise<{ ok: true; copy?: string } | { ok: false; error: string }>;
   /** Removes a background session (`claude rm <id>`); a worktree Symbiote made stays. */
   remove(id: string): Promise<{ ok: true } | { ok: false; error: string }>;
   /** Whose account it runs on. */
@@ -473,6 +485,34 @@ export function claudeCode(
     const text = await readHelp();
     return ['--permission-mode', askingMode(text === null ? null : parsePermissionModes(text))];
   };
+  /** A workspace's session's options as flags. */
+  const sessionFlags = async (of: SessionOptions) => [
+    '--name',
+    of.name,
+    '--add-dir',
+    of.addDir,
+    ...(of.settings ? ['--settings', of.settings] : []),
+    ...(of.strictMcpConfig ? ['--strict-mcp-config'] : []),
+    ...(await permission(of.permissionMode)),
+    ...choose(of.model, model),
+    ...(of.effort ? ['--effort', of.effort] : []),
+  ];
+  /** A page's agent's session's options as flags. */
+  const pageFlags = async (of: PageSessionOptions) => [
+    '--name',
+    of.name,
+    '--tools',
+    of.tools.join(','),
+    ...(await permission(of.permissionMode)),
+    '--strict-mcp-config',
+    ...(of.mcpConfig ? ['--mcp-config', of.mcpConfig] : []),
+    ...(of.addDirs ?? []).flatMap((dir) => ['--add-dir', dir]),
+    '--settings',
+    of.settings,
+    ...choose(of.model, model),
+    ...(of.effort ? ['--effort', of.effort] : []),
+    ...(of.instructions ? ['--append-system-prompt', of.instructions] : []),
+  ];
   return {
     command,
     efforts() {
@@ -489,21 +529,8 @@ export function claudeCode(
       return Promise.resolve(kept.models);
     },
     async start(request) {
-      const args = [
-        '--bg',
-        '--name',
-        request.name,
-        '--add-dir',
-        request.addDir,
-        ...(request.settings ? ['--settings', request.settings] : []),
-        ...(request.strictMcpConfig ? ['--strict-mcp-config'] : []),
-        ...(await permission(request.permissionMode)),
-        ...choose(request.model, model),
-        ...(request.effort ? ['--effort', request.effort] : []),
-        // After `--`, whatever it starts with: "- plan first" was read as an unknown option.
-        '--',
-        request.prompt,
-      ];
+      // After `--`, whatever it starts with: "- plan first" was read as an unknown option.
+      const args = ['--bg', ...(await sessionFlags(request)), '--', request.prompt];
       const result = await run(command, args, { cwd: request.cwd, timeoutMs: 60_000 });
       sessions = null;
       if (result.code === 0) return { ok: true };
@@ -515,19 +542,7 @@ export function claudeCode(
     async startPageAgent(request) {
       const args = [
         '--bg',
-        '--name',
-        request.name,
-        '--tools',
-        request.tools.join(','),
-        ...(await permission(request.permissionMode)),
-        '--strict-mcp-config',
-        ...(request.mcpConfig ? ['--mcp-config', request.mcpConfig] : []),
-        ...(request.addDirs ?? []).flatMap((dir) => ['--add-dir', dir]),
-        '--settings',
-        request.settings,
-        ...choose(request.model, model),
-        ...(request.effort ? ['--effort', request.effort] : []),
-        ...(request.instructions ? ['--append-system-prompt', request.instructions] : []),
+        ...(await pageFlags(request)),
         ...(request.prompt === undefined ? [] : ['--', request.prompt]),
       ];
       const result = await run(command, args, { cwd: request.cwd, timeoutMs: 60_000 });
@@ -546,10 +561,15 @@ export function claudeCode(
     },
     async resume(request) {
       // No flag: the session keeps the options it started with; a flag starts a copy (2.1.325).
-      const args = ['--bg', '--resume', request.sessionId, '--', request.text];
+      const { as } = request;
+      const flags = !as ? [] : 'tools' in as ? await pageFlags(as) : await sessionFlags(as);
+      const args = ['--bg', '--resume', request.sessionId, ...flags, '--', request.text];
       const result = await run(command, args, { cwd: request.cwd, timeoutMs: 60_000 });
       sessions = null;
-      if (result.code === 0) return { ok: true };
+      if (result.code === 0) {
+        const copy = copyStarted(result);
+        return { ok: true, ...(copy ? { copy } : {}) };
+      }
       return { ok: false, error: wordsOf(result) || `could not continue ${request.sessionId}` };
     },
     async remove(id) {
@@ -581,6 +601,13 @@ export function claudeCode(
     },
   };
 }
+
+/**
+ * The short ID of the copy a resume started, in Claude Code's own words (2.1.325 to 2.1.358):
+ * "… so this started a copy as 409659e3. …", "… so the flags you passed started a copy as …".
+ */
+const copyStarted = (result: { stdout: string; stderr: string }) =>
+  /\bstarted a copy as ([\w-]+)/.exec(`${result.stderr}\n${result.stdout}`)?.[1];
 
 /** The last lines a program wrote, its error output first. */
 function wordsOf(result: { stdout: string; stderr: string }): string {

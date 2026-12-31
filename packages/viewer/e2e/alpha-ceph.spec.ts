@@ -223,7 +223,7 @@ test('turning Hive on, a conversation at rest ends and Alpha Ceph starts, told w
   expect(symbiote.removed()).toEqual(['fake0']);
   expect(instructions(1)).toMatch(/^You are Alpha Ceph, /);
   expect(instructions(1)).toContain(hiveText);
-  expect(instructions(1)).toContain('for up to 3 rounds');
+  expect(instructions(1)).toContain('for up to 5 rounds');
   await expect.poll(recorded, POLL).toMatchObject({ name: 'Alpha Ceph' });
   // Settings' list stands where the pages do (V119): back to them, then its link.
   await page.keyboard.press('g');

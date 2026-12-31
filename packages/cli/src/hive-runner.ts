@@ -2,13 +2,15 @@
 // workspace started while Hive is on. It reads what the workspace's card reads — the writer's
 // session and the thread its hooks record — and acts on a turn's end: the project's check on the
 // branch's tip, its failures sent back with `reply`; once the check passes, the running review of
-// that commit (HV3, decisions 674–679), the tests it proved defects with sent back; up to 3 rounds;
+// that commit (HV3, decisions 674–679), the tests it proved defects with sent back; for as many
+// rounds as the setting gives (1358, 5 by default);
 // then landing is asked of the person. Hive off stops Hive's writers, checks and reviews and keeps
 // each step; Hive on, or a new runner after a killed one, looks at what the sessions show and goes
 // on from there. One runner drives a repository, by a pid lock beside the records.
 // fix/hive-runner-flaws: a commit is checked and reviewed once (decision 716); a branch in the
 // merge queue or merged is left to its landing (717); a message is sent once its prompt is
-// recorded (718), and a turn Hive cannot see stops it, with why (719). HV4: Hive lands what it
+// recorded (718), and a turn nobody recorded is read from its branch once its agent rests; only one
+// that git shows nothing of, asked again, stops it, with why (719, 1364). HV4: Hive lands what it
 // checked and reviewed itself — its approval, the merge queue, a failed landing sent back to the
 // writer — and pushes the workspace's branch after each turn (decisions 767–770). HV8: where the
 // repository lands by request, a pull or merge request in place of the queue, watched until the
@@ -59,7 +61,10 @@ export interface HiveRunner {
   queueDoing(): { number: number; step: 'classify' | 'start' } | undefined;
 }
 
-/** How long a message Claude Code took may go without its prompt in the thread (decision 719). */
+/**
+ * How long a turn may go without its prompt in the thread before Hive reads what git shows of it
+ * instead (decisions 719, 1364).
+ */
 const UNSEEN_MS = 60_000;
 
 /** How long an entry the person's checkout refused waits before Hive lands it again (770). */

@@ -361,6 +361,7 @@ async function setup(
   const merges = land ? merger(git, cache, { now }) : undefined;
   const reviews = land ? branchReviews(git, cache, { now }) : undefined;
   const service = workspaces(git, cache, {
+    settleMs: 0,
     claude: () => Promise.resolve(fake.claude),
     now,
     env: { PATH: '/usr/bin' },

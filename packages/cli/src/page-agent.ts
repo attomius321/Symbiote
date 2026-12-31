@@ -28,6 +28,7 @@ import { PromptRefused } from './prompts.js';
 import { writeConfig } from './config-write.js';
 import { prepareSymbioteFolder, reviewPlace, type ReviewPlace } from './reviews.js';
 import { TerminalRefused, type Terminals } from './terminal.js';
+import { SETTLE_MS } from './session-wake.js';
 import { real } from './thread.js';
 import type { ClaudeCode } from './claude-code.js';
 import { viewFile } from './mcp-bridge.js';
@@ -128,6 +129,8 @@ export interface PageAgentOptions {
   hive?: () => Promise<boolean>;
   /** The folder Claude Code does not trust (`claude-trust.ts`); null when it does, or not known. */
   trust?: () => Promise<string | null>;
+  /** How long a session a message just stopped is left before it is woken (decision 1362); 1 s. */
+  settleMs?: number;
   /**
    * Nucleus's key (SC1, decision 931): set as `SYMBIOTE_NUCLEUS_KEY` in its MCP server's
    * environment alone, so its bridge's calls are Nucleus's; none, and they are an agent's.
@@ -155,6 +158,7 @@ export function pageAgent(
     terminals,
     hive,
     trust = () => Promise.resolve(null),
+    settleMs = SETTLE_MS,
     nucleusKey,
   }: PageAgentOptions,
 ): PageAgent {
@@ -241,6 +245,7 @@ export function pageAgent(
     node,
     terminals,
     trust,
+    settleMs,
     name,
     called,
     symbioteServer,

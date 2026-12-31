@@ -59,6 +59,9 @@ export const arrived = (thread: ThreadEntry[], message: HiveMessage) =>
 
 export const short = (sha: string) => sha.slice(0, 7);
 
+/** A time as the person's clock says it, "14:27": this process runs on their machine. */
+const clockTime = (at: string) => new Date(at).toTimeString().slice(0, 5);
+
 /** A branch as one folder's name in Symbiote's cache. */
 export const slug = (branch: string) => branch.replace(/[^\w.-]+/g, '-');
 
@@ -287,10 +290,30 @@ export function hiveRound(
   }
 
   /**
+   * Hive's last message once more, in the same round (decision 1364): nothing shows that the
+   * writer took it up.
+   */
+  async function sendAgain(
+    where: ReviewPlace,
+    record: HiveFile,
+    { key, text, stop }: HiveMessage,
+  ): Promise<void> {
+    const at = stamp();
+    const next: HiveFile = {
+      ...record,
+      since: at,
+      message: { key, text, at, ...(stop ? { stop } : {}), again: true },
+    };
+    await save(where, next);
+    await event(where, record.branch, 'message', { key, round: next.round, again: true });
+    await deliver(where, next);
+  }
+
+  /**
    * Sends the record's message unless its session has it already; kept for a retry when refused.
    * Sent once its prompt is in the thread (decision 718); taken when Claude Code took it and no
-   * prompt came yet — at once a turn Hive cannot see when it went into a copy (decision 719).
-   * Nothing goes to a branch being landed (decision 717).
+   * prompt came yet: the writing step watches that turn (decision 1364). Nothing goes to a branch
+   * being landed (decision 717).
    */
   async function deliver(where: ReviewPlace, record: HiveFile): Promise<void> {
     const message = record.message;
@@ -341,7 +364,6 @@ export function hiveRound(
     };
     await save(where, taken);
     await event(where, record.branch, 'taken', { key: message.key, ...(copy ? { copy } : {}) });
-    if (copy) await unseen(where, taken);
   }
 
   /** The message's prompt is in the thread: sent (decision 718). */
@@ -353,17 +375,17 @@ export function hiveRound(
   }
 
   /**
-   * A turn Hive cannot see (decision 719): no prompt recorded after its message (or since the turn
-   * began), so no turn of it can be read as ended. Stopped for the person, with why; the writer is
-   * left as it is.
+   * A turn Hive cannot see (decision 719) that git shows nothing of either, and asking again did
+   * not change it (1364): stopped for the person, with why; the writer is left as it is.
    */
   async function unseen(where: ReviewPlace, record: HiveFile): Promise<void> {
     const message = record.message;
-    const at = `${(message ? (message.taken ?? message.at) : record.since).slice(11, 16)} UTC`;
+    const at = clockTime(message ? (message.taken ?? message.at) : record.since);
     const copy = message?.copy
       ? ` (Claude Code took it into a copy of its session, ${message.copy}, whose hooks record nothing)`
       : '';
-    const note = `the writer's turn cannot be seen: no prompt recorded ${message ? `after Hive's message at ${at}` : `since its turn began at ${at}`}${copy}`;
+    const asked = `after Hive's message at ${at}${copy}${message?.again ? ', sent twice' : ''}`;
+    const note = `the writer's turn cannot be seen: no prompt recorded ${message ? asked : `since its turn began at ${at}`}, and nothing new on its branch`;
     await stop(where, record, 'unseen', note, { data: { unseen: true } });
   }
 
@@ -693,6 +715,7 @@ export function hiveRound(
     turnOf,
     queue,
     deliver,
+    sendAgain,
     seen,
     unseen,
     stop,

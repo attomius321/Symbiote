@@ -262,8 +262,12 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   await expect(editor.locator('.page-line')).toHaveText(/^On for .+ since \d+ \w+, \d\d:\d\d$/);
   await expect(editor).toContainText('Hive runs agents with full access to this machine.');
   await expect(editor.getByRole('button', { name: 'Turn off Hive' })).toHaveClass(/\bdanger\b/);
-  await expect(rows('Limits').getByLabel('Rounds per workspace')).toHaveValue('5');
-  await expect(rows('Limits').getByLabel('Restarts without you')).toHaveValue('1');
+  await expect(rows('Limits').getByRole('combobox', { name: 'Rounds per workspace' })).toHaveValue(
+    '5',
+  );
+  await expect(rows('Limits').getByRole('combobox', { name: 'Restarts without you' })).toHaveValue(
+    '1',
+  );
 
   // The reviewer's model and effort are set here, its prompt on its own page.
   const model = rows('Running reviewer').getByRole('combobox', { name: 'Model' });

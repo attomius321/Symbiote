@@ -367,11 +367,13 @@ Hive checks and reviews a commit once:
   check. A check that failed on a commit runs again, in case it was flaky.
 - **A branch being landed is left to the landing.** Once the branch is in the merge queue, or
   merged, Hive sends its agent nothing more and stops a check or review that runs.
-- **A turn Hive cannot see stops it.** Hive reads the agent's turns from what its hooks record. If
-  no prompt is recorded within a minute of Hive's message, or Claude Code took the message into a
-  copy of the session (whose hooks record nothing), Hive stops and the workspace's page says why,
-  for example "The writer's turn cannot be seen: no prompt recorded after Hive's message at 17:00
-  UTC".
+- **A turn nobody recorded is still read.** Hive reads the agent's turns from what its hooks
+  record. If a minute passes after Hive's message with no prompt recorded, Hive waits until the
+  agent is at rest, then looks at its branch. A new commit is checked, and uncommitted files are
+  asked to be committed, as after any other turn. If there is neither, Hive sends its message once
+  more. Only then does it stop, and the workspace's page says why, for example "The writer's turn
+  cannot be seen: no prompt recorded after Hive's message at 17:00, sent twice, and nothing new on
+  its branch".
 
 In Hive mode the sidebar has four groups: **In flight** (writing, checking, reviewing, landing, or
 paused), **Stopped**, **Landed today** (since midnight, your time, each with when) and **Earlier**,
