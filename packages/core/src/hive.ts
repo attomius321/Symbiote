@@ -213,6 +213,18 @@ export interface HiveSandboxSetting {
 }
 
 /**
+ * What the running reviewer's commands and Symbiote's runs of its tests reach besides the review's
+ * own folder (`hive.reviewer.reach`, decision 1380): nothing, or what the project's check reaches:
+ * this machine's network, its local servers and its programs' sockets, Docker's among them.
+ */
+export type HiveReviewReach = 'confined' | 'check';
+
+/** `GET /api/hive/reviewer/reach`: the project's; a workspace from an issue is confined whatever it says. */
+export interface HiveReachSetting {
+  reach: HiveReviewReach;
+}
+
+/**
  * Hive holds its next start of an agent (HV5, decisions 797–800): a window of Claude's subscription
  * at or over the threshold (`usage`), until it resets; or usage that could not be read for 15 min
  * (`unknown`), until a read succeeds. Kept in Hive's record of each workspace it held (`paused`).
