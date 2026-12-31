@@ -69,8 +69,9 @@ const NUCLEUS: PageAgentSpec = {
   prompt: (_root, text) => text,
   // Its name filled in, or told at the end (decision 685); a project's text from before V50 may
   // still hold {question}: filled with nothing. Alpha Ceph is told what Hive does (V86, 751), and
-  // of the issue queue while the label watch is on (decision 1154).
-  instructions: (root, name) => {
+  // of the issue queue while the label watch is on (decision 1154); without limits, what it may do
+  // and when, in place of what holds it to reading and to the person's word (NU12, decision 1402).
+  instructions: (root, name, free) => {
     const { text } = readPrompts(root);
     if (name !== NUCLEUS_NAMES.hive) return nucleusInstructions(text.nucleus, name);
     const watch = readWatchConfig(root);
@@ -78,9 +79,10 @@ const NUCLEUS: PageAgentSpec = {
     const hive = hiveNucleusText(text, {
       rounds,
       restarts,
+      free,
       ...(watch.on ? { queue: { label: watch.label, atOnce: readQueueConfig(root).atOnce } } : {}),
     });
-    return nucleusInstructions(text.nucleus, name, hive);
+    return nucleusInstructions(text.nucleus, name, hive, { free });
   },
   codex: (root) => ({ cwd: root, writes: false }),
   // As its gate opens them to Claude Code: the checkout and the open workspaces' worktrees.
