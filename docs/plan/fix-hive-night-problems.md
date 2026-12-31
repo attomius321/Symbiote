@@ -175,6 +175,7 @@ A clean-up goes without a Confirm where nothing can be lost, read in git as it g
 | Nucleus on Codex | It has no such hook: the same |
 | The person's own message during a check, from the page | It ends the check, as before; the page does not warn |
 | Work squashed or rebased on the forge | Its clean-up still asks: git does not show its commits in the other branch |
+| The person's own Clean Up on the page, of work that Hive landed in another branch or only answered | It still says that this is not merged, and keeps its branch. Alpha Ceph's takes both |
 | `check`: a container that the reviewer did not start | It could change it. It is told to touch only what it starts; nothing enforces that |
 | `check`: what the reviewer can read | It could send it: it has the network and the person's sign-in files, as the check has |
 | `check`: a review stopped halfway | Its containers stay, named `symbiote-review-…` |
@@ -254,4 +255,8 @@ review, after a fix:
 - A review's folder opens in 50 ms confined and in 68 to 81 ms with `check`.
 - On the real Claude Code (2.1.358, over stand-in workspaces) Alpha Ceph's turn went on 0.1 s after its
   answer, called `wait` and ended. A stop at 25.0 s had started its next turn at 26.5 s.
-@@checks@@
+- `pnpm check`, with 5,582 unit tests, and `pnpm build` pass. 14 tests of To Check's in a browser are
+  skipped here: this machine lacks the Chromium they need.
+- The browser tests ran on Chromium 1260: the viewer's 729 and the nexus's 41. One failed. It still
+  expected Hive to stop at once, where it now looks for two minutes (1364). It is corrected, and
+  passed with 138 others on the final code: Hive's, Settings', History's, Nucleus's and Live's.

@@ -240,7 +240,7 @@ While Hive is on, the app keeps the background, the theme and the accent colour 
 **Hive** beside the project's name says that it is on. States have the same colours in both modes:
 green for passed or landed, red for failed or stopped. Work in progress has a grey wheel.
 
-![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](../images/hive-settings.png)
+![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), its limits (the usage at which it pauses, a budget, the rounds and the restarts), and the running reviewer's model and what it reaches](../images/hive-settings.png)
 
 While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words. Alpha Ceph's
 instructions end with what Hive does with the workspaces it starts (`hive.nucleus`) and, while the
