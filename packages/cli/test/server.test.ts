@@ -4108,20 +4108,17 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
   it("answers the setting and turns the person's choice on and off; the MCP follows it", async () => {
     const own = switchOf(false);
     const server = await start({ nucleusStart: own, hive: switchOf(false) });
-    expect(await read(server)).toEqual({ withoutConfirm: false, own: false, hive: false });
+    const off = { withoutConfirm: false, own: false, hive: false, limits: true };
+    expect(await read(server)).toEqual(off);
     expect(await instructions(server, 'nucleus')).not.toContain('starts at once');
     const turned = await turn(server, '{"on":true}');
     expect(turned.status).toBe(200);
-    expect(await turned.json()).toEqual({ withoutConfirm: true, own: true, hive: false });
+    expect(await turned.json()).toEqual({ ...off, withoutConfirm: true, own: true });
     expect(own.value).toBe(true);
     expect(await instructions(server, 'nucleus')).toContain('start_workspace starts at once');
     // An agent through symbiote mcp reads today's words.
     expect(await instructions(server)).not.toContain('starts at once');
-    expect(await (await turn(server, '{"on":false}')).json()).toEqual({
-      withoutConfirm: false,
-      own: false,
-      hive: false,
-    });
+    expect(await (await turn(server, '{"on":false}')).json()).toEqual(off);
   });
 
   it('is on while Hive is on, and not changed then: 409, the choice kept', async () => {
@@ -4133,7 +4130,8 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
       state: () => Promise.resolve({ proven: true as const, pid: 100, session: 's' }),
     };
     const server = await start({ nucleusStart: own, hive, nucleusProof: proven });
-    expect(await read(server)).toEqual({ withoutConfirm: true, own: false, hive: true });
+    const on = { withoutConfirm: true, own: false, hive: true, limits: true };
+    expect(await read(server)).toEqual(on);
     expect(await instructions(server, 'nucleus')).toContain('Hive mode is on');
     // The key alone, from a process the kernel does not prove Alpha Ceph's: its starts ask.
     const unproven = await start({ nucleusStart: own, hive });
@@ -4143,7 +4141,7 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
     expect(((await refused.json()) as { error: string }).error).toContain('Hive mode is on');
     expect(own.value).toBe(false);
     hive.value = false;
-    expect(await read(server)).toEqual({ withoutConfirm: false, own: false, hive: false });
+    expect(await read(server)).toEqual({ ...on, withoutConfirm: false, hive: false });
   });
 
   it("refuses a write without Symbiote's header or with a wrong body", async () => {
@@ -4225,15 +4223,21 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
       const orchestrator = groupsOf();
       const server = await start({
         repository: { ...repository, orchestrator },
+        nucleusStart: switchOf(false),
         hive: switchOf(true),
       });
       const on = await post(server, '{"limits":true}');
       expect(on.status).toBe(200);
       expect(await on.json()).toMatchObject({ limits: true, hive: true });
       expect(orchestrator.limited).toBe(true);
+      // Its page's setting says what waits, by the same switch.
+      const starts = async () =>
+        (await fetch(new URL('/api/nucleus/start-confirm', server.url))).json();
+      expect(await starts()).toMatchObject({ limits: true });
       expect(await (await post(server, '{"limits":false}')).json()).toMatchObject({
         limits: false,
       });
+      expect(await starts()).toMatchObject({ limits: false });
       // The person's own brake: neither its bridge nor a word that is not a yes or a no moves it.
       expect((await post(server, '{"limits":true}', BRIDGE)).status).toBe(403);
       expect((await post(server, '{"limits":"no"}')).status).toBe(400);

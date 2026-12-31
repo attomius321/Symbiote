@@ -309,7 +309,8 @@ const HIVE_LIMITS =
   'answers ran out ' +
   // Decision 1370: the person's setting, not a fixed once.
   "and its note shows a way on; each kind of stop gets {restarts} without the person's Confirm " +
-  '(Settings → Hive Mode → Limits, Restarts without you). An agent started again is told its ' +
+  '(Settings → Hive Mode → Alpha Ceph as orchestrator, Restarts without you). An agent started ' +
+  'again is told its ' +
   // Decision 1390: it had sent the open findings itself.
   'brief, what its branch holds, why Hive stopped and what was open then: send it none of that. ' +
   "While a call waits for the person's " +
@@ -656,9 +657,13 @@ export const DEFAULT_PROMPTS: Readonly<Record<PromptKey, string>> = {
 export function nucleusAbout(name: string): string {
   return (
     `${name}’s system prompt, from a conversation’s start: appended to Claude Code’s, Codex’s ` +
-    'developer instructions. The person’s words follow, in its terminal. Whatever it says, it ' +
-    'changes no file, and approves or merges only on your Confirm; it starts a workspace only on ' +
-    'it too, unless Start workspaces without a Confirm is on, above, or Hive mode is.'
+    'developer instructions. The person’s words follow, in its terminal. ' +
+    (name === NUCLEUS_NAMES.hive
+      ? `What it may do is set in Hive Mode, under ${name} as orchestrator. Without limits it is ` +
+        'not given Symbiote’s paragraphs here that hold it to reading and to your Confirm.'
+      : 'Whatever it says, it changes no file, and approves or merges only on your Confirm; it ' +
+        'starts a workspace only on it too, unless Start workspaces without a Confirm is on, ' +
+        'above, or Hive mode is.')
   );
 }
 

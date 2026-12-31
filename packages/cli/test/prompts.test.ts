@@ -569,12 +569,18 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
       { name: 'name', about: 'its name: Nucleus, or Alpha Ceph while Hive mode is on' },
     ]);
     expect(nucleus?.about).toMatch(/^Nucleus’s system prompt/);
+    expect(nucleus?.about).toContain('Whatever it says, it changes no file');
     const hive = promptSettingsService(await openRepo(repo.root), {
       hive: () => Promise.resolve(true),
     });
     const named = (await hive.prompts()).prompts.find((p) => p.key === 'nucleus');
     expect(named?.about).toMatch(/^Alpha Ceph’s system prompt/);
     expect(named?.about).not.toContain('Nucleus');
+    // What Alpha Ceph may do is the person's switch, with limits or without (NU12).
+    expect(named?.about).toContain(
+      'What it may do is set in Hive Mode, under Alpha Ceph as orchestrator. Without limits it is not given Symbiote’s paragraphs here that hold it to reading and to your Confirm.',
+    );
+    expect(named?.about).not.toContain('changes no file');
   });
 });
 

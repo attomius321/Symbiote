@@ -3,6 +3,8 @@ import {
   GROUPS,
   GROUP_HELP,
   GROUP_NAMES,
+  limitsHelp,
+  limitsSaved,
   proofWords,
   savedWords,
 } from '../src/settings/orchestrator-words.js';
@@ -41,6 +43,35 @@ describe('Alpha Ceph as orchestrator, in words', () => {
     );
     expect(savedWords('agents', false, true)).toBe(
       'Saved. Starting an agent again waits for your Confirm.',
+    );
+  });
+});
+
+// NU12 (decisions 1395, 1397): the switch over the groups, which show only with limits.
+describe('Alpha Ceph without limits, in words', () => {
+  it('says what the switch does, on and off', () => {
+    expect(limitsHelp(false)).toBe(
+      'It can do here what you can: any file and command, every action of Symbiote’s and these settings, with no Confirm. It is told to go outside Hive’s way only when you ask or in an emergency. Its Activity shows every call.',
+    );
+    expect(limitsHelp(true)).toBe(
+      'It reads, runs commands that only read, and acts through Symbiote: what is on below without your Confirm, within Hive’s limits, the rest with it.',
+    );
+  });
+
+  it('says what a save did, and what an open conversation still has', () => {
+    // Put on, they hold from its next call, whatever its conversation started with.
+    expect(limitsSaved(true, { hive: true })).toBe(
+      'Saved. The limits hold from Alpha Ceph’s next call.',
+    );
+    expect(limitsSaved(true, { hive: false })).toBe(
+      'Saved. Alpha Ceph has these limits once Hive mode is on.',
+    );
+    // Taken off: Symbiote's actions at once; its own tools come with a conversation.
+    expect(limitsSaved(false, { hive: true })).toBe(
+      'Saved. Nothing Alpha Ceph does through Symbiote waits for you now. A conversation that started with limits gets every tool with New Conversation, on its page.',
+    );
+    expect(limitsSaved(false, { hive: false })).toBe(
+      'Saved. Alpha Ceph has no limits once Hive mode is on.',
     );
   });
 });

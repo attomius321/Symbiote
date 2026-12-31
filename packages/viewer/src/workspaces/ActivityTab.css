@@ -201,6 +201,18 @@ summary.activity-line:hover {
   white-space: nowrap;
 }
 
+/* A Confirm's words are a sentence: once its tool's name has given way they do too, and what became
+   of it stays whole, "Past a limit" above all (NU12). The name gives way so much sooner that the
+   words lose no fraction of a pixel to it. */
+.activity-group.kind-confirm .activity-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.activity-group.kind-confirm .activity-summary {
+  flex-shrink: 1000000;
+}
+
 /* What only marks the way — the workspace made, a session's start and end, a notice — is quiet. */
 .activity-group:is(.kind-made, .kind-session, .kind-notice, .kind-unknown, .kind-end.status-done)
   .activity-title {

@@ -149,6 +149,8 @@ describe('settingsNav (fix/settings-page)', () => {
     prompt({ key: 'hive.check', group: 'Hive', title: 'Check failed' }),
     prompt({ key: 'hive.reviewer', group: 'Hive', title: 'Reviewer' }),
     prompt({ key: 'hive.nucleus', group: 'Hive', title: 'Alpha Ceph' }),
+    prompt({ key: 'hive.limits', group: 'Hive', title: 'Alpha Ceph with limits' }),
+    prompt({ key: 'hive.free', group: 'Hive', title: 'Alpha Ceph without limits' }),
   ];
   const shape = (sections: NavSection[]) =>
     sections.map(({ name, entries, folds }) => [
@@ -202,7 +204,7 @@ describe('settingsNav (fix/settings-page)', () => {
         'Prompts',
         [],
         [
-          ['Hive', ['hive.start', 'hive.check', 'hive.nucleus']],
+          ['Hive', ['hive.start', 'hive.check', 'hive.nucleus', 'hive.limits', 'hive.free']],
           ['Workspaces', ['start.feature', 'start.fix', 'plan.first']],
           ['Reviews', ['verdict.approve', 'reviews']],
         ],

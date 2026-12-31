@@ -118,7 +118,8 @@ export const GROUP_NAMES: Record<OrchestratorGroup, string> = {
 };
 
 /** Where the person sets how many restarts go without a Confirm (decisions 1359, 1370). */
-export const RESTARTS_SETTING = 'Settings → Hive Mode → Limits, Restarts without you';
+export const RESTARTS_SETTING =
+  'Settings → Hive Mode → Alpha Ceph as orchestrator, Restarts without you';
 
 /**
  * What each orchestrated tool does at once, its limit (decision 1124), as its description says;

@@ -148,7 +148,8 @@ export function HiveQuestion({
             })}
           </ul>
           <p className="hq-note">
-            Nucleus becomes Alpha Ceph and is told what Hive does: its conversation starts again.
+            Nucleus becomes Alpha Ceph, in a new conversation. Alpha Ceph can do on this machine
+            what you can, with no Confirm, unless you keep limits on it in Settings → Hive Mode.
             Hive waits to turn on while Nucleus is answering or waiting on you.
           </p>
         </div>

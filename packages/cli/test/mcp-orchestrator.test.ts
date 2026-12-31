@@ -123,13 +123,13 @@ describe("each tool's limit (decisions 1123, 1124)", () => {
         restart,
       ),
     ).toBe(
-      "Hive stopped fix/a a 4th time for its rounds ran out, past the 3 restarts each kind of stop gets without a Confirm (Settings → Hive Mode → Limits, Restarts without you): starting it again once more is the person's choice",
+      "Hive stopped fix/a a 4th time for its rounds ran out, past the 3 restarts each kind of stop gets without a Confirm (Settings → Hive Mode → Alpha Ceph as orchestrator, Restarts without you): starting it again once more is the person's choice",
     );
     // None set: the first stop asks too.
     expect(
       await because({ restarts: 0, facts: stopped(['failed']) }, 'restart_agent', restart),
     ).toBe(
-      "Hive stopped fix/a for its agent failed, and no restart goes without a Confirm (Settings → Hive Mode → Limits, Restarts without you): starting it again is the person's choice",
+      "Hive stopped fix/a for its agent failed, and no restart goes without a Confirm (Settings → Hive Mode → Alpha Ceph as orchestrator, Restarts without you): starting it again is the person's choice",
     );
     // However many are set, a stop only the person resolves asks.
     expect(

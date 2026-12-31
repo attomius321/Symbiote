@@ -5,11 +5,15 @@ import type { GitRepo } from '@symbiote/core';
 import { repositorySwitch, type HiveRecord } from './hive.js';
 import { WorkspaceRefused } from './workspace-record.js';
 
-/** `GET /api/nucleus/start-confirm`: what holds now, the person's own choice, Hive mode. */
+/**
+ * `GET /api/nucleus/start-confirm`: what holds now, the person's own choice, Hive mode; and whether
+ * the person keeps limits on Alpha Ceph (NU12), without which nothing it does waits.
+ */
 export interface NucleusStartState {
   withoutConfirm: boolean;
   own: boolean;
   hive: boolean;
+  limits: boolean;
 }
 
 /** The setting as the MCP and Settings read it. */
@@ -30,8 +34,15 @@ export function repositoryNucleusStart(
   return repositorySwitch(repo, cacheDir, 'nucleus-start.json', { now });
 }
 
-/** The setting `own` with Hive mode's record `hive` over it; a record that fails reads as off. */
-export function nucleusStart(own: HiveRecord, hive?: HiveRecord): NucleusStart {
+/**
+ * The setting `own` with Hive mode's record `hive` over it; a record that fails reads as off, and
+ * `limits` that cannot be read as kept.
+ */
+export function nucleusStart(
+  own: HiveRecord,
+  hive?: HiveRecord,
+  limits: () => Promise<boolean> = () => Promise.resolve(true),
+): NucleusStart {
   const on = (record?: HiveRecord) => record?.on().catch(() => false) ?? Promise.resolve(false);
   return {
     async why() {
@@ -39,8 +50,12 @@ export function nucleusStart(own: HiveRecord, hive?: HiveRecord): NucleusStart {
       return (await on(own)) ? 'setting' : undefined;
     },
     async read() {
-      const [mine, hiving] = await Promise.all([on(own), on(hive)]);
-      return { withoutConfirm: mine || hiving, own: mine, hive: hiving };
+      const [mine, hiving, limited] = await Promise.all([
+        on(own),
+        on(hive),
+        limits().catch(() => true),
+      ]);
+      return { withoutConfirm: mine || hiving, own: mine, hive: hiving, limits: limited };
     },
     async set(value) {
       if (await on(hive)) {

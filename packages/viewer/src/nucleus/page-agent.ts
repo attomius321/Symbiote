@@ -46,12 +46,15 @@ export interface PageAgentWords extends Pick<
  * (Nucleus on its page, Scribe on Skills); nothing while its terminal just takes the next question.
  * A conversation started under another name says so once nothing is more urgent: Scout's (NU1,
  * decision 591) keeps that one's tools, without the web; Alpha Ceph's and Nucleus's (decision 686)
- * the name its prompt gave it. `live`: what it does now, where its activity is read.
+ * the name its prompt gave it. So does Alpha Ceph's of Claude Code when it started with limits the
+ * person has since taken off (NU12): `limits`, whether they are kept, null while it is not known.
+ * `live`: what it does now, where its activity is read.
  */
 export function pageAgentCapsule(
   conversation: PageAgentConversation | null,
   name: string,
   live?: LiveActivity | null,
+  limits: boolean | null = null,
 ): PageAgentWords | null {
   if (!conversation) return null;
   const now = live
@@ -109,6 +112,15 @@ export function pageAgentCapsule(
       renew: true,
     };
   }
+  const alpha = name === nucleusName(true);
+  if (alpha && limits === false && conversation.kind === 'claude' && !conversation.free) {
+    return {
+      tone: 'note',
+      word: 'Started with limits',
+      says: 'Its session still has only the tools that read. A new conversation has every tool.',
+      renew: true,
+    };
+  }
   if (conversation.state !== 'stopped') return null;
   return {
     tone: 'idle',
@@ -116,6 +128,20 @@ export function pageAgentCapsule(
     says: 'Opening its terminal continues the conversation.',
     terminal: true,
   };
+}
+
+/**
+ * What Nucleus may do, as its page's "?" says it: by Confirms with Hive off; as Alpha Ceph by what
+ * Settings lets it do at once, or anything, in a conversation without limits (`free`, NU12).
+ */
+export function nucleusMay(name: string, { hive, free }: { hive: boolean; free: boolean }): string {
+  if (hive && free) {
+    return `${name} stands in for you while Hive mode is on: it can do on this machine what you can, and nothing it does waits for your Confirm. It is told to go outside Hive’s way only when you ask or in an emergency. Its Activity shows every call.`;
+  }
+  const asks = hive
+    ? 'what Settings → Hive Mode does not let it do at once'
+    : 'a start, a verdict, a merge or a clean-up first';
+  return `${name} reads this checkout’s files and history, searches the web and reads pages, and changes no file; it acts through Symbiote, and asks you to confirm ${asks}.`;
 }
 
 /**

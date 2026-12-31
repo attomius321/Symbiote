@@ -1,6 +1,11 @@
 import type { PageAgentConversation } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
-import { nextNucleusMark, pageAgentCapsule, runsOn } from '../src/nucleus/page-agent.js';
+import {
+  nextNucleusMark,
+  nucleusMay,
+  pageAgentCapsule,
+  runsOn,
+} from '../src/nucleus/page-agent.js';
 
 describe("the sidenav's mark for Nucleus (V35, decision 238)", () => {
   it('says working while Nucleus answers, wherever the person is', () => {
@@ -116,6 +121,58 @@ describe("a page agent in the toolbar's middle", () => {
     expect(said('stopped', scout)?.word).toBe('Started as Scout');
     expect(said('needs-you', scout)?.word).toBe('Nucleus waits for you');
     expect(said('working', scout)?.word).toBe('Nucleus is answering');
+  });
+
+  // NU12 (decision 1397): a conversation keeps the tools it started with.
+  it('says Alpha Ceph’s conversation started with limits it no longer has, once nothing is more urgent', () => {
+    const capsule = (
+      state: PageAgentConversation['state'],
+      more: Partial<PageAgentConversation> = {},
+      limits: boolean | null = false,
+    ) =>
+      pageAgentCapsule(
+        conversation(state, { name: 'Alpha Ceph', ...more }),
+        'Alpha Ceph',
+        null,
+        limits,
+      );
+    expect(capsule('answered')).toEqual({
+      tone: 'note',
+      word: 'Started with limits',
+      says: 'Its session still has only the tools that read. A new conversation has every tool.',
+      renew: true,
+    });
+    expect(capsule('stopped')?.word).toBe('Started with limits');
+    expect(capsule('working')?.word).toBe('Alpha Ceph is answering');
+    // Started without; the limits kept, or not known yet; Codex, which always keeps them.
+    expect(capsule('answered', { free: true })).toBeNull();
+    expect(capsule('answered', {}, true)).toBeNull();
+    expect(capsule('answered', {}, null)).toBeNull();
+    expect(capsule('answered', { kind: 'codex' })).toBeNull();
+    // Another name says more: the next conversation has both.
+    expect(pageAgentCapsule(conversation('answered'), 'Alpha Ceph', null, false)?.word).toBe(
+      'Started as Nucleus',
+    );
+    // Nucleus's own, with Hive off: its limits are not a choice.
+    expect(pageAgentCapsule(conversation('answered'), 'Nucleus', null, false)).toBeNull();
+  });
+});
+
+// NU12: the "?" of its page says what holds for this conversation, not for some other mode's.
+describe('what Nucleus may do, on its page', () => {
+  it('reads and asks, with Hive off', () => {
+    expect(nucleusMay('Nucleus', { hive: false, free: false })).toBe(
+      'Nucleus reads this checkout’s files and history, searches the web and reads pages, and changes no file; it acts through Symbiote, and asks you to confirm a start, a verdict, a merge or a clean-up first.',
+    );
+  });
+
+  it('as Alpha Ceph does what Settings lets it with limits, and what the person can without', () => {
+    expect(nucleusMay('Alpha Ceph', { hive: true, free: false })).toBe(
+      'Alpha Ceph reads this checkout’s files and history, searches the web and reads pages, and changes no file; it acts through Symbiote, and asks you to confirm what Settings → Hive Mode does not let it do at once.',
+    );
+    expect(nucleusMay('Alpha Ceph', { hive: true, free: true })).toBe(
+      'Alpha Ceph stands in for you while Hive mode is on: it can do on this machine what you can, and nothing it does waits for your Confirm. It is told to go outside Hive’s way only when you ask or in an emergency. Its Activity shows every call.',
+    );
   });
 });
 

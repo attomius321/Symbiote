@@ -248,7 +248,7 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   // Off: what Hive does, and the filled Turn On Hive Mode.
   await expect(editor.locator('.page-line')).toHaveText(/^Off for /);
   await expect(editor.getByRole('button', { name: 'Turn on Hive mode' })).toHaveClass('button');
-  const rows = (group: string) => editor.getByRole('group', { name: group });
+  const rows = (group: string) => editor.getByRole('group', { name: group, exact: true });
   await expect(rows('Landing')).toContainText('Lands through');
   await expect(rows('Landing')).toContainText('The check');
   await expect(rows('Landing')).toContainText('pnpm check');
@@ -282,9 +282,6 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   await expect(editor.getByRole('button', { name: 'Turn off Hive' })).toHaveClass(/\bdanger\b/);
   await expect(rows('Limits').getByRole('combobox', { name: 'Rounds per workspace' })).toHaveValue(
     '5',
-  );
-  await expect(rows('Limits').getByRole('combobox', { name: 'Restarts without you' })).toHaveValue(
-    '1',
   );
 
   // The reviewer's model and effort are set here, its prompt on its own page.
