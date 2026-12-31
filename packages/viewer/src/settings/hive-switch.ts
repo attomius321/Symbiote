@@ -115,6 +115,25 @@ export function pauseChoices(current: number | false): { value: string; label: s
   ];
 }
 
+/** The rounds, and Alpha Ceph's restarts, Settings offers (decisions 1358, 1359). */
+const ROUNDS = [1, 2, 3, 4, 5, 6, 8, 10];
+const RESTARTS = [0, 1, 2, 3, 5, 10];
+
+/** Settings' choices of a count, the project's own among them; the default says so. */
+function countChoices(offered: readonly number[], current: number, by: number) {
+  const listed = offered.includes(current) ? offered : [...offered, current].sort((a, b) => a - b);
+  return listed.map((n) => ({
+    value: String(n),
+    label: `${n === 0 ? 'None' : n}${n === by ? ' (default)' : ''}`,
+  }));
+}
+
+/** Settings' choices for `hive.rounds`: 5 unless set. */
+export const roundChoices = (current: number) => countChoices(ROUNDS, current, 5);
+
+/** Settings' choices for `hive.restarts`: 1 unless set. */
+export const restartChoices = (current: number) => countChoices(RESTARTS, current, 1);
+
 /** What the threshold does, or why nothing pauses Hive (HV5, decisions 797, 799). */
 export function pauseAtWords(setting: Pick<HivePacingSetting, 'pauseAt' | 'read'>): string {
   if (!setting.read) {
@@ -189,13 +208,12 @@ export const checkSource = (source: string) =>
 export function hiveReadiness({
   state,
   pacing,
-  rounds,
 }: {
   state:
     | (Pick<HiveState, 'normal' | 'check'> & Partial<Pick<HiveState, 'untrusted' | 'nucleus'>>)
     | null;
-  pacing: (Pick<HivePacingSetting, 'pauseAt' | 'budget'> & Partial<HivePacingSetting>) | null;
-  rounds: number;
+  pacing:
+    (Pick<HivePacingSetting, 'pauseAt' | 'budget' | 'rounds'> & Partial<HivePacingSetting>) | null;
 }): { items: ReadyItem[]; ready: boolean } {
   const check: ReadyItem = !state
     ? { key: 'check', mark: 'fail', text: 'A check is set', detail: 'reading…', reading: true }
@@ -236,7 +254,7 @@ export function hiveReadiness({
     detail: [
       !pacing || pacing.pauseAt === false ? 'no pause' : `pauses at ${pacing.pauseAt} %`,
       pacing?.budget != null ? `$${pacing.budget.toFixed(2)} a workspace` : 'no budget',
-      plural(rounds, 'round'),
+      ...(pacing ? [plural(pacing.rounds, 'round')] : []),
     ].join(', '),
   };
   const access: ReadyItem = {

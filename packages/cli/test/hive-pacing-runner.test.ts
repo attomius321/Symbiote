@@ -235,12 +235,17 @@ function repository(checks: string[], hive?: Record<string, unknown>) {
   repo.git('config', 'user.name', 'Ada');
   repos.push(repo);
   folders.push(join(dirname(repo.root), `${basename(repo.root)}.worktrees`));
+  setConfig(repo, checks, hive);
+  return repo;
+}
+
+/** The project's settings, as given: `merge.checks` and `hive`. */
+function setConfig(repo: TestRepo, checks: string[], hive?: Record<string, unknown>) {
   mkdirSync(join(repo.root, 'symbiote'), { recursive: true });
   writeFileSync(
     join(repo.root, 'symbiote', 'config.json'),
     `${JSON.stringify({ merge: { checks }, ...(hive ? { hive } : {}) })}\n`,
   );
-  return repo;
 }
 
 /** Claude's numbers as read at `read`: the 5-hour window at `session` %, resetting at `resets`. */
@@ -853,13 +858,52 @@ describe('what writers left running (HV7a, decisions 1095, 1096)', () => {
     const worktree = await s.start('feature/stops');
     const runner = s.runner();
     await look(runner);
-    // Three turns whose check fails: the rounds spent, Hive stops.
-    for (let round = 1; round <= 3; round++) {
+    // Five turns whose check fails, the rounds of a project that sets none (1358): Hive stops.
+    for (let round = 1; round <= 5; round++) {
+      expect((await readHive(s.where, 'feature/stops'))?.step).toBe('writing');
       await s.fake.endTurn(worktree, { files: { [`f${round}.txt`]: '1\n' } });
       await look(runner, 3);
     }
-    expect(await readHive(s.where, 'feature/stops')).toMatchObject({ step: 'stuck' });
+    expect(await readHive(s.where, 'feature/stops')).toMatchObject({
+      step: 'stuck',
+      stop: 'rounds',
+      round: 5,
+      rounds: 5,
+      note: 'the check failed 5 times: false',
+    });
     expect(s.left).toHaveBeenCalledWith(worktree, ['session-1']);
+  });
+});
+
+describe('the rounds (decision 1358)', () => {
+  it("are the project's as each round ends: raised, a workspace at its last goes on; lowered, it stops", async () => {
+    const repo = repository(['false'], { rounds: 1 });
+    const s = await setup(repo);
+    await s.turn(true);
+    const worktree = await s.start('feature/more');
+    expect(await readHive(s.where, 'feature/more')).toMatchObject({ rounds: 1 });
+    expect(s.fake.start.mock.calls[0]?.[0].prompt).toContain('up to 1 round');
+    const runner = s.runner();
+    await look(runner);
+    // Raised while its writer works on what was its last round.
+    setConfig(repo, ['false'], { rounds: 3 });
+    await s.fake.endTurn(worktree, { files: { 'one.txt': '1\n' } });
+    await look(runner, 3);
+    expect(await readHive(s.where, 'feature/more')).toMatchObject({
+      step: 'writing',
+      round: 2,
+      rounds: 3,
+    });
+    // Lowered: the round it is on is its last.
+    setConfig(repo, ['false'], { rounds: 2 });
+    await s.fake.endTurn(worktree, { files: { 'two.txt': '2\n' } });
+    await look(runner, 3);
+    expect(await readHive(s.where, 'feature/more')).toMatchObject({
+      step: 'stuck',
+      stop: 'rounds',
+      round: 2,
+      rounds: 2,
+    });
   });
 });
 

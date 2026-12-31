@@ -10,6 +10,8 @@
   "limits": {
     "pauseAt": 90,
     "budget": null,
+    "rounds": 3,
+    "restarts": 1,
     "read": true
   }
 }

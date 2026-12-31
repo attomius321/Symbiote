@@ -23,7 +23,7 @@ export const GROUP_NAMES: Record<OrchestratorGroup, string> = {
 /** What each group lets Alpha Ceph do at once, within Hive's limits. */
 export const GROUP_HELP: Record<OrchestratorGroup, string> = {
   agents:
-    'Start a workspace’s agent again after Hive stopped it: once for each kind of stop, never past a budget, the usage pause, a host the sandbox refused or a landing Hive gave up.',
+    'Start a workspace’s agent again after Hive stopped it: as many times for each kind of stop as Restarts without you says, never past a budget, the usage pause, a host the sandbox refused or a landing Hive gave up.',
   merges:
     'Queue, check again, merge again, answer the merger, land and take out of the queue a Hive workspace’s merges: approvals only at a commit Hive’s check passed on, queued as Hive’s.',
   verdicts:

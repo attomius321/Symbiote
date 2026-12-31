@@ -410,7 +410,9 @@ export {
   type HiveLogStep,
   type HiveReview,
   type HiveRunEnd,
+  type HiveOpen,
   type HiveStep,
+  type HiveStop,
   type WorkspaceHive,
   type WorkspaceHiveDetail,
 } from './hive.js';

@@ -50,6 +50,7 @@ export function hiveLand(
     roundsAgain,
     save,
     stamp,
+    stop: stopFor,
     turnOf,
     checking,
     openRequest,
@@ -66,6 +67,7 @@ export function hiveLand(
     | 'roundsAgain'
     | 'save'
     | 'stamp'
+    | 'stop'
     | 'turnOf'
   > &
     Pick<HiveCheckSteps, 'checking'> &
@@ -160,8 +162,8 @@ export function hiveLand(
       if (gate.seen === 'ended' || onRecord.state === 'merged') return;
       record = (await readHive(where, branch)) ?? record;
     }
-    const stop = async (note: string, kind: HiveStopKind = 'landing') =>
-      void (await moveTo(where, record, { step: 'stuck', note }, 'stuck', { note, stop: kind }));
+    const stop = (note: string, kind: HiveStopKind = 'landing') =>
+      stopFor(where, record, kind, note);
     if (unpushed) {
       // Open, or none: a request needs the branch on the forge (792).
       return stop(`the branch was not pushed to origin: ${record.pushed?.error ?? 'not pushed'}`);
@@ -294,11 +296,7 @@ export function hiveLand(
       const note = `its landing in ${last.into} was taken out of the merge queue`;
       const done: HiveLanding = { ...last, outcome: 'failed', ended: stamp(), message: note };
       delete done.state;
-      await moveTo(where, replace(done), { step: 'stuck', note }, 'stuck', {
-        note,
-        stop: 'landing',
-      });
-      return;
+      return stopFor(where, replace(done), 'landing', note);
     }
     if (entry.state === 'landed') {
       const done: HiveLanding = {

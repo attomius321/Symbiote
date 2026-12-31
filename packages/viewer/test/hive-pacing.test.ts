@@ -14,7 +14,14 @@ import {
   stepWords,
   windowWords,
 } from '../src/workspaces/hive-rounds.js';
-import { budgetOf, budgetWords, pauseAtWords, pauseChoices } from '../src/settings/hive-switch.js';
+import {
+  budgetOf,
+  budgetWords,
+  pauseAtWords,
+  pauseChoices,
+  restartChoices,
+  roundChoices,
+} from '../src/settings/hive-switch.js';
 import { transitionNotice } from '../src/workspaces/transitions.js';
 import { allRows, workspaceGroups } from '../src/workspaces/workspace-groups.js';
 import { workspaceNext } from '../src/workspaces/workspace-next.js';
@@ -223,6 +230,29 @@ describe("Settings' pacing", () => {
       '95',
       '100',
     ]);
+  });
+
+  it('offers rounds and restarts, their defaults named, the project’s own among them (1358, 1359)', () => {
+    expect(roundChoices(5).map((c) => c.label)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5 (default)',
+      '6',
+      '8',
+      '10',
+    ]);
+    expect(roundChoices(7).map((c) => c.value)).toContain('7');
+    expect(restartChoices(1).map((c) => c.label)).toEqual([
+      'None',
+      '1 (default)',
+      '2',
+      '3',
+      '5',
+      '10',
+    ]);
+    expect(restartChoices(4).map((c) => c.value)).toEqual(['0', '1', '2', '3', '4', '5', '10']);
   });
 
   it('says what the threshold does, or why nothing pauses Hive', () => {

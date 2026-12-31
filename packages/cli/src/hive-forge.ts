@@ -54,7 +54,8 @@ export function hiveForge(
     moveTo,
     save,
     stamp,
-  }: Pick<HiveRoundSteps, 'event' | 'landingFailed' | 'moveTo' | 'save' | 'stamp'>,
+    stop: stopFor,
+  }: Pick<HiveRoundSteps, 'event' | 'landingFailed' | 'moveTo' | 'save' | 'stamp' | 'stop'>,
 ) {
   const { checks, lander, now, repo, requestPollMs, reviews, workspaces } = ctx;
   /**
@@ -84,8 +85,8 @@ export function hiveForge(
     const record = await readHive(where, branch);
     if (!record || ctx.closed) return;
     const prior = record.request;
-    const stop = async (note: string, kind: HiveStopKind = 'landing') =>
-      void (await moveTo(where, record, { step: 'stuck', note }, 'stuck', { note, stop: kind }));
+    const stop = (note: string, kind: HiveStopKind = 'landing') =>
+      stopFor(where, record, kind, note);
     if (prior?.state === 'closed')
       return stop(`its ${requestWords(prior)} was closed without a merge`, 'request-closed');
     // Never a new request while the record holds one not seen closed: only the one the gate read
@@ -406,7 +407,7 @@ export function hiveForge(
     await event(where, record.branch, 'request-closed', { number: request.number });
     if (record.step !== 'landing') return save(where, after);
     const note = `its ${requestWords(request)} was closed without a merge`;
-    await moveTo(where, after, { step: 'stuck', note }, 'stuck', { note, stop: 'request-closed' });
+    await stopFor(where, after, 'request-closed', note);
   }
 
   /**

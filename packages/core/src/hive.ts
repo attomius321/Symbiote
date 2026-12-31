@@ -16,6 +16,31 @@ export type HiveStep =
   'writing' | 'checking' | 'reviewing' | 'landing' | 'stuck' | 'landed' | 'answered';
 
 /**
+ * Why Hive stopped a workspace, in a word (HV11, decision 1072): `check` (decision 1367) is a
+ * check that fails where the writer changed nothing: the machine's, or the project's own.
+ */
+export type HiveStop =
+  | 'rounds'
+  | 'budget'
+  | 'asked'
+  | 'failed'
+  | 'request-closed'
+  | 'landing'
+  | 'unseen'
+  | 'sandbox'
+  | 'check';
+
+/**
+ * What Hive had asked of the writer, or was about to ask, when it stopped (decision 1366): the
+ * message by its prompt's key. A writer started again is told it.
+ */
+export interface HiveOpen {
+  key: string;
+  text: string;
+  at: string;
+}
+
+/**
  * A landing Hive tried (HV4, decisions 767–769): its approval queued through the merge queue, and
  * how it ended. In flight while it has no `outcome`.
  */
@@ -228,12 +253,15 @@ export interface HiveSpend {
 
 /**
  * `GET /api/hive/pacing` (HV5, decisions 797–801): the threshold (`false`: Hive does not pause by
- * usage), the budget per workspace (null: none), whether usage is read (`SYMBIOTE_USAGE=off`: no),
- * and Hive's pause now, if any.
+ * usage), the budget per workspace (null: none), the rounds before Hive stops one (1358), Alpha
+ * Ceph's restarts for one kind of stop without a Confirm (1359), whether usage is read
+ * (`SYMBIOTE_USAGE=off`: no), and Hive's pause now, if any.
  */
 export interface HivePacingSetting {
   pauseAt: number | false;
   budget: number | null;
+  rounds: number;
+  restarts: number;
   read: boolean;
   pause?: HivePause;
 }
@@ -447,6 +475,9 @@ export interface WorkspaceHive {
   review?: Pick<HiveReview, 'round' | 'at' | 'verdict'> & { kept: number; unproven?: number };
   /** Why it stopped for the person, or what it landed without (no check found). */
   note?: string;
+  /** Stopped: the kind of stop, and when (decision 1361). */
+  stop?: HiveStop;
+  stopped?: string;
   /** What it runs now, while Hive is on and checks or reviews (decision 697). */
   live?: HiveLive;
   /** Hive is off: the step waits for it (decision 655). */
@@ -499,6 +530,10 @@ export interface WorkspaceHiveDetail {
   /** The commit checked and reviewed: the one Land approves. */
   checked?: string;
   note?: string;
+  /** Stopped: the kind of stop (decision 1361). */
+  stop?: HiveStop;
+  /** What was open when it stopped, until the writer's next turn ends (decision 1366). */
+  open?: HiveOpen;
   checks: HiveCheck[];
   reviews: HiveReview[];
   /** What it runs now, while Hive is on and checks or reviews (decision 697). */

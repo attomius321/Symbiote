@@ -257,7 +257,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       'prompt without {hive}.',
     placeholders: [
       { name: 'check', about: 'the check Symbiote runs: its commands, or that none is set' },
-      { name: 'rounds', about: 'how many rounds before Hive stops for the person: 3' },
+      { name: 'rounds', about: 'how many rounds before Hive stops: hive.rounds, 5 unless set' },
     ],
     max: MAX_LINE,
   },
@@ -379,7 +379,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       'What Alpha Ceph is told of Hive, at its instructions’ end while Hive mode is on: given to ' +
       'each conversation that starts as Alpha Ceph.',
     placeholders: [
-      { name: 'rounds', about: 'how many rounds before Hive stops for the person: 3' },
+      { name: 'rounds', about: 'how many rounds before Hive stops: hive.rounds, 5 unless set' },
       {
         name: 'queue',
         about: 'the prompt Issue queue while the label watch is on; else its line goes',

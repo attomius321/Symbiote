@@ -14,6 +14,7 @@ import { Loading } from '../ui/Loading.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { getJson } from '../ui/http.js';
 import { HexagonIcon, ShieldIcon } from '../ui/icons.js';
+import { plural } from '../ui/plural.js';
 import { pauseWords } from '../workspaces/hive-rounds.js';
 import { HiveIssues } from './HiveIssues.js';
 import { TurnOffHive } from './HiveOff.js';
@@ -24,6 +25,8 @@ import {
   LANDS_BY,
   pauseAtWords,
   pauseChoices,
+  restartChoices,
+  roundChoices,
   sinceWords,
 } from './hive-switch.js';
 import { HiveGroup, LevelSelects, useHiveSetting, type Said } from './hive-setting.js';
@@ -47,6 +50,8 @@ const KEYS = [
   'hive.lands',
   'hive.usage.pauseAt',
   'hive.budget',
+  'hive.rounds',
+  'hive.restarts',
   'hive.reviewer.*',
   'hive.classifier.*',
   'hive.issues.watch',
@@ -124,12 +129,6 @@ export function HivePage({
           <HiveNote on={on} />
           <HiveGroup title="Landing" {...says}>
             <Landing check={state?.check} checkRead={state !== null} onChecks={onChecks} />
-            <Row
-              name="Rounds"
-              about="Check and review rounds before Hive stops a workspace and records why."
-            >
-              3 per workspace
-            </Row>
           </HiveGroup>
           <HiveGroup title="Limits" {...says}>
             <Pacing />
@@ -320,7 +319,8 @@ function Landing({
 
 /**
  * Limits' rows (HV5, decisions 797–801): the usage threshold every start waits under, Hive's
- * pause now, and a budget per workspace; `hive.usage.pauseAt` and `hive.budget`.
+ * pause now, a budget per workspace, its rounds (1358) and Alpha Ceph's restarts (1359);
+ * `hive.usage.pauseAt`, `hive.budget`, `hive.rounds` and `hive.restarts`.
  */
 function Pacing() {
   const { setting, busy, save } = useHiveSetting<HivePacingSetting>('/api/hive/pacing');
@@ -410,6 +410,61 @@ function Pacing() {
             </button>
           )}
         </form>
+      </Row>
+      <Row
+        id="hive-rounds"
+        name="Rounds per workspace"
+        about="Times the check and the review may send work back before Hive stops the workspace, with why."
+      >
+        <select
+          aria-labelledby="hive-rounds"
+          value={setting ? String(setting.rounds) : ''}
+          disabled={busy || !setting}
+          onChange={(event) => {
+            const rounds = Number(event.target.value);
+            void save(
+              { rounds },
+              () => `Saved. Hive stops a workspace after ${plural(rounds, 'round')}.`,
+              { what },
+            );
+          }}
+        >
+          {setting &&
+            roundChoices(setting.rounds).map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
+              </option>
+            ))}
+        </select>
+      </Row>
+      <Row
+        id="hive-restarts"
+        name="Restarts without you"
+        about="Times Alpha Ceph may start a stopped workspace’s agent again for one kind of stop, with Agents on below. Raise it before you leave Hive alone for a night."
+      >
+        <select
+          aria-labelledby="hive-restarts"
+          value={setting ? String(setting.restarts) : ''}
+          disabled={busy || !setting}
+          onChange={(event) => {
+            const restarts = Number(event.target.value);
+            void save(
+              { restarts },
+              () =>
+                restarts === 0
+                  ? 'Saved. Every restart waits for your Confirm.'
+                  : `Saved. Alpha Ceph restarts an agent up to ${plural(restarts, 'time')} for each kind of stop.`,
+              { what },
+            );
+          }}
+        >
+          {setting &&
+            restartChoices(setting.restarts).map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
+              </option>
+            ))}
+        </select>
       </Row>
     </>
   );

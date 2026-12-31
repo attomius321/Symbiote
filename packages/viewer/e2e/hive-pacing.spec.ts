@@ -156,6 +156,26 @@ test("Settings' Hive page: the threshold, Hive's pause now, and the budget, in s
   await save.click();
   await expect(said).toHaveText('Saved. No budget.');
   expect(JSON.parse(readFileSync(config(), 'utf8'))).not.toHaveProperty('hive.budget');
+
+  // The rounds and Alpha Ceph's restarts (1358, 1359): saved when picked, the default as no key.
+  const rounds = part.getByRole('combobox', { name: 'Rounds per workspace' });
+  await expect(rounds).toHaveValue('5');
+  await rounds.selectOption('8');
+  await expect(said).toHaveText('Saved. Hive stops a workspace after 8 rounds.');
+  const restarts = part.getByRole('combobox', { name: 'Restarts without you' });
+  await expect(restarts).toHaveValue('1');
+  await restarts.selectOption('5');
+  await expect(said).toHaveText(
+    'Saved. Alpha Ceph restarts an agent up to 5 times for each kind of stop.',
+  );
+  expect(JSON.parse(readFileSync(config(), 'utf8'))).toMatchObject({
+    hive: { rounds: 8, restarts: 5 },
+  });
+  await page.reload();
+  await expect(rounds).toHaveValue('8');
+  await rounds.selectOption('5');
+  await expect(said).toHaveText('Saved. Hive stops a workspace after 5 rounds.');
+  expect(JSON.parse(readFileSync(config(), 'utf8'))).not.toHaveProperty('hive.rounds');
 });
 
 test('the inspector says what a workspace spent, against its budget; the Run view why it stopped', async ({

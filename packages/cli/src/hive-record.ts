@@ -10,20 +10,22 @@ import type {
   HiveFinding,
   HiveLanding,
   HiveLive,
+  HiveOpen,
   HivePause,
   HivePush,
   HiveRequest,
   HiveReview,
   HiveRunEnd,
   HiveStep,
+  HiveStop,
   WorkspaceHive,
 } from '@symbiote/core';
 import { appendFileTold, writeFileWhole } from './file-write.js';
 import { sortKeys, type ReviewPlace } from './reviews.js';
 import { symbioteFolder, workspacePath } from './workspace-record.js';
 
-/** Rounds of the writer before Hive stops for the person (decision 651). */
-export const HIVE_ROUNDS = 3;
+/** The rounds of a record that does not say them: every one from before `hive.rounds` was 3. */
+const OLD_ROUNDS = 3;
 
 /** Merges of the start branch into a workspace before Hive stops it (decisions 651, 690, 769). */
 export const HIVE_MERGES = 2;
@@ -44,8 +46,9 @@ export const HIVE_STOPS = [
   'landing',
   'unseen',
   'sandbox',
-] as const;
-export type HiveStopKind = (typeof HIVE_STOPS)[number];
+  'check',
+] as const satisfies readonly HiveStop[];
+export type HiveStopKind = HiveStop;
 
 /** Hive's messages to the writer, by their prompt's key. */
 export type HiveMessageKey =
@@ -130,6 +133,13 @@ export interface HiveFile {
   message?: HiveMessage;
   /** Why it stopped for the person; that no check was found. */
   note?: string;
+  /** While `stuck`: the kind of its stop, as its event says it (decision 1361). */
+  stop?: HiveStopKind;
+  /**
+   * What the writer was asked, or about to be, when Hive stopped (decision 1366): said to a writer
+   * started again; gone once a turn of it ends.
+   */
+  open?: HiveOpen;
   /** Each landing Hive tried (HV4, decision 767), the last in flight while it has no outcome. */
   landings?: HiveLanding[];
   /** Merges of the start branch Hive asked the writer for after a landing failed (769). */
@@ -461,7 +471,7 @@ export function parseHive(value: unknown): HiveFile | null {
     branch: text(v.branch),
     step,
     round: count(v.round),
-    rounds: count(v.rounds) || HIVE_ROUNDS,
+    rounds: count(v.rounds) || OLD_ROUNDS,
     ...(count(v.run) ? { run: count(v.run) } : {}),
     ...(Array.isArray(v.runs)
       ? { runs: v.runs.map(runEndOf).filter((e): e is HiveRunEnd => e !== null) }
@@ -511,6 +521,8 @@ export function parseHive(value: unknown): HiveFile | null {
         }
       : {}),
     ...(text(v.note) ? { note: text(v.note) } : {}),
+    ...(stopOf(v.stop) ? { stop: stopOf(v.stop) as HiveStopKind } : {}),
+    ...(openOf(v.open) ? { open: openOf(v.open) as HiveOpen } : {}),
     ...(Array.isArray(v.landings)
       ? { landings: v.landings.map(landingOf).filter((l): l is HiveLanding => l !== null) }
       : {}),
@@ -523,6 +535,19 @@ export function parseHive(value: unknown): HiveFile | null {
     ...(v.unstarted === true ? { unstarted: true as const } : {}),
     ...(spentOf(v.spent) ? { spent: spentOf(v.spent) as { writer: number; at: string } } : {}),
   };
+}
+
+/** A stop's kind as the record keeps it (decision 1361); null when it is not one. */
+const stopOf = (value: unknown): HiveStopKind | null =>
+  HIVE_STOPS.find((stop) => stop === value) ?? null;
+
+/** What was open at a stop, as the record keeps it (decision 1366); null when it is not one. */
+function openOf(value: unknown): HiveOpen | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  return text(v.key) && text(v.text)
+    ? { key: text(v.key), text: text(v.text), at: text(v.at) }
+    : null;
 }
 
 /** The writer's spend as the record keeps it (HV5); null when it is not one. */
@@ -614,6 +639,8 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
         }
       : {}),
     ...(record.note ? { note: record.note } : {}),
+    ...(record.step === 'stuck' ? { stopped: record.since } : {}),
+    ...(record.step === 'stuck' && record.stop ? { stop: record.stop } : {}),
     ...(on && live ? { live } : {}),
     ...(!on && waits ? { paused: true as const } : {}),
     ...(!on ? { off: true as const } : {}),
@@ -624,13 +651,13 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
   };
 }
 
-/** The record Hive starts a workspace with: its writer's first turn. */
-export function firstRecord(branch: string, at: string): HiveFile {
+/** The record Hive starts a workspace with: its writer's first turn, of `rounds` (1358). */
+export function firstRecord(branch: string, at: string, rounds = OLD_ROUNDS): HiveFile {
   return {
     branch,
     step: 'writing',
     round: 1,
-    rounds: HIVE_ROUNDS,
+    rounds,
     run: 1,
     since: at,
     started: at,

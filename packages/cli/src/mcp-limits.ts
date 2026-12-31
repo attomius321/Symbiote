@@ -24,6 +24,7 @@ export const STOP_WORDS: Record<HiveStopKind, string> = {
   landing: 'its landing failed',
   unseen: 'a turn it could not see',
   sandbox: 'a host its sandbox refused',
+  check: 'its check failing with nothing changed',
 };
 
 /** Stops only the person resolves (decision 1124): Alpha Ceph never acts past them. */

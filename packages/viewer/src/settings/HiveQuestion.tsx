@@ -62,7 +62,7 @@ export function HiveQuestion({
       live = false;
     };
   }, []);
-  const { items, ready } = hiveReadiness({ state, pacing, rounds: 3 });
+  const { items, ready } = hiveReadiness({ state, pacing });
   return (
     <div
       className="dialog-backdrop hive hq-backdrop"

@@ -262,8 +262,8 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   await expect(editor.locator('.page-line')).toHaveText(/^On for .+ since \d+ \w+, \d\d:\d\d$/);
   await expect(editor).toContainText('Hive runs agents with full access to this machine.');
   await expect(editor.getByRole('button', { name: 'Turn off Hive' })).toHaveClass(/\bdanger\b/);
-  await expect(rows('Landing')).toContainText('Rounds');
-  await expect(rows('Landing')).toContainText('3 per workspace');
+  await expect(rows('Limits').getByLabel('Rounds per workspace')).toHaveValue('5');
+  await expect(rows('Limits').getByLabel('Restarts without you')).toHaveValue('1');
 
   // The reviewer's model and effort are set here, its prompt on its own page.
   const model = rows('Running reviewer').getByRole('combobox', { name: 'Model' });
@@ -296,7 +296,7 @@ test('Start in Hive mode: a new goal, the check Hive will run, how Hive runs it'
   await expect(how).toContainText('2 commands on each commit');
   const limits = start.getByRole('region', { name: 'Limits' });
   await expect(limits.locator('.group-row')).toHaveText([
-    'Rounds3',
+    'Rounds5',
     'BudgetNone',
     'Pauses at90 % of usage',
   ]);

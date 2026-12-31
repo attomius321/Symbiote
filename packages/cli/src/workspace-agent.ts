@@ -17,7 +17,7 @@ import {
 import { copyHook } from './agent-hook-copy.js';
 import { readPrompts } from './prompts.js';
 import { fillPrompt } from './prompt-text.js';
-import { HIVE_ROUNDS } from './hive-record.js';
+import { readPacingConfig } from './hive-pacing.js';
 import { projectCheck } from './merge-config.js';
 import type { Codex } from './codex.js';
 import {
@@ -168,7 +168,7 @@ export function workspaceAgent({
       check: check
         ? check.commands.map((command) => `\`${command}\``).join(', then ')
         : 'none is set or found, so the person checks it',
-      rounds: String(HIVE_ROUNDS),
+      rounds: String(readPacingConfig(root).rounds),
     });
     if (!workspace.issue) return start;
     // A workspace from an issue (HV10): where its brief came from, what its sandbox reaches.

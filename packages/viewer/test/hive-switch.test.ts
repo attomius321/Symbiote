@@ -67,14 +67,13 @@ describe('Hive lands by (HV8)', () => {
 });
 
 describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
-  const pacing = { pauseAt: 90 as const, budget: 5, read: true };
+  const pacing = { pauseAt: 90 as const, budget: 5, rounds: 5, read: true };
   const ready = hiveReadiness({
     state: {
       normal: [],
       check: { commands: ['npm test'], source: 'symbiote/config.json (merge.checks)' },
     },
     pacing,
-    rounds: 3,
   });
 
   it('passes with a check set and no normal-mode workspace open; full access is a warning', () => {
@@ -86,7 +85,7 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
         key: 'limits',
         mark: 'ok',
         text: 'Limits',
-        detail: 'pauses at 90 %, $5.00 a workspace, 3 rounds',
+        detail: 'pauses at 90 %, $5.00 a workspace, 5 rounds',
       },
       {
         key: 'access',
@@ -105,7 +104,6 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
         untrusted: '/tmp/hv12/loc',
       },
       pacing,
-      rounds: 3,
     });
     expect(untrusted.ready).toBe(true);
     expect(untrusted.items.map((item) => item.key)).toEqual([
@@ -124,7 +122,7 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
   });
 
   it('blocks with no check set, and says so', () => {
-    const none = hiveReadiness({ state: { normal: [] }, pacing, rounds: 3 });
+    const none = hiveReadiness({ state: { normal: [] }, pacing });
     expect(none.ready).toBe(false);
     expect(none.items[0]).toEqual({
       key: 'check',
@@ -141,7 +139,6 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
         check: { commands: ['npm test'], source: 'symbiote/config.json (merge.checks)' },
       },
       pacing,
-      rounds: 3,
     });
     expect(open.ready).toBe(false);
     expect(open.items[1]).toEqual({
@@ -162,15 +159,14 @@ describe("Hive's readiness, before it turns on (V92, decision 872)", () => {
           source: 'package.json (scripts.test), after an install',
         },
       },
-      pacing: { pauseAt: false, budget: null, read: true },
-      rounds: 3,
+      pacing: { pauseAt: false, budget: null, rounds: 8, read: true },
     });
     expect(loose.items[0]?.detail).toBe(
       'npm install, npm run test, from package.json (scripts.test), after an install',
     );
-    expect(loose.items[2]?.detail).toBe('no pause, no budget, 3 rounds');
+    expect(loose.items[2]?.detail).toBe('no pause, no budget, 8 rounds');
     // Not read yet: nothing passes, nothing turns on.
-    const reading = hiveReadiness({ state: null, pacing: null, rounds: 3 });
+    const reading = hiveReadiness({ state: null, pacing: null });
     expect(reading.ready).toBe(false);
     // The check is still read: its detail is drawn as a loading (fix/static-loadings).
     expect(reading.items[0]).toMatchObject({ detail: 'reading…', reading: true });
@@ -198,11 +194,10 @@ describe('Nucleus busy keeps Hive from switching (decision 1152)', () => {
       normal: [],
       check: { commands: ['npm test'], source: 'symbiote/config.json (merge.checks)' },
     };
-    const pacing = { pauseAt: 90 as const, budget: null };
+    const pacing = { pauseAt: 90 as const, budget: null, rounds: 5 };
     const busy = hiveReadiness({
       state: { ...state, nucleus: { name: 'Nucleus', busy: 'answering' } },
       pacing,
-      rounds: 3,
     });
     expect(busy.ready).toBe(false);
     expect(busy.items.map((item) => item.key)).toEqual([
@@ -218,7 +213,7 @@ describe('Nucleus busy keeps Hive from switching (decision 1152)', () => {
       text: 'Nucleus is answering',
       detail: 'wait for its turn to end, or stop it in its terminal',
     });
-    const rest = hiveReadiness({ state, pacing, rounds: 3 });
+    const rest = hiveReadiness({ state, pacing });
     expect(rest.ready).toBe(true);
     expect(rest.items.map((item) => item.key)).not.toContain('nucleus');
   });

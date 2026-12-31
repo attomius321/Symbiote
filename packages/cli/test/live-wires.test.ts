@@ -25,7 +25,7 @@ const input = (over: Partial<LiveInput> = {}): LiveInput => ({
   merges: [],
   watch: { on: false, every: 30 },
   queue: null,
-  limits: { pauseAt: 90, budget: null, read: true },
+  limits: { pauseAt: 90, budget: null, rounds: 3, restarts: 1, read: true },
   ...over,
 });
 /** Each wire as a row: its ends, tone, words, and whether it holds. */
@@ -365,7 +365,7 @@ describe('what holds now', () => {
     const spent = (s: number) => ({ writer: 9.37, at: ago(s) });
     const hive = liveWires(
       input({
-        limits: { pauseAt: 90, budget: 25, read: true },
+        limits: { pauseAt: 90, budget: 25, rounds: 3, restarts: 1, read: true },
         groups: [
           group([], { spent: spent(4) }),
           { record: record('fix/b', { spent: spent(90) }), events: [] },
@@ -550,6 +550,8 @@ describe('the part', () => {
     const limits = {
       pauseAt: 90 as const,
       budget: 10,
+      rounds: 3,
+      restarts: 1,
       read: true,
       usage: {
         agent: 'claude' as const,

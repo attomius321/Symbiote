@@ -217,7 +217,7 @@ POST /api/intro → 405 method not allowed
 POST /api/hive → 400 on: true or false
 POST /api/hive/state → 405 method not allowed
 POST /api/hive/landing → 400 by: "queue" or "request"
-POST /api/hive/pacing → 400 pauseAt or budget
+POST /api/hive/pacing → 400 pauseAt, budget, rounds or restarts
 POST /api/hive/reviewer/efforts → 405 method not allowed
 POST /api/hive/reviewer/effort → 400 effort: a level, as high, or null for each agent's own
 POST /api/hive/reviewer/model → 400 model: its ID, as sonnet, or null for the default

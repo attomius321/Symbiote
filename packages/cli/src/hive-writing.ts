@@ -3,7 +3,7 @@ import { type AgentStateName, worktreeStatus, type WorkspaceSummary } from '@sym
 import { HIVE_DECIDES, type HiveFile } from './hive-record.js';
 import type { ReviewPlace } from './reviews.js';
 import type { HiveContext } from './hive-context.js';
-import { type HiveRoundSteps, plural, arrived } from './hive-round.js';
+import { type HiveRoundSteps, plural, arrived, openIn } from './hive-round.js';
 import type { HiveCheckSteps } from './hive-checking.js';
 import { readActivityEnd } from './thread.js';
 import { symbioteFolder } from './workspace-record.js';
@@ -68,6 +68,7 @@ export function hiveWriting(
     save,
     seen,
     stamp,
+    stop,
     turnOf,
     unseen,
     checking,
@@ -86,6 +87,7 @@ export function hiveWriting(
     | 'save'
     | 'seen'
     | 'stamp'
+    | 'stop'
     | 'turnOf'
     | 'unseen'
   > &
@@ -117,9 +119,12 @@ export function hiveWriting(
     try {
       await workspaces.startAgent(record.branch);
     } catch (error) {
-      const note = `its agent could not be started: ${(error as Error).message}`;
-      await moveTo(where, next, { step: 'stuck', note }, 'stuck', { note, stop: 'failed' });
-      return;
+      return stop(
+        where,
+        next,
+        'failed',
+        `its agent could not be started: ${(error as Error).message}`,
+      );
     }
     await event(where, record.branch, 'writer-started');
   }
@@ -136,11 +141,7 @@ export function hiveWriting(
     const decided = (record.decided ?? 0) + 1;
     if (decided > HIVE_DECIDES) {
       const note = `the writer asked for the person ${decided} times: no one answers in Hive mode`;
-      const stuck: HiveFile = { ...record, step: 'stuck', since: stamp(), note };
-      delete stuck.message;
-      await save(where, stuck);
-      await event(where, record.branch, 'stuck', { note, stop: 'asked' });
-      return;
+      return stop(where, record, 'asked', note);
     }
     const next = await queue(
       where,
@@ -160,24 +161,26 @@ export function hiveWriting(
   ): Promise<void> {
     const why = summary.agent.error?.split('\n')[0];
     if ((record.restarted ?? 0) >= 1) {
-      const note = `its agent failed twice${why ? `: ${why}` : ''}`;
-      const stuck: HiveFile = { ...record, step: 'stuck', since: stamp(), note };
-      delete stuck.message;
-      await save(where, stuck);
-      await event(where, record.branch, 'stuck', { note, stop: 'failed' });
-      return;
+      return stop(where, record, 'failed', `its agent failed twice${why ? `: ${why}` : ''}`);
     }
     const gated = await paced(where, record);
     if (!gated) return;
-    const next: HiveFile = { ...gated, restarted: (gated.restarted ?? 0) + 1, since: stamp() };
+    // What it was asked is in its new start (decision 1366): it is no message of its own now.
+    const open = openIn(gated);
+    const next: HiveFile = {
+      ...gated,
+      restarted: (gated.restarted ?? 0) + 1,
+      since: stamp(),
+      ...(open ? { open } : {}),
+    };
     delete next.message;
     await save(where, next);
     await event(where, record.branch, 'restarted', { ...(why ? { why } : {}) });
     try {
       await workspaces.startAgent(record.branch);
     } catch (error) {
-      const note = `its agent could not be started again: ${(error as Error).message}`;
-      await moveTo(where, next, { step: 'stuck', note }, 'stuck', { note, stop: 'failed' });
+      const why = (error as Error).message;
+      await stop(where, next, 'failed', `its agent could not be started again: ${why}`);
     }
   }
 
@@ -225,11 +228,7 @@ export function hiveWriting(
       const refused = await refusedSince(where, record.branch, record.since);
       if (refused.length > 0) {
         const note = `Claude Code's sandbox refused ${refused.join(', ')}: add it to hive.sandbox.allowedDomains in Settings → Hive if the writer needs it, then start the agent again`;
-        return void (await moveTo(where, record, { step: 'stuck', note }, 'stuck', {
-          note,
-          stop: 'sandbox',
-          refused,
-        }));
+        return stop(where, record, 'sandbox', note, { data: { refused } });
       }
     }
     // Claude Code wrote its count of the session at the turn's end (HV5): kept for the Review tab.
@@ -260,7 +259,8 @@ export function hiveWriting(
         (rounds) => `${plural(rounds, 'turn')} ended with no commit`,
       );
     }
-    const next = await moveTo(where, record, { step: 'checking' }, null);
+    // Its turn ended with work: what was open is the check's and the reviewer's to say again.
+    const next = await moveTo(where, record, { step: 'checking', open: undefined }, null);
     return checking(where, next, summary);
   }
 

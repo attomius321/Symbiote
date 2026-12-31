@@ -119,6 +119,8 @@ export function stopDetail(data: Data, rounds?: number): string | undefined {
       return 'its landing failed';
     case 'unseen':
       return 'its message was not seen';
+    case 'check':
+      return 'its check fails with nothing changed';
     default:
       return undefined;
   }

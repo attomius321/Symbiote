@@ -114,6 +114,7 @@ const STOPS: Record<HiveStopKind, (request: string) => string> = {
   landing: () => 'the change could not be landed',
   unseen: () => "the writer's work could not be followed",
   sandbox: () => 'the writer needed a host it may not reach',
+  check: () => "the project's check fails here whatever the change",
 };
 
 /** A value quoted as code: no backtick can end the quote. */

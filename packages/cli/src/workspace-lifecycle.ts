@@ -23,7 +23,7 @@ import { firstRecord, hiveEvent, readHive, writeHive } from './hive-record.js';
 import { codexState, serverState } from './codex.js';
 import { AGENT_NAMES } from './agent-levels.js';
 import { agentState, newestSession } from './claude-code.js';
-import { pauseEvent, transcriptSpend } from './hive-pacing.js';
+import { pauseEvent, readPacingConfig, transcriptSpend } from './hive-pacing.js';
 import { issueOrigin, MAX_BRIEF } from './workspace-brief.js';
 import { onServer } from './workspace-codex.js';
 import { documentsDir, placeDocuments, removeDocuments, uploadsOf } from './workspace-documents.js';
@@ -236,7 +236,8 @@ export function workspaceLifecycle(
       const pause = hiving ? await hivePacing?.hold() : null;
       // Hive's record before its writer starts (decision 652): its first turn from now on.
       if (hiving) {
-        const first = firstRecord(workspace.branch, workspace.created);
+        const { rounds } = readPacingConfig(root);
+        const first = firstRecord(workspace.branch, workspace.created, rounds);
         await writeHive(where, pause ? { ...first, paused: pause, unstarted: true } : first);
         await hiveEvent(where, workspace.branch, workspace.created, 'started');
         if (pause) {
