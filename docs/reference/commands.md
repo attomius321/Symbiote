@@ -325,7 +325,7 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 | `suggest_settings` | Suggested settings for a brief, as **Suggest Settings** on the New Workspace page: a model, an effort level, plan first and why. It runs one turn of the agent's small model and starts nothing | |
 | `classify_issue` | Classifies an issue by its number, as **Classify** on the Issues page: take, ask or refuse, the reasons, and for a take the work and the brief it would start. It runs one turn of the classifier on your subscription (Opus at `high`, about $0.03), records the decision and starts nothing. Only with Hive mode on and [`hive.issues.about`](configuration.md#classifying-an-issue) written | |
 | `start_from_issue` | Starts a Hive workspace from an issue the classifier took on its current text, as **Start in Hive** on the Issues page: the brief, branch, model and effort from the decision; `from` a branch other than the default. Refused with Hive off, for an issue not taken, a closed issue, a held take, an issue in the issue queue (the queue starts it), or one with a workspace open. See [Starting work from an issue](configuration.md#starting-work-from-an-issue) | Yes, but not Nucleus's while Hive mode is on |
-| `reply`, `stop_agent`, `restart_agent` | Send a message to a workspace's agent; stop it; start it again | Yes, to start again, unless [Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) lets it go at once |
+| `reply`, `stop_agent`, `restart_agent` | Send a message to a workspace's agent; stop it; start it again. While Hive checks or reviews the workspace, a message would stop that: `reply` refuses, says how long it has run, and sends with `stop: true` | Yes, to start again, unless [Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) lets it go at once |
 | `clean_workspace` | Clean a workspace up, or with `branches` up to 20 in one **Confirm** | Yes, unless Alpha Ceph as orchestrator lets it go at once |
 | `review`, `finish_review` | A branch's change as Symbiote's graph; a verdict on it. An approval queues its merge in the same **Confirm**, as **Approve** then **Merge into** do on the page; `merge: false` records the verdict alone, and `into` and `strategy` are as `queue_merge`'s | Yes, for a verdict, unless Alpha Ceph as orchestrator lets it go at once |
 | `merges`, `merge_log` | The merge queue; a merge's log | |
@@ -349,7 +349,10 @@ one and it is declined. One that cannot be done is shown with why, and is never 
 that name exists, for example, or files are not committed. **Confirm 2** does the two that are
 ticked, in order, and each row says how it went. If all went well, the request disappears. If one
 failed, it stays with each one's outcome until you click **Close**. The agent gets the same, one
-line each: started (or cleaned), failed and why, declined, or can't.
+line each: started (or cleaned), failed and why, declined, or can't. When Alpha Ceph may clean up
+only some of the workspaces it names [at once](configuration.md#alpha-ceph-as-orchestrator), those
+are cleaned up, and the **Confirm** lists only the rest. Without your answer, the rest are
+`waiting`.
 
 If you do not answer within 10 minutes, the agent is told that nothing was done yet. The request
 stays for 24 hours, and says that nobody answered it. **Confirm** then checks it again and does it,
@@ -366,7 +369,8 @@ Only Nucleus's calls can go without a **Confirm**. In Hive mode, Nucleus is call
 
 Each tool's description and Symbiote's instructions to Nucleus say what goes at once, and its answer
 has `withoutConfirm`: `setting`, `hive` or `orchestrator`. When a call asks although its group is
-on, the request says why under its words: "Asked because: …".
+on, the request says why under its words: "Asked because: …". If you decline or do not answer, the
+tool's answer says why too.
 
 ### What the tools say of Hive
 
@@ -386,6 +390,9 @@ about to ask, when it stopped.
 
 `overview` counts these workspaces by Hive's step. It says that one needs you only when Hive stopped
 it, or when Hive waits for you: for your merge of its request, or for your checkout.
+
+While Hive mode is on, each time in the tools' answers is by your machine's clock, with its offset
+from UTC: `2026-12-30T07:20:10+02:00`.
 
 ### Waiting for Hive
 

@@ -56,6 +56,12 @@ export interface WorkspaceFile {
   tip?: string;
   merged?: true;
   /**
+   * How Hive ended it, when that is not in the default branch (decision 1375): the branch that its
+   * commits were in when it was cleaned up; or an answer, with no commit.
+   */
+  landed?: string;
+  answered?: true;
+  /**
    * The files the person gave with the brief (V40), by name, in `symbiote/documents/<branch>/`;
    * removed at Clean up, their names kept here.
    */
@@ -197,6 +203,8 @@ export async function readWorkspace(path: string): Promise<WorkspaceFile | null>
     ...(text(v.finished) ? { finished: text(v.finished) } : {}),
     ...(SHA.test(text(v.tip)) ? { tip: text(v.tip) } : {}),
     ...(v.merged === true ? { merged: true as const } : {}),
+    ...(text(v.landed) ? { landed: text(v.landed) } : {}),
+    ...(v.answered === true ? { answered: true as const } : {}),
     ...kindOf(v.kind),
     ...partsRead(v.parts),
     planFirst: v.planFirst === true,

@@ -3458,6 +3458,180 @@ describe('workspaces', () => {
     expect(saved).not.toHaveProperty('merged');
   });
 
+  describe('what Hive ended with nothing to merge into the default branch (decisions 1374, 1375)', () => {
+    /** Hive's record of `branch`, at `step`. */
+    const hiveRecord = (repo: TestRepo, branch: string, step: string, more: object = {}) => {
+      const file = join(repo.root, 'symbiote', 'hive', `${branch}.json`);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(
+        file,
+        JSON.stringify({ branch, step, round: 1, since: 'x', checks: [], reviews: [], ...more }),
+      );
+    };
+    /** `branch`'s workspace Hive's, at `step`. */
+    const hiveAt = (...args: Parameters<typeof hiveRecord>) => {
+      const [repo, branch] = args;
+      writeFileSync(
+        join(repo.root, 'symbiote', 'workspaces', `${branch}.json`),
+        serializeWorkspace({ ...saved(repo, branch), hive: true }),
+      );
+      hiveRecord(...args);
+    };
+    const saved = (repo: TestRepo, branch: string) =>
+      JSON.parse(
+        readFileSync(join(repo.root, 'symbiote', 'workspaces', `${branch}.json`), 'utf8'),
+      ) as WorkspaceFile;
+    const refused = { status: 409, message: expect.stringMatching(/is not merged/) as string };
+
+    /** A workspace from `release` with a commit of its own, and `land` it there. */
+    async function fromRelease(branch = 'feature/one') {
+      const { repo } = fresh();
+      repo.git('branch', 'release');
+      const s = await service(repo, fakeClaude().claude);
+      const { workspace } = await s.start({
+        brief: 'One',
+        branch,
+        from: 'release',
+        planFirst: false,
+      });
+      await commitIn(workspace.worktree.path, 'src/c.ts', 'export const c = 1;\n');
+      const tip = repo.git('rev-parse', branch);
+      const land = () => repo.git('branch', '--force', 'release', tip);
+      return { repo, s, folder: workspace.worktree.path, tip, land };
+    }
+
+    it('cleans up work landed in the branch it started from: its branch goes too, and History says where', async () => {
+      const { repo, s, folder, tip, land } = await fromRelease();
+      hiveAt(repo, 'feature/one', 'landed');
+      // Hive says it landed, git does not show it there: nothing is taken on its word.
+      expect(await s.cleanable('feature/one')).toBe('not-merged');
+      await expect(s.clean({ branch: 'feature/one' })).rejects.toMatchObject(refused);
+      expect(existsSync(folder)).toBe(true);
+      land();
+      expect(await s.cleanable('feature/one')).toEqual({ how: 'landed', into: 'release' });
+      await s.clean({ branch: 'feature/one' });
+      expect(existsSync(folder)).toBe(false);
+      expect(repo.git('branch', '--list', 'feature/one')).toBe('');
+      expect(saved(repo, 'feature/one')).toMatchObject({
+        finished: NOW.toISOString(),
+        tip,
+        landed: 'release',
+      });
+      expect(saved(repo, 'feature/one')).not.toHaveProperty('merged');
+      expect((await s.history()).workspaces).toMatchObject([
+        { branch: 'feature/one', outcome: 'merged', into: 'release', end: tip },
+      ]);
+    });
+
+    it('keeps work with a commit made after it landed', async () => {
+      const { repo, s, folder, land } = await fromRelease();
+      hiveAt(repo, 'feature/one', 'landed');
+      land();
+      await commitIn(folder, 'src/d.ts', 'export const d = 1;\n');
+      expect(await s.cleanable('feature/one')).toBe('not-merged');
+      await expect(s.clean({ branch: 'feature/one' })).rejects.toMatchObject(refused);
+      expect(repo.git('branch', '--list', 'feature/one')).toContain('feature/one');
+    });
+
+    it('cleans up a look-only task Hive answered, with nothing left in its worktree', async () => {
+      const { repo } = fresh();
+      const s = await service(repo, fakeClaude().claude);
+      const { workspace } = await s.start({ brief: 'Look', branch: 'spike/a', planFirst: false });
+      const base = repo.git('rev-parse', 'spike/a');
+      await expect(s.clean({ branch: 'spike/a' })).rejects.toMatchObject(refused);
+      hiveAt(repo, 'spike/a', 'answered');
+      expect(await s.cleanable('spike/a')).toEqual({ how: 'answered' });
+      writeFileSync(join(workspace.worktree.path, 'notes.md'), 'todo\n');
+      await expect(s.clean({ branch: 'spike/a' })).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringMatching(/1 file not committed/) as string,
+      });
+      rmSync(join(workspace.worktree.path, 'notes.md'));
+      await s.clean({ branch: 'spike/a' });
+      expect(existsSync(workspace.worktree.path)).toBe(false);
+      // No commit of its own: the branch held nothing.
+      expect(repo.git('branch', '--list', 'spike/a')).toBe('');
+      expect(saved(repo, 'spike/a')).toMatchObject({ tip: base, answered: true });
+      expect((await s.history()).workspaces).toMatchObject([
+        { branch: 'spike/a', outcome: 'answered', end: base },
+      ]);
+    });
+
+    it('keeps an answered one with a commit until asked, and the branch when nothing else holds its start', async () => {
+      const { repo, s, tip } = await fromRelease('spike/a');
+      hiveAt(repo, 'spike/a', 'answered');
+      expect(await s.cleanable('spike/a')).toBe('not-merged');
+      await expect(s.clean({ branch: 'spike/a' })).rejects.toMatchObject(refused);
+      // Its start only in a branch that moved off it since.
+      repo.git('branch', '--force', 'release', tip);
+      const late = await s.start({
+        brief: 'Look',
+        branch: 'spike/b',
+        from: 'release',
+        planFirst: false,
+      });
+      hiveAt(repo, 'spike/b', 'answered');
+      repo.git('branch', '--force', 'release', 'main');
+      await s.clean({ branch: 'spike/b' });
+      expect(existsSync(late.workspace.worktree.path)).toBe(false);
+      expect(repo.git('rev-parse', 'spike/b')).toBe(tip);
+      expect((await s.history()).workspaces).toMatchObject([
+        { branch: 'spike/b', outcome: 'answered' },
+      ]);
+    });
+
+    it('keeps one whose worktree is at a commit no branch holds: it would go with the folder', async () => {
+      const { repo, s, folder, land } = await fromRelease();
+      hiveAt(repo, 'feature/one', 'landed');
+      land();
+      repo.git('-C', folder, 'switch', '--quiet', '--detach');
+      expect(await s.cleanable('feature/one')).toEqual({ how: 'landed', into: 'release' });
+      await commitIn(folder, 'src/tried.ts', 'export const tried = 1;\n');
+      expect(await s.cleanable('feature/one')).toBe('loose-commit');
+      await expect(s.clean({ branch: 'feature/one' })).rejects.toMatchObject({
+        status: 409,
+        message: `feature/one's worktree is at a commit no branch holds: put it on a branch first`,
+      });
+      expect(existsSync(folder)).toBe(true);
+      // One merged into the default branch is not cleaned up at once either.
+      repo.git('branch', '--force', 'other', 'feature/one');
+      repo.git('merge', '--quiet', '--ff-only', 'feature/one');
+      expect(await s.cleanable('feature/one')).toBe('loose-commit');
+      repo.git('-C', folder, 'switch', '--quiet', 'feature/one');
+      expect(await s.cleanable('feature/one')).toEqual({ how: 'merged' });
+    });
+
+    it('says where Hive landed it: the branch its landing names, else the one it started from', async () => {
+      const { repo, s, tip } = await fromRelease();
+      repo.git('branch', 'next', tip);
+      hiveAt(repo, 'feature/one', 'landed', {
+        landings: [
+          { round: 1, at: tip, into: 'next', entry: 'm1', queued: 'x', outcome: 'landed' },
+        ],
+      });
+      expect(await s.cleanable('feature/one')).toEqual({ how: 'landed', into: 'next' });
+    });
+
+    it('leaves the others as they were: one Hive did not end, one of normal mode, and unmerged: true', async () => {
+      const { repo, s, land } = await fromRelease();
+      land();
+      expect(await s.cleanable('feature/one')).toBe('not-merged');
+      // Normal mode's, its branch's name once a workspace of Hive's: that one's record says nothing.
+      hiveRecord(repo, 'feature/one', 'landed');
+      expect(await s.cleanable('feature/one')).toBe('not-merged');
+      await expect(s.clean({ branch: 'feature/one' })).rejects.toMatchObject(refused);
+      hiveAt(repo, 'feature/one', 'stuck');
+      expect(await s.cleanable('feature/one')).toBe('not-merged');
+      hiveAt(repo, 'feature/one', 'landed');
+      // Asked for as not merged, as the page asks: its branch stays, as it says.
+      await s.clean({ branch: 'feature/one', unmerged: true });
+      expect(repo.git('branch', '--list', 'feature/one')).toContain('feature/one');
+      expect((await s.history()).workspaces).toMatchObject([
+        { outcome: 'merged', into: 'release' },
+      ]);
+    });
+  });
+
   /**
    * A fake Codex (V20a): records its runs; a run lives until stopped or `end`ed and, as Symbiote's
    * runner does, writes its thread's first entries a moment after it starts — unless `silent`,

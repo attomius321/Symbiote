@@ -45,9 +45,17 @@ export class AnswerRefused extends Error {
   }
 }
 
+/** Why a call asked although its group goes without a Confirm (decision 1126), after its answer. */
+const askedBecause = (because: string | undefined) =>
+  because ? ` It asked because: ${because}.` : '';
+
 /** What a lapsed call tells its caller (MC3, decision 994). */
-export const lapsedText = (words: string) =>
-  `No answer from the person to: ${words}. Nothing was done yet: the ask stays on their Symbiote bar for 24 hours, and if they confirm it there, Symbiote does it then (overview says what became of it). Do not ask again unless they say so.`;
+export const lapsedText = (words: string, because?: string) =>
+  `No answer from the person to: ${words}. Nothing was done yet: the ask stays on their Symbiote bar for 24 hours, and if they confirm it there, Symbiote does it then (overview says what became of it). Do not ask again unless they say so.${askedBecause(because)}`;
+
+/** What a declined call tells its caller. */
+export const declinedText = (words: string, because?: string) =>
+  `The person declined: ${words}. Nothing was done.${askedBecause(because)}`;
 
 /** Asks held for the person, and Nucleus's calls recorded. */
 export function mcpConfirm({

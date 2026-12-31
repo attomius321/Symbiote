@@ -5,7 +5,8 @@ import type { HivePause } from '@symbiote/core';
 import type { HiveStopKind } from './hive-record.js';
 import type { HiveFacts, Orchestrator } from './orchestrator.js';
 import type { McpServices } from './mcp-context.js';
-import { plural, RESTARTS_SETTING } from './mcp-tools.js';
+import { localTime } from './mcp-times.js';
+import { plural, RESTARTS_SETTING, type Args } from './mcp-tools.js';
 
 /** What lets an asked call go at once (decision 1124): why it asks anyway, or what it does instead. */
 export interface AtOnce {
@@ -13,6 +14,11 @@ export interface AtOnce {
   limit?: string;
   /** What it does when it goes at once, in place of the yes's act: an approval queued as Hive's. */
   act?: () => Promise<unknown>;
+  /**
+   * A batch's, when only some of its items may go at once (decision 1376): the arguments that name
+   * those, the arguments that name the rest, which alone wait for the person, and why.
+   */
+  split?: { goes: Args; asks: Args; because: string };
 }
 
 /** Hive's stops, in the words of a limit. */
@@ -133,7 +139,7 @@ export async function landingLimit(
 
 /** Hive's usage pause as the refusal says it (HV5). */
 export function pauseWords(pause: HivePause): string {
-  const until = pause.until ? ` until ${pause.until}` : '';
+  const until = pause.until ? ` until ${localTime(pause.until)}` : '';
   if (pause.reason === 'trust') {
     return `Hive holds every start: Claude Code does not trust ${pause.folder ?? 'the folder'}`;
   }

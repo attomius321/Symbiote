@@ -1046,10 +1046,11 @@ A call acts at once only when all of these hold. Otherwise it waits for your **C
 | `merge_resolution` | An approve: the resolution's check passed. Asking the merger again acts at once. |
 | `recheck_merge`, `retry_merge` | Once for each merge and commit, while `symbiote view` runs. |
 | `remove_merge` | The merge failed or landed. |
-| `clean_workspace` | The workspace is merged. Never with `unmerged: true`. |
+| `clean_workspace` | Nothing is lost by it. The workspace is merged; or Hive landed it in the branch it started from, and git shows its commits there; or Hive answered it, as a task that only looks, and it has no commit. Never while its worktree has files not committed, or a commit that no branch holds. Of several in one call, those within the limit are cleaned up at once, and only the rest ask. `unmerged: true` always asks; where it is not needed, the call is refused and says so. |
 | `mark_merged` | As always: not while a merge into that branch is under way. |
 
-Symbiote never force-pushes, and a clean-up never deletes a branch that is not merged.
+Symbiote never force-pushes. A clean-up deletes a branch only when git shows its commits in another
+one: the default branch, or for a workspace of Hive's the branch it landed in or started from.
 
 - **Alpha Ceph knows.** Each tool's description, Symbiote's instructions and Alpha Ceph's own
   prompt (`prompts.hive.nucleus`) say what acts at once, within which limit, and when to stop and

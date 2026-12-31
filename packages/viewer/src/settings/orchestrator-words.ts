@@ -28,7 +28,8 @@ export const GROUP_HELP: Record<OrchestratorGroup, string> = {
     'Queue, check again, merge again, answer the merger, land and take out of the queue a Hive workspace’s merges: approvals only at a commit Hive’s check passed on, queued as Hive’s.',
   verdicts:
     'Record a verdict on a Hive workspace: an approve only where Hive stopped, at a commit its check passed on and its reviewer did not ask to change.',
-  cleanups: 'Clean up merged Hive workspaces: never work that is not merged.',
+  cleanups:
+    'Clean up Hive workspaces that are merged, landed in the branch they started from, or answered with no commit: never work that is not merged.',
   marks: 'Mark merged work merged in the docs with the repository’s own commands.',
 };
 
@@ -47,7 +48,7 @@ const DOES: Record<OrchestratorGroup, { at: string; waits: string }> = {
   },
   merges: { at: 'acts on Hive’s merges', waits: 'Every merge action waits' },
   verdicts: { at: 'records verdicts on Hive workspaces', waits: 'A verdict waits' },
-  cleanups: { at: 'cleans up merged Hive workspaces', waits: 'A clean-up waits' },
+  cleanups: { at: 'cleans up landed and answered Hive workspaces', waits: 'A clean-up waits' },
   marks: { at: 'marks merged work merged', waits: 'Marking merged work waits' },
 };
 

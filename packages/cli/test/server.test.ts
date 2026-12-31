@@ -1936,6 +1936,7 @@ describe('symbiote view: workspaces (V18)', () => {
       }
       return Promise.resolve({ workspace: summary });
     },
+    cleanable: () => Promise.resolve('not-merged' as const),
     clean: (request) => {
       cleaned.push(request);
       return Promise.resolve({ finished: C });

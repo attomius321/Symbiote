@@ -529,7 +529,7 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
       "Run a merge's check again once",
       "Accept the merger's resolution only after reading its regions",
       'Land a ready merge',
-      'Clean up workspaces once landed',
+      'Clean up workspaces once landed or answered',
       'Leave it to the person',
     ]) {
       expect(hive).toContain(step);

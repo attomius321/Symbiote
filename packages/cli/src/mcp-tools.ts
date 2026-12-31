@@ -133,7 +133,8 @@ const AT_ONCE_LIMITS: Record<string, string> = {
   retry_merge: 'for a merge of a workspace Hive drives, once for each merge and commit',
   recheck_merge: 'for a merge of a workspace Hive drives, once for each merge and commit',
   remove_merge: 'for a failed or landed merge of a workspace Hive drives',
-  clean_workspace: 'for merged workspaces Hive drives; never with unmerged: true',
+  clean_workspace:
+    'for workspaces Hive drives that are merged, landed in the branch they started from, or answered with no commit (of several, only the others wait for the person); never with unmerged: true',
   mark_merged: 'as described',
 };
 

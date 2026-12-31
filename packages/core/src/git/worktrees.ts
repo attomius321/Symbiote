@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { isAncestor } from './branches.js';
 import type { FileChangeStatus } from './changed-files.js';
 import { git, GitError } from './exec.js';
 import { listRefs, type RefList } from './refs.js';
@@ -141,6 +142,57 @@ export async function deleteMergedBranch(repo: GitRepo, branch: string): Promise
   }
 }
 
+/** The commit `ref` (a full ref name) is at; undefined when there is none. */
+async function commitAt(repo: GitRepo, ref: string): Promise<string | undefined> {
+  try {
+    const sha = await git(repo.root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+    return sha.trim();
+  } catch (error) {
+    if (error instanceof GitError) return undefined;
+    throw error;
+  }
+}
+
+/**
+ * Deletes `branch` only when one of `into` (full ref names) holds all of its commits: what `git
+ * branch -d` asks of the branch checked out, asked of the one the work landed in. Never forced: git
+ * deletes it only while it is at the commit checked here, and one checked out is refused, each a
+ * `WorktreeRefused`.
+ */
+export async function deleteLandedBranch(
+  repo: GitRepo,
+  branch: string,
+  into: readonly string[],
+): Promise<void> {
+  if (branch === '' || branch.startsWith('-')) {
+    throw new WorktreeRefused(`not a valid branch name: ${branch}`);
+  }
+  const ref = `refs/heads/${branch}`;
+  const tip = await commitAt(repo, ref);
+  if (!tip) throw new WorktreeRefused(`no branch ${branch}`);
+  const others = into.filter((name) => name !== ref);
+  let held = false;
+  for (const name of others) {
+    const at = await commitAt(repo, name);
+    held ||= at !== undefined && (await isAncestor(repo, tip, at));
+  }
+  if (!held) {
+    const where = others.length > 0 ? `${others.join(' or ')} does not` : 'no branch named holds';
+    throw new WorktreeRefused(`the branch '${branch}' has commits that ${where}`);
+  }
+  const used = (await listWorktrees(repo)).find((w) => w.branch === branch);
+  if (used) throw new WorktreeRefused(`the branch '${branch}' is checked out at ${used.path}`);
+  try {
+    await git(repo.root, ['update-ref', '-d', ref, tip]);
+  } catch (error) {
+    if (error instanceof GitError) throw new WorktreeRefused(gitWords(error));
+    throw error;
+  }
+  // As `git branch -d` does: its upstream's settings go with it, where it has any.
+  const section = ['config', '--local', '--remove-section', `branch.${branch}`];
+  await git(repo.root, section).catch(() => undefined);
+}
+
 /** git's own message, without its `fatal: ` prefix. */
 function gitWords(error: GitError): string {
   return error.stderr.trim().replace(/^(fatal|error): /gm, '') || error.message;
@@ -162,6 +214,15 @@ export async function uncommittedFiles(folder: string): Promise<number> {
     if (/^[RC]/.test(entry)) i++;
   }
   return count;
+}
+
+/**
+ * Whether a branch, a remote's branch or a tag holds the commit checked out at `folder`. False for
+ * a commit made with no branch checked out: only the worktree names it, so it goes with the folder.
+ */
+export async function headIsKept(folder: string): Promise<boolean> {
+  const others = ['--not', '--branches', '--remotes', '--tags'];
+  return (await git(folder, ['rev-list', '--max-count=1', 'HEAD', ...others])).trim() === '';
 }
 
 /** How a file in a working tree differs from its last commit (V29d), `git status`'s two letters in
