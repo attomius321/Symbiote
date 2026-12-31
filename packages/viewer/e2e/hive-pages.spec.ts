@@ -255,6 +255,24 @@ test("Settings' Hive mode page: grouped rows, on since when, the reviewer's mode
   await expect(rows('Limits')).toContainText('Pause by usage');
   await expect(rows('Limits')).toContainText('Budget per workspace');
   await expect(rows('Running reviewer').getByRole('combobox')).toHaveCount(2);
+  // What its commands reach (decision 1380): confined, until the person says otherwise.
+  const reach = rows('Running reviewer').getByRole('group', { name: 'What it reaches' });
+  await expect(reach.getByRole('button', { name: 'Confined' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(reach).toContainText('could also change containers it did not start');
+  await reach.getByRole('button', { name: 'Like the Check' }).click();
+  await expect(editor.getByRole('status')).toHaveText(
+    'Saved. The next review reaches what the check does.',
+  );
+  await page.reload();
+  await expect(reach.getByRole('button', { name: 'Like the Check' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await reach.getByRole('button', { name: 'Confined' }).click();
+  await expect(editor.getByRole('status')).toHaveText('Saved. The next review is confined.');
 
   // On: since when, the access it gives, Turn Off Hive in red words.
   await post(page, '/api/hive', { on: true });

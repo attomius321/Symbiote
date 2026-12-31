@@ -6,6 +6,8 @@ import {
   offHead,
   offWords,
   queueOffItems,
+  REACHES,
+  reachHelp,
 } from '../src/settings/hive-switch.js';
 
 describe("Hive's switch, in words (HV4, decisions 771, 772)", () => {
@@ -19,6 +21,23 @@ describe("Hive's switch, in words (HV4, decisions 771, 772)", () => {
   it('names a workspace by its title, else its branch', () => {
     expect(nameOf({ branch: 'feature/a', title: 'A' })).toBe('A');
     expect(nameOf({ branch: 'feature/a' })).toBe('feature/a');
+  });
+});
+
+describe('what the running reviewer reaches (decision 1380)', () => {
+  it('is one of two, and each says what it may touch besides its own', () => {
+    expect(REACHES).toEqual([
+      { value: 'confined', label: 'Confined' },
+      { value: 'check', label: 'Like the Check' },
+    ]);
+    const confined = reachHelp('confined');
+    expect(confined).toContain('no network, no server of this machine and no Docker');
+    const wide = reachHelp('check');
+    expect(wide).toMatch(/this machine’s network, its servers and Docker/);
+    expect(wide).toMatch(/An issue’s work is always reviewed confined/);
+    // Said before the person picks it, and after.
+    for (const help of [confined, wide])
+      expect(help).toMatch(/could also change containers it did not start/);
   });
 });
 

@@ -1,7 +1,13 @@
 // What turning Hive mode on or off concerns, in words (HV4, decisions 771, 772): the workspaces
 // in normal mode that keep it off, and what Hive off does to each Hive workspace in flight and,
 // since HV13b, to the issues in its queue (decision 1112). Pure.
-import type { HiveLandsBy, HivePacingSetting, HiveState, HiveStep } from '@symbiote/core';
+import type {
+  HiveLandsBy,
+  HivePacingSetting,
+  HiveReviewReach,
+  HiveState,
+  HiveStep,
+} from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -99,6 +105,18 @@ export const LANDS_BY: readonly { value: HiveLandsBy; label: string }[] = [
   { value: 'queue', label: 'Merge Queue' },
   { value: 'request', label: 'Pull Request' },
 ];
+
+/** What the running reviewer reaches, the two choices of Hive Mode's section (decision 1380). */
+export const REACHES: readonly { value: HiveReviewReach; label: string }[] = [
+  { value: 'confined', label: 'Confined' },
+  { value: 'check', label: 'Like the Check' },
+];
+
+/** What the choice in force means, and what the other would let a reviewer do. */
+export const reachHelp = (reach: HiveReviewReach) =>
+  reach === 'check'
+    ? 'Its commands and its tests have this machine’s network, its servers and Docker, as the check has. It is told to touch only what it starts, but it could also change containers it did not start. An issue’s work is always reviewed confined.'
+    : 'Its commands and its tests have no network, no server of this machine and no Docker: what needs one is only read. Like the check, it would have them all, and could also change containers it did not start.';
 
 /** The thresholds Settings offers (HV5, decision 797); 90 % is the default. */
 const PAUSE_AT = [50, 60, 70, 80, 90, 95, 100];
