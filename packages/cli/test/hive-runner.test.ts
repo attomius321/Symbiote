@@ -580,7 +580,7 @@ describe("Hive's running reviewer (HV3)", () => {
     });
     const text = s.fake.resume.mock.calls.at(-1)?.[0].text ?? '';
     expect(text).toContain('proved no defect with failing tests');
-    expect(text).toContain('Symbiote could not run the tests of these');
+    expect(text).toContain('The tests of these gave no answer');
     expect(text).toContain('1. b\n');
     expect(text).toContain('Not proven: its command could not run (exit 127)');
     expect(text).not.toContain('it is fine');
@@ -625,7 +625,7 @@ describe("Hive's running reviewer (HV3)", () => {
     const stuck = await readHive(s.where, 'feature/unproven');
     expect(stuck).toMatchObject({ step: 'stuck', round: 3 });
     expect(stuck?.note).toBe(
-      'the reviewer still reports a defect whose test Symbiote could not run: one.txt says uno, not one',
+      'the reviewer still reports a defect that is not proven: one.txt says uno, not one',
     );
     expect(stuck?.reviews.map((r) => r.verdict)).toEqual(['changes', 'changes', 'changes']);
   });

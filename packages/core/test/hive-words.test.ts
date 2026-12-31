@@ -52,10 +52,10 @@ describe("Hive's words", () => {
       detail: '1 more not proven',
     });
     expect(said({ verdict: 'changes', kept: 0, unproven: 1 })).toEqual({
-      ...{ icon: 'bug', tone: 'idle', what: '1 defect not proven: its test could not run' },
+      ...{ icon: 'bug', tone: 'idle', what: '1 defect not proven: its test gave no answer' },
     });
     expect(said({ verdict: 'changes', kept: 0, unproven: 3 })?.what).toBe(
-      '3 defects not proven: tests could not run',
+      '3 defects not proven: tests gave no answer',
     );
     expect(said({ verdict: 'approved', kept: 0 })?.what).toBe('Review passed: no defect proven');
     // Named, and not sent to the writer (decision 1393).

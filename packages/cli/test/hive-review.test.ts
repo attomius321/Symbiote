@@ -221,11 +221,11 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(prompt).toContain('the second test is wrong because');
     // Nothing to install: it is where the check has just run.
     expect(prompt).toContain("a throwaway copy of the writer's folder at bbbbbbb");
-    expect(prompt).not.toContain('whose tests Symbiote could not run');
+    expect(prompt).not.toContain('gave no answer');
     expect(prompt.length).toBeLessThan(82_000);
   });
 
-  it('is told what the round before reported and Symbiote could not run', () => {
+  it('is told what the round before reported and Symbiote’s runs did not prove', () => {
     const about = { brief: 'b', branch: 'x', base: 'a', tip: 'b', diff: '', check: null };
     const one = { defect: 'uno', test: 't', command: 'sh t.sh', files: ['t.sh'] };
     const unproven = {
@@ -237,7 +237,7 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     };
     const alone = reviewPrompt({ ...about, before: { round: 1, findings: [unproven] } });
     expect(alone).toContain('In round 1, a reviewer reported these defects');
-    expect(alone).toContain('Symbiote could not run');
+    expect(alone).toContain('gave no answer when Symbiote ran them');
     expect(alone).toContain(
       '1. due\n   Test: t, run with `sh t.sh` (t.sh)\n   Not proven: exit 127',
     );
@@ -349,7 +349,7 @@ describe("the writer's message (decision 679)", () => {
     expect(text).not.toContain('defect 2');
   });
 
-  it('gives what Symbiote could not run apart, with why, and what to do about it', () => {
+  it('gives what is not proven apart, with why, and what to do about it', () => {
     const files = new Map([
       ['t1.sh', 'exit 1\n'],
       ['t2.sh', 'docker run x\n'],
@@ -360,7 +360,7 @@ describe("the writer's message (decision 679)", () => {
       ...{ code: 127, output: 'docker: not found' },
     };
     const text = findingsText([unproven, finding(1)], files, '/k', 10_000);
-    const [proven = '', rest = ''] = text.split(/^Symbiote could not run/m);
+    const [proven = '', rest = ''] = text.split(/^The tests of these gave no answer/m);
     expect(proven).toContain('1. defect 1');
     expect(proven).not.toContain('defect 2');
     expect(rest).toContain('2. defect 2');
@@ -369,7 +369,7 @@ describe("the writer's message (decision 679)", () => {
     expect(rest).toContain('docker: not found');
     // Alone, it is all there is to say: nothing reads as proven.
     const alone = findingsText([unproven], files, '/k', 10_000);
-    expect(alone).toMatch(/^Symbiote could not run/);
+    expect(alone).toMatch(/^The tests of these gave no answer/);
     expect(alone).toContain('1. defect 2');
     // What it is to do comes first, so a cut at the end leaves it.
     expect(findingsText([unproven], files, '/k', 420)).toContain('say in one line why');
@@ -400,13 +400,13 @@ describe('why Hive stops after its last round (decision 1357)', () => {
   it('says what was proven, and names what was never run', () => {
     expect(lastRoundNote([proven], 3)).toBe('the reviewer proved defects in 3 rounds');
     expect(lastRoundNote([unproven('size L reads M.')], 3)).toBe(
-      'the reviewer still reports a defect whose test Symbiote could not run: size L reads M',
+      'the reviewer still reports a defect that is not proven: size L reads M',
     );
     expect(lastRoundNote([unproven('a'), unproven('b'), unproven('c')], 3)).toBe(
-      'the reviewer still reports 3 defects whose tests Symbiote could not run: a; b; and 1 more',
+      'the reviewer still reports 3 defects that are not proven: a; b; and 1 more',
     );
     expect(lastRoundNote([proven, unproven('due')], 3)).toBe(
-      'the reviewer proved defects in 3 rounds, and reports one whose test Symbiote could not run: due',
+      'the reviewer proved defects in 3 rounds, and reports one that is not proven: due',
     );
     const long = lastRoundNote([unproven(`${'word '.repeat(80)}end`)], 3);
     expect(long.length).toBeLessThan(230);

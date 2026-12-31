@@ -344,7 +344,7 @@ function roundBefore({
       : []),
     ...(unproven.length > 0
       ? [
-          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests Symbiote could not run. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${numbered(unproven, proven.length)}`,
+          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests gave no answer when Symbiote ran them. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${numbered(unproven, proven.length)}`,
         ]
       : []),
     ...(report
@@ -352,7 +352,7 @@ function roundBefore({
       : []),
     'Check that each defect is fixed. Report a test the writer left out again only with an answer to its reason.' +
       (unproven.length > 0
-        ? ' Where Symbiote could not run a test and the defect is still there, show it with one that it can run.'
+        ? ' Where a test gave no answer and the defect is still there, show it with a test that gives one.'
         : ''),
   ];
 }
@@ -783,9 +783,9 @@ function fenced(text: string): string {
 
 /** What the writer does about findings that are not proven (decision 1357). */
 const UNPROVEN =
-  'Symbiote could not run the tests of these, so nothing proves them and nothing clears them. Check ' +
-  "each by hand: if the defect is real, fix it and add a test that the project's own commands run; if " +
-  'it is none, say in one line why.';
+  'The tests of these gave no answer when Symbiote ran them, so nothing proves these defects and ' +
+  'nothing clears them. Check each by hand: if the defect is real, fix it and add a test that the ' +
+  "project's own commands run; if it is none, say in one line why.";
 
 /**
  * `{findings}` of `hive.review` (decisions 679, 1357): each proven finding's defect, test, command,
@@ -861,10 +861,10 @@ export function lastRoundNote(findings: readonly HiveFinding[], rounds: number):
     ...(unproven.length > NAMED ? [`and ${unproven.length - NAMED} more`] : []),
   ].join('; ');
   const isOne = unproven.length === 1;
-  const [one, some] = [isOne ? 'a defect' : `${unproven.length} defects`, isOne ? 'test' : 'tests'];
+  const not = `that ${isOne ? 'is' : 'are'} not proven: ${named}`;
   if (proven.length === 0)
-    return `the reviewer still reports ${one} whose ${some} Symbiote could not run: ${named}`;
-  const also = `, and reports ${isOne ? 'one' : unproven.length} whose ${some} Symbiote could not run: ${named}`;
+    return `the reviewer still reports ${isOne ? 'a defect' : `${unproven.length} defects`} ${not}`;
+  const also = `, and reports ${isOne ? 'one' : unproven.length} ${not}`;
   return `the reviewer proved defects in ${rounds} rounds${unproven.length > 0 ? also : ''}`;
 }
 

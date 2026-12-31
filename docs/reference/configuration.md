@@ -290,7 +290,7 @@ other agent, no permission choice and no **Plan first**, and Nucleus's starts ar
    commit. The defects it reports go back to the agent, each with its failing test: the agent adds
    the test and makes it pass, or says in one line why it is wrong. That is the next round too.
 5. **After its rounds**, 5 unless `hive.rounds` says otherwise, Hive stops, and the workspace's
-   page says why. It names each defect whose test Symbiote could not run.
+   page says why. It names each reported defect that is not proven.
 6. **A check that passed and a review that found nothing land it.** Hive approves that commit in
    your review file, marked as Hive's (`"via": "hive"`, shown as **Approved by Hive**), and queues
    it in the merge queue, into the branch the workspace started from. The queue brings that
@@ -434,8 +434,8 @@ round has the steps **Write**, **Check**, **Review** and **Land**:
   marks one that failed and ran once more. Click a command to open its log at that command.
 - **Review** has the review's model, time, cost and summary. While it runs, you see what the
   reviewer says and calls. Once it ended, the same is under **What it ran**. Each defect shows its
-  test, the command and Symbiote's own run of it. One whose test could not run says **Not proven**,
-  and why. The **Thread** view shows the reviews too, beside the writer's work.
+  test, the command and Symbiote's own run of it. One whose test gave no answer says
+  **Not proven**, and why. The **Thread** view shows the reviews too, beside the writer's work.
 - **Land** says where the workspace landed and what was pushed, or why a landing failed.
 
 An older round is one line that says how it ended. Click it to open the round. A message after a

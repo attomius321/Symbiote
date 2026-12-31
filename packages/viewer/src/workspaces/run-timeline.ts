@@ -144,7 +144,7 @@ function cameTo(
         return {
           name: `Review reported ${defects(unproven.length)}`,
           state: 'warning',
-          words: `Not proven, ${testsOf(unproven.length)} could not run`,
+          words: `Not proven, ${testsOf(unproven.length)} gave no answer`,
           ...cost,
           says: unproven[0].defect,
         };
@@ -448,7 +448,7 @@ export function reviewStep(review: HiveReview | undefined, check: HiveCheck | un
     case 'changes': {
       if (proven.length === 0 && unproven.length > 0) {
         const reported = `Reported ${defects(unproven.length)}`;
-        return step('warning', `${reported}, ${testsOf(unproven.length)} could not run`);
+        return step('warning', `${reported}, ${testsOf(unproven.length)} gave no answer`);
       }
       const tests = proven.length === 1 ? 'a failing test' : 'failing tests';
       return step(

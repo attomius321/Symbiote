@@ -367,7 +367,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     title: 'Defects proven',
     about:
       'What Hive sends the writer when its running reviewer reported defects: each one’s test, its ' +
-      'command and files, and the last lines of Symbiote’s rerun; those Symbiote could not run apart.',
+      'command and files, and the last lines of Symbiote’s rerun; those not proven apart.',
     placeholders: [
       {
         name: 'findings',

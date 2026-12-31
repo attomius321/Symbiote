@@ -230,7 +230,7 @@ test('a defect whose test cannot run goes to the writer too, and nothing lands o
   // The writer is told what nothing proves and nothing clears, with why, and its test's text.
   await expect.poll(sent, { timeout: 20_000 }).toHaveLength(1);
   expect(sent()[0]).toContain('proved no defect with failing tests');
-  expect(sent()[0]).toContain('Symbiote could not run the tests of these');
+  expect(sent()[0]).toContain('The tests of these gave no answer');
   expect(sent()[0]).toContain('Not proven: its command could not run (exit 127)');
   expect(sent()[0]).toContain('grep -qx one one.txt');
   expect(record().step).toBe('writing');
@@ -241,11 +241,11 @@ test('a defect whose test cannot run goes to the writer too, and nothing lands o
   await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Run' }).click();
   const round1 = page.getByRole('region', { name: 'Round 1' });
   await expect(round1).toContainText('Review reported a defect');
-  await expect(round1).toContainText('Not proven, its test could not run');
+  await expect(round1).toContainText('Not proven, its test gave no answer');
   await round1.getByRole('button', { name: /^Round 1\b/ }).click();
   const review = round1.getByRole('listitem', { name: 'Review', exact: true });
   await expect(review).toHaveClass(/is-warning/);
-  await expect(review).toContainText('Reported a defect, its test could not run');
+  await expect(review).toContainText('Reported a defect, its test gave no answer');
   const defect = round1.getByRole('group', { name: 'Defect not proven' });
   await expect(defect).toContainText('one.txt says uno, not one');
   await expect(defect).toContainText('Not proven: its command could not run (exit 127)');
@@ -258,6 +258,6 @@ test('a defect whose test cannot run goes to the writer too, and nothing lands o
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('landed');
   expect(record().reviews.map((r) => r.verdict)).toEqual(['changes', 'approved']);
   const [, again] = symbiote.reviewCalls();
-  expect(again?.input).toContain('whose tests Symbiote could not run');
+  expect(again?.input).toContain('whose tests gave no answer');
   expect(again?.input).toContain('No defect: uno is what the page says.');
 });

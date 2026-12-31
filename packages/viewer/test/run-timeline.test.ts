@@ -162,14 +162,14 @@ describe('the rounds on a timeline (decision 861)', () => {
     expect(one?.came).toEqual({
       name: 'Review reported a defect',
       state: 'warning',
-      words: 'Not proven, its test could not run',
+      words: 'Not proven, its test gave no answer',
       end: '$0.42',
       says: 'the size is wrong',
     });
     expect(two?.writer.words).toBe('Checked the reported defect');
     expect(with_(unproven('a'), unproven('b'))[1]?.came).toMatchObject({
       name: 'Review reported 2 defects',
-      words: 'Not proven, their tests could not run',
+      words: 'Not proven, their tests gave no answer',
       says: 'a',
     });
     // With one proven, that comes first.
@@ -540,10 +540,10 @@ describe("a round's review as its step (decision 864, V119)", () => {
       reviewStep(review({ verdict: 'changes', findings }), check({}));
     expect(changes(unproven('a'))).toMatchObject({
       state: 'warning',
-      words: 'Reported a defect, its test could not run',
+      words: 'Reported a defect, its test gave no answer',
     });
     expect(changes(unproven('a'), unproven('b')).words).toBe(
-      'Reported 2 defects, their tests could not run',
+      'Reported 2 defects, their tests gave no answer',
     );
     expect(changes(finding('a'), unproven('b'))).toMatchObject({
       state: 'fail',

@@ -212,7 +212,7 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
         };
       }
       if (data.verdict === 'changes' && unproven > 0) {
-        const why = unproven === 1 ? 'its test could not run' : 'tests could not run';
+        const why = unproven === 1 ? 'its test gave no answer' : 'tests gave no answer';
         const what = `${plural(unproven, 'defect')} not proven: ${why}`;
         return { icon: 'bug', tone: 'idle', what };
       }

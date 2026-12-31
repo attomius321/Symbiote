@@ -736,7 +736,7 @@ describe('what was said on a wire (V119)', () => {
     expect(short('review', 'Review passed: no defect proven')).toBe('Review passed');
     expect(short('review', '2 defects proven by failing tests')).toBe('2 defects proven');
     expect(short('review', '1 defect proven by a failing test')).toBe('1 defect proven');
-    expect(short('review', '1 defect not proven: its test could not run')).toBe(
+    expect(short('review', '1 defect not proven: its test gave no answer')).toBe(
       '1 defect not proven',
     );
     expect(short('check', 'Check failed: pnpm test')).toBe('Check failed');
