@@ -15,6 +15,7 @@ import type {
 import { clockWords } from './hive-live.js';
 import {
   costWords,
+  foundBy,
   landingOutcome,
   requestName,
   requestState,
@@ -32,7 +33,7 @@ export interface Came {
   words?: string;
   /** What it cost, else how long it took. */
   end?: string;
-  /** The first defect proven, or why nobody answered. */
+  /** The first defect proven, else reported, or why nobody answered. */
   says?: string;
 }
 
@@ -83,7 +84,6 @@ export interface RunGroup {
   landings: HiveLanding[];
 }
 
-const kept = (review: HiveReview | undefined) => review?.findings.filter((f) => f.kept) ?? [];
 const startOf = (check: HiveCheck | undefined) =>
   check?.started === undefined ? undefined : Date.parse(check.started);
 const runOf = (entry: { run?: number }) => entry.run ?? 1;
@@ -109,15 +109,22 @@ function writerWords(
       ? words('Goes back to land', 'Went back to land')
       : words('Works on your message', 'Worked on your message');
   }
-  const proven = kept(before.review).length;
-  if (proven > 0) {
-    return `${words('Fixes', 'Fixed')} the proven ${proven === 1 ? 'defect' : 'defects'}`;
+  const { proven, unproven } = foundBy(before.review);
+  if (proven.length > 0) {
+    return `${words('Fixes', 'Fixed')} the proven ${proven.length === 1 ? 'defect' : 'defects'}`;
+  }
+  if (unproven.length > 0) {
+    return `${words('Checks', 'Checked')} the reported ${unproven.length === 1 ? 'defect' : 'defects'}`;
   }
   if (before.check && !before.check.ok) {
     return `${words('Fixes', 'Fixed')} the failing check`;
   }
   return words('Goes on', 'Went on');
 }
+
+const defects = (n: number) => (n === 1 ? 'a defect' : plural(n, 'defect'));
+const testsOf = (n: number) => (n === 1 ? 'its test' : 'their tests');
+const moreUnproven = (n: number) => (n > 0 ? `, ${n} more not proven` : '');
 
 /** What a round came to: the review's verdict, else the check's. */
 function cameTo(
@@ -127,13 +134,22 @@ function cameTo(
 ): Came {
   if (running) return { name: 'In progress', state: 'run' };
   const cost = review?.cost !== undefined ? { end: costWords(review.cost) } : {};
-  const proven = kept(review);
+  const { proven, unproven } = foundBy(review);
   switch (review?.verdict) {
     case 'changes':
+      if (proven.length === 0 && unproven[0]) {
+        return {
+          name: `Review reported ${defects(unproven.length)}`,
+          state: 'warning',
+          words: `Not proven, ${testsOf(unproven.length)} could not run`,
+          ...cost,
+          says: unproven[0].defect,
+        };
+      }
       return {
-        name: `Review found ${proven.length === 1 ? 'a defect' : plural(proven.length, 'defect')}`,
+        name: `Review found ${defects(proven.length)}`,
         state: 'fail',
-        words: `Proven by ${proven.length === 1 ? 'a failing test' : 'failing tests'}`,
+        words: `Proven by ${proven.length === 1 ? 'a failing test' : 'failing tests'}${moreUnproven(unproven.length)}`,
         ...cost,
         ...(proven[0] ? { says: proven[0].defect } : {}),
       };
@@ -397,7 +413,7 @@ export function reviewStep(review: HiveReview | undefined, check: HiveCheck | un
       words: check && !check.ok ? 'Not run, the check failed' : 'Starts when the check passes',
     };
   }
-  const proven = kept(review).length;
+  const { proven, unproven } = foundBy(review);
   const end = [
     review.model ? modelName(review.model) : undefined,
     review.effort,
@@ -410,13 +426,17 @@ export function reviewStep(review: HiveReview | undefined, check: HiveCheck | un
   switch (review.verdict) {
     case 'approved':
       return step('ok', 'No defect proven');
-    case 'changes':
+    case 'changes': {
+      if (proven.length === 0 && unproven.length > 0) {
+        const reported = `Reported ${defects(unproven.length)}`;
+        return step('warning', `${reported}, ${testsOf(unproven.length)} could not run`);
+      }
+      const tests = proven.length === 1 ? 'a failing test' : 'failing tests';
       return step(
         'fail',
-        proven === 1
-          ? 'Proved a defect with a failing test'
-          : `Proved ${plural(proven, 'defect')} with failing tests`,
+        `Proved ${defects(proven.length)} with ${tests}${moreUnproven(unproven.length)}`,
       );
+    }
     case 'failed':
       return step('warning', 'Gave no answer');
     default:

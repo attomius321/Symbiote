@@ -343,15 +343,17 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Defects proven',
     about:
-      'What Hive sends the writer when its running reviewer proved defects: each kept finding’s ' +
-      'defect, its test’s command and files, and the last lines of Symbiote’s rerun.',
+      'What Hive sends the writer when its running reviewer reported defects: each one’s test, its ' +
+      'command and files, and the last lines of Symbiote’s rerun; those Symbiote could not run apart.',
     placeholders: [
       {
         name: 'findings',
-        about: 'each kept finding: its defect, test, command, files and the rerun’s last lines',
+        about:
+          'each proven defect, its test, command, files and the rerun’s last lines; then those not ' +
+          'proven, with why and what to do about them',
         required: true,
       },
-      { name: 'count', about: 'how many defects: “1 defect”, “2 defects”' },
+      { name: 'count', about: 'how many defects are proven: “2 defects”, “no defect”' },
       { name: 'branch', about: 'the workspace’s branch' },
       { name: 'at', about: 'the commit reviewed, short' },
       { name: 'round', about: 'the writer’s round' },

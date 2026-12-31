@@ -6,7 +6,7 @@ import type { ChangeRequest } from '@symbiote/forge';
 import type { Logger } from '@symbiote/log';
 import type { HiveRecord } from './hive.js';
 import type { HiveFile } from './hive-record.js';
-import type { Confine, ReviewRun } from './hive-review.js';
+import type { ReviewDeps, ReviewRun } from './hive-review.js';
 import type { HivePacing } from './hive-pacing.js';
 import type { IssueQueueOptions } from './issue-queue.js';
 import type { HiveRequests } from './hive-request.js';
@@ -48,8 +48,8 @@ export interface Reviewing {
 export interface HiveReviewer {
   /** Claude Code's program; null when there is none. */
   claude: () => Promise<string | null>;
-  /** How a rerun is confined (bubblewrap); null where it cannot be: then nothing is reviewed. */
-  confine: () => Promise<Confine | null>;
+  /** How the folder it works in is opened; else why there is none here: then nothing is reviewed. */
+  folders: () => Promise<ReviewDeps['folders']>;
   run?: RunGroup;
   spawn?: SpawnGroup;
   reviewerMs?: number;
@@ -147,8 +147,8 @@ export interface HiveContext {
   reviews: Map<string, Reviewing>;
   /** Writers Hive off must stop: tried again at each tick until stopped or gone. */
   toStop: Set<string>;
-  /** Where a branch's review copies are, each review in a folder of its own (decision 675). */
-  copiesOf: (branch: string) => string;
+  /** Where what a branch's reviews write is, each review's in a folder of its own (decision 1354). */
+  reviewFolderOf: (branch: string) => string;
 }
 
 /** The one gate to the forge for a request Hive waits on (HV8): `watchRequest` in `hive-forge.ts`. */

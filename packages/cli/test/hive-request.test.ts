@@ -174,6 +174,32 @@ describe("the request's description", () => {
   });
 });
 
+describe('what a request says of a review that asked for changes (decision 1357)', () => {
+  const reviewed = (...findings: { kept: boolean; unproven?: true }[]) => {
+    const review = { round: 1, at: 'a'.repeat(40), verdict: 'changes' as const, ms: 1 };
+    const one = { defect: 'd', test: 't', command: 'c', files: [] };
+    const record = {
+      checks: [],
+      reviews: [{ ...review, findings: findings.map((f) => ({ ...one, ...f })) }],
+    };
+    return requestBody(record, { brief: 'B', approval: 'A', kind: 'github' })
+      .split('\n')
+      .find((line) => line.includes('the running review'))
+      ?.replace('- Round 1, `aaaaaaa`: the running review ', '');
+  };
+
+  it('counts what was proven and what was not', () => {
+    const [proven, unproven] = [{ kept: true }, { kept: false, unproven: true as const }];
+    expect(reviewed(proven, { kept: false })).toBe(
+      '1 defect proven by failing tests, sent to the writer',
+    );
+    expect(reviewed(unproven)).toBe('1 defect not proven, sent to the writer');
+    expect(reviewed(proven, proven, unproven)).toBe(
+      '2 defects proven by failing tests, 1 not proven, sent to the writer',
+    );
+  });
+});
+
 describe("the request's description of a workspace from an issue (HV10c, decision 1017)", () => {
   it('starts with Closes #n., then the brief', () => {
     const record = firstRecord('fix/12-x', '2026-11-02T10:00:00Z');

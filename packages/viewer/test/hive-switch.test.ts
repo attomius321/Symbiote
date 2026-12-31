@@ -13,7 +13,7 @@ describe("Hive's switch, in words (HV4, decisions 771, 772)", () => {
     expect(offWords('writing')).toBe('its agent is stopped; on again, Hive tells it to continue');
     expect(offWords('checking')).toBe('its check is stopped; on again, the check runs again');
     expect(offWords('reviewing')).toBe(
-      'its review is stopped and its copy deleted; on again, a new review',
+      'its review is stopped; on again, a new review',
     );
     expect(offWords('landing')).toMatch(/^its landing goes on: the merge queue checks, lands/);
   });

@@ -282,6 +282,15 @@ describe('a group in flight', () => {
     expect(g.acting).toBeUndefined();
     expect(Object.values(g.stations).some((s) => s.state === 'bad')).toBe(true);
     expect(g.stations.review?.fact).toBe('1 defect');
+    const reviewed = (review: Partial<NonNullable<WorkspaceHive['review']>>) =>
+      words(
+        summary('fix/x', {
+          step: 'writing',
+          review: { round: 1, at: TIP, verdict: 'changes', kept: 0, ...review },
+        }),
+      ).stations.review?.fact;
+    expect(reviewed({ unproven: 2 })).toBe('2 not proven');
+    expect(reviewed({ kept: 2, unproven: 1 })).toBe('2 defects');
   });
 });
 
@@ -727,6 +736,9 @@ describe('what was said on a wire (V119)', () => {
     expect(short('review', 'Review passed: no defect proven')).toBe('Review passed');
     expect(short('review', '2 defects proven by failing tests')).toBe('2 defects proven');
     expect(short('review', '1 defect proven by a failing test')).toBe('1 defect proven');
+    expect(short('review', '1 defect not proven: its test could not run')).toBe(
+      '1 defect not proven',
+    );
     expect(short('check', 'Check failed: pnpm test')).toBe('Check failed');
     expect(short('land-queued', 'Queued to land in main')).toBe('Queued');
     expect(short('landed', 'Landed in main, pushed')).toBe('Landed');

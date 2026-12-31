@@ -1,6 +1,6 @@
 // Hive turned off and on again (HV4): its writers, checks and reviews stopped, and what the
 // sessions show reconciled when it is back on.
-import { rm } from 'node:fs/promises';
+import { clearFolder } from './clear-folder.js';
 import { readHive, type HiveFile } from './hive-record.js';
 import { killGroup } from './programs.js';
 import type { ReviewPlace } from './reviews.js';
@@ -11,12 +11,12 @@ import type { HiveRoundSteps } from './hive-round.js';
 export function hiveOff(
   {
     checks,
-    copiesOf,
     log,
+    reviewFolderOf,
     reviews,
     toStop,
     workspaces,
-  }: Pick<HiveContext, 'checks' | 'copiesOf' | 'log' | 'reviews' | 'toStop' | 'workspaces'>,
+  }: Pick<HiveContext, 'checks' | 'log' | 'reviewFolderOf' | 'reviews' | 'toStop' | 'workspaces'>,
   {
     event,
     queue,
@@ -82,12 +82,13 @@ export function hiveOff(
     toStop.clear();
     for (const record of records) {
       if (reviews.has(record.branch)) continue;
-      // Copies a review of another runner left (decision 675): none is running here.
-      await rm(copiesOf(record.branch), { recursive: true, force: true }).catch(() => undefined);
+      const orphan = record.step === 'reviewing' ? record.review : undefined;
+      if (orphan && killGroup(orphan.pid, 'SIGKILL')) {
+        await event(where, record.branch, 'orphan-killed', { pid: orphan.pid });
+      }
+      // What a review of another runner left (decision 1354): none is running here.
+      await clearFolder(reviewFolderOf(record.branch)).catch(() => undefined);
       if (record.step === 'reviewing') {
-        if (record.review && killGroup(record.review.pid, 'SIGKILL')) {
-          await event(where, record.branch, 'orphan-killed', { pid: record.review.pid });
-        }
         if (record.review || record.interrupted) {
           const again: HiveFile = { ...record };
           delete again.review;

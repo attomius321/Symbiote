@@ -269,6 +269,7 @@ function findingOf(value: unknown): HiveFinding | null {
     command: text(v.command),
     files: texts(v.files),
     kept: v.kept,
+    ...(v.unproven === true ? { unproven: true as const } : {}),
     ...(text(v.why) ? { why: text(v.why) } : {}),
     ...(typeof v.code === 'number' || v.code === null ? { code: v.code } : {}),
     ...(text(v.output) ? { output: text(v.output) } : {}),
@@ -594,6 +595,7 @@ export async function hiveEvent(
 export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): WorkspaceHive {
   const check = record.checks.at(-1);
   const review = record.reviews.at(-1);
+  const unproven = review?.findings.filter((f) => f.unproven).length ?? 0;
   const waits = ['writing', 'checking', 'reviewing'].includes(record.step);
   return {
     step: record.step,
@@ -607,6 +609,7 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
             at: review.at,
             verdict: review.verdict,
             kept: review.findings.filter((f) => f.kept).length,
+            ...(unproven > 0 ? { unproven } : {}),
           },
         }
       : {}),

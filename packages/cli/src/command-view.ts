@@ -41,7 +41,8 @@ import { repositoryNucleusStart } from './nucleus-start.js';
 import { repositoryOrchestrator } from './orchestrator.js';
 import { nucleusProof } from './nucleus-proof.js';
 import { hiveRunner } from './hive-runner.js';
-import { findConfinement, reviewerSettingsService } from './hive-review.js';
+import { findReviewFolders } from './hive-folder.js';
+import { reviewerSettingsService } from './hive-review.js';
 import { hiveWorkspace } from './hive-workspace.js';
 import { workspaceDay } from './workspace-day.js';
 import { repositoryHiddenBranches } from './git-hidden.js';
@@ -338,10 +339,10 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
   const hiveRun = hiveRunner(repo, cacheDir, {
     hive,
     workspaces: repoWorkspaces,
-    // The running reviewer (HV3): the workspaces' Claude Code, bubblewrap for its reruns.
+    // The running reviewer (HV3): the workspaces' Claude Code, in the workspace's own folder (1354).
     reviewer: {
       claude: async () => (await claudeOf())?.command ?? null,
-      confine: () => findConfinement(ctx.env),
+      folders: () => findReviewFolders(ctx.env),
     },
     // HV4: Hive lands what it checked and reviewed through the branch reviews and the merge queue.
     // HV8: how often an open request is read; 60 s unless set (the viewer's e2e sets it).

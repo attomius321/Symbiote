@@ -21,8 +21,8 @@
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { GitRepo } from '@symbiote/core';
+import { findReviewFolders } from './hive-folder.js';
 import { hiveLockPath, readHive, readHives } from './hive-record.js';
-import { findConfinement } from './hive-review.js';
 import { findClaude } from './claude-code.js';
 import { mergeQueue } from './merge-queue.js';
 import { runGroup } from './programs.js';
@@ -86,7 +86,7 @@ export function hiveRunner(
     run = runGroup,
     reviewer = {
       claude: () => findClaude(process.env),
-      confine: () => findConfinement(process.env),
+      folders: () => findReviewFolders(process.env),
     },
     merges = () => mergeQueue(join(cacheDir, 'state', repo.id)).read(),
     unseenMs = UNSEEN_MS,
@@ -109,8 +109,8 @@ export function hiveRunner(
   const actions = new Map<string, Promise<void>>();
   const checks = new Map<string, Running>();
   const reviews = new Map<string, Reviewing>();
-  /** Where a branch's review copies are, each review in a folder of its own (decision 675). */
-  const copiesOf = (branch: string) =>
+  /** Where what a branch's reviews write is, each review's in a folder of its own (decision 1354). */
+  const reviewFolderOf = (branch: string) =>
     join(cacheDir, 'worktrees', repo.id, 'hive-review', slug(branch));
   /** Writers Hive off must stop: tried again at each tick until stopped or gone. */
   const toStop = new Set<string>();
@@ -141,7 +141,7 @@ export function hiveRunner(
     checks,
     reviews,
     toStop,
-    copiesOf,
+    reviewFolderOf,
   };
   // Its steps, each over what it reads. A round leaves a branch to the forge's one gate
   // (`leaveTo`), which is made after it from the round's moves: bound when called.

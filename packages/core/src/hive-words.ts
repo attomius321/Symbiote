@@ -186,6 +186,7 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
     }
     case 'review': {
       const kept = number(data, 'kept') ?? 0;
+      const unproven = number(data, 'unproven') ?? 0;
       if (data.verdict === 'changes' && kept > 0) {
         return {
           icon: 'bug',
@@ -194,7 +195,13 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
             kept === 1
               ? '1 defect proven by a failing test'
               : `${kept} defects proven by failing tests`,
+          ...(unproven > 0 ? { detail: `${unproven} more not proven` } : {}),
         };
+      }
+      if (data.verdict === 'changes' && unproven > 0) {
+        const why = unproven === 1 ? 'its test could not run' : 'their tests could not run';
+        const what = `${plural(unproven, 'defect')} not proven: ${why}`;
+        return { icon: 'bug', tone: 'idle', what };
       }
       if (data.verdict === 'approved') {
         return { icon: 'review', tone: 'ok', what: 'Review passed: no defect proven' };

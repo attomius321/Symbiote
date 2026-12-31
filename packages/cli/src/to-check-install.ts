@@ -7,7 +7,6 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join, posix } from 'node:path';
 import { defaultBranch, forkPoint, listRefs, SymbioteError, type GitRepo } from '@symbiote/core';
 import { packageScripts } from './check.js';
-import { installCommands } from './hive-review.js';
 import { projectCheck } from './merge-config.js';
 import { runGroup } from './programs.js';
 import type { Box } from './to-check-box.js';
@@ -89,6 +88,14 @@ async function commandsAt(
   const manager = found?.manager ?? 'npm';
   const installs = installCommands((await projectCheck(repo, repo.root, sha))?.commands ?? []);
   return { manager, installs: installs.length > 0 ? installs : [`${manager} install`] };
+}
+
+/** The install commands among a check's: its leading package-manager installs. */
+export function installCommands(commands: readonly string[]): string[] {
+  const end = commands.findIndex(
+    (command) => !/^\s*(npm|pnpm|yarn|bun)\s+(install|ci|i)(\s|$)/.test(command),
+  );
+  return commands.slice(0, end === -1 ? commands.length : end);
 }
 
 const keyOf = (files: Files) =>

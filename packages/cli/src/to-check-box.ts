@@ -4,11 +4,9 @@
 // So Symbiote's own work in it is done from inside the sandbox as well.
 import { spawn, type ChildProcess } from 'node:child_process';
 import {
-  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   realpathSync,
   writeFileSync,
@@ -18,6 +16,7 @@ import { delimiter, dirname, join, posix, relative, resolve, sep } from 'node:pa
 import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { git, GitError, gitInput, SymbioteError, type GitRepo } from '@symbiote/core';
+import { clearFolder, unlockFolder } from './clear-folder.js';
 import { killGroup, spawnGroup } from './programs.js';
 import { firstToGo, memoryGuard, type Memory, type MemoryGuard } from './to-check-memory.js';
 import {
@@ -129,7 +128,7 @@ export async function openBox(
   const modules = await modulesIn(common);
   const nice = process.platform === 'win32' ? null : await machineProgram(env, 'nice');
   await mkdir(copy, { recursive: true });
-  await clear(runs);
+  await clearFolder(runs);
   // Tests that commit need a name; the person's own stays out of them.
   writeFileSync(
     gitconfig,
@@ -283,7 +282,7 @@ export async function openBox(
     await Promise.all(own.map((run) => run.done));
     const files = [...owners.values()].map((owner) => owner.files);
     owners.clear();
-    await Promise.all(files.map(clear));
+    await Promise.all(files.map(clearFolder));
   };
 
   return {
@@ -299,7 +298,7 @@ export async function openBox(
       const { code } = await ownWork([process.execPath, '-e', COPY], input, { writes: [files] });
       if (code === 0) owners.set(name, { files, shared });
       // No room, or a file that a run made unreadable: these stay in the copy.
-      else await clear(files);
+      else await clearFolder(files);
       return code === 0;
     },
     dropFiles,
@@ -315,13 +314,13 @@ export async function openBox(
         await checkout(sha);
       } catch {
         // A folder that a test locked, or a check stopped while git worked. Its packages stay.
-        unlock(copy, ['node_modules']);
+        unlockFolder(copy, ['node_modules']);
         await rm(join(copy, '.git'), { recursive: true, force: true });
         await checkout(sha);
       }
     },
     empty: async () => {
-      await clear(copy);
+      await clearFolder(copy);
       await mkdir(copy, { recursive: true });
     },
     out: (name) => own(name, 'out'),
@@ -524,20 +523,4 @@ function startGroup(
     });
   });
   return { child, output: () => output, done, kill };
-}
-
-/** Deletes a folder of the box's, also what a test made unreadable in it. */
-async function clear(folder: string): Promise<void> {
-  try {
-    await rm(folder, { recursive: true, force: true });
-  } catch {
-    unlock(folder);
-    await rm(folder, { recursive: true, force: true });
-  }
-}
-
-function unlock(folder: string, but: readonly string[] = []): void {
-  chmodSync(folder, 0o700);
-  for (const entry of readdirSync(folder, { withFileTypes: true }))
-    if (entry.isDirectory() && !but.includes(entry.name)) unlock(join(folder, entry.name), but);
 }

@@ -22,7 +22,8 @@ import { hiveRunner, type HiveRunner } from '../src/hive-runner.js';
 import { hivePacing } from '../src/hive-pacing.js';
 import { hiveEventsPath, hiveSummary, readHive, type HiveFile } from '../src/hive-record.js';
 import { hiveWorkspace } from '../src/hive-workspace.js';
-import type { Confine } from '../src/hive-review.js';
+import { openCopy } from '../src/hive-folder.js';
+import type { ReviewDeps } from '../src/hive-review.js';
 import { reviewPlace, type ReviewPlace } from '../src/reviews.js';
 import { recordEvent } from '../src/thread.js';
 import { readRecord, symbioteFolder } from '../src/workspace-record.js';
@@ -216,7 +217,8 @@ process.stdin.on('end', () => {
   };
 }
 
-const unconfined: Confine = (command) => command;
+/** Where the tests' reviewer works: a copy, unconfined (the layer is `hive-folder.test.ts`'s). */
+const inCopy: ReviewDeps['folders'] = { open: openCopy() };
 
 const gitIn = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-c', 'user.name=Writer', '-c', 'user.email=writer@example.com', ...args], {
@@ -348,7 +350,7 @@ async function setup(repo: TestRepo, { paced = true }: { paced?: boolean } = {})
         merges: () => Promise.resolve(queue),
         reviewer: {
           claude: () => Promise.resolve(reviewer.script),
-          confine: () => Promise.resolve(unconfined),
+          folders: () => Promise.resolve(inCopy),
         },
         ...(withGate ? { pacing: gate() } : {}),
         leftovers: left,

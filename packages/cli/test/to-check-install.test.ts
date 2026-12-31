@@ -13,7 +13,7 @@ import { openRepo } from '@symbiote/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
 import { openBox } from '../src/to-check-box.js';
-import { installPackages } from '../src/to-check-install.js';
+import { installCommands, installPackages } from '../src/to-check-install.js';
 import { NoCheck } from '../src/to-check-project.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
 import { boxFolder } from './to-check-project.js';
@@ -71,6 +71,18 @@ async function shop(base: Record<string, string> = BASE, more = 'true') {
     },
   };
 }
+
+describe('installCommands', () => {
+  it("are the check's leading package-manager installs only", () => {
+    expect(installCommands(['pnpm install --frozen-lockfile', 'pnpm check', 'pnpm build'])).toEqual(
+      ['pnpm install --frozen-lockfile'],
+    );
+    expect(installCommands(['npm ci', 'npm test'])).toEqual(['npm ci']);
+    expect(installCommands(['npm ci'])).toEqual(['npm ci']);
+    expect(installCommands(['make test', 'npm install'])).toEqual([]);
+    expect(installCommands(['pnpm installer'])).toEqual([]);
+  });
+});
 
 describe('installPackages (V120)', () => {
   it('installs as the default branch does, once, then has the change’s files', async () => {

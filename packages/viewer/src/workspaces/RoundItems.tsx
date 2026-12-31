@@ -1,5 +1,5 @@
 // A round's steps on Hive's Run tab (V92, decisions 862–864; V119): the writer's commits, the check's
-// commands and what the running one writes, the review and its proven defects, the landing.
+// commands and what the running one writes, the review and the defects it reported, the landing.
 import { useState, type ReactNode } from 'react';
 import type { HiveFinding, HiveLive, WorkspaceHiveDetail } from '@symbiote/core';
 import { getJson } from '../ui/http.js';
@@ -10,6 +10,7 @@ import {
   FailedIcon,
   IdleIcon,
   WaitingIcon,
+  WarningIcon,
 } from '../ui/icons.js';
 import { Loading } from '../ui/Loading.js';
 import { plural } from '../ui/plural.js';
@@ -213,8 +214,9 @@ function TestFile({ branch, round, path }: { branch: string; round: number; path
 }
 
 /**
- * A proven defect (decision 864): what is wrong, its test's command as Symbiote ran it again, the test's
- * file and what it printed; one not proven, a line with why.
+ * A defect the reviewer reported (decision 864): what is wrong, its test's command as Symbiote ran it
+ * again, the test's file and what it printed; one not proven (1357) has all of that and why, for it may
+ * be true all the same. One whose test passed is a line.
  */
 function Defect({
   branch,
@@ -225,45 +227,65 @@ function Defect({
   round: number;
   finding: HiveFinding;
 }) {
-  const { why } = findingWords(finding);
-  if (!finding.kept) {
+  const { text, why } = findingWords(finding);
+  if (!finding.kept && !finding.unproven) {
     return (
       <div className="group run-group">
-        <div className="group-row run-defect" aria-label="Not proven">
+        <div className="group-row run-defect" aria-label="Dropped">
           <IdleIcon />
           <span className="run-subject">
             {finding.defect}
-            <span className="run-about">Not proven{why && `: ${why}`}</span>
+            <span className="run-about">
+              {text}: {why}
+            </span>
           </span>
         </div>
       </div>
     );
   }
   return (
-    <div className="group run-group" role="group" aria-label="Proven defect">
+    <div
+      className="group run-group"
+      role="group"
+      aria-label={finding.kept ? 'Proven defect' : 'Defect not proven'}
+    >
       <div className="group-row run-defect">
-        <FailedIcon />
+        {finding.kept ? <FailedIcon /> : <WarningIcon />}
         <span className="run-subject">
           {finding.defect}
           {finding.test && <span className="run-about">{finding.test}</span>}
+          {why && (
+            <span className="run-about">
+              {text}: {why}
+            </span>
+          )}
         </span>
       </div>
       {finding.files.map((path) => (
         <TestFile key={path} branch={branch} round={round} path={path} />
       ))}
-      <details>
-        <summary className="group-row">
-          <code>{finding.command}</code>
-          <span className="run-time">
-            Run again by Symbiote{finding.code != null ? `, exit ${finding.code}` : ''}
-          </span>
-        </summary>
-        {finding.output ? (
-          <pre className="run-wrote run-whole">{finding.output}</pre>
-        ) : (
-          <p className="run-wrote">It printed nothing.</p>
-        )}
-      </details>
+      {finding.code === undefined ? (
+        finding.command && (
+          <div className="group-row">
+            <code>{finding.command}</code>
+            <span className="run-time">Not run again</span>
+          </div>
+        )
+      ) : (
+        <details>
+          <summary className="group-row">
+            <code>{finding.command}</code>
+            <span className="run-time">
+              Run again by Symbiote{finding.code !== null ? `, exit ${finding.code}` : ''}
+            </span>
+          </summary>
+          {finding.output ? (
+            <pre className="run-wrote run-whole">{finding.output}</pre>
+          ) : (
+            <p className="run-wrote">It printed nothing.</p>
+          )}
+        </details>
+      )}
     </div>
   );
 }

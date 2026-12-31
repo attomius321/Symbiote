@@ -38,7 +38,7 @@ export function offWords(step: HiveStep, request?: HiveState['flight'][number]['
     case 'checking':
       return `its check is stopped; on again, the check runs again${open ? `; ${open}` : ''}`;
     case 'reviewing':
-      return `its review is stopped and its copy deleted; on again, a new review${open ? `; ${open}` : ''}`;
+      return `its review is stopped; on again, a new review${open ? `; ${open}` : ''}`;
     case 'landing':
       return open
         ? `${open}: merge it there; Hive reads it again once on`
