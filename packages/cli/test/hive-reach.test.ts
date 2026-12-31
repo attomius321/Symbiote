@@ -61,7 +61,8 @@ async function review(
       ...{ program, args: [...args], cwd: asked.at },
     });
     return Promise.resolve({
-      ...{ path: asked.at, confined: start, agent: start, writes: [], keeps: [], hides: [] },
+      ...{ path: asked.at, confined: start, agent: start },
+      ...{ writes: [], keeps: [], hides: [], sees: [] },
       reach: copied === undefined ? (asked.reach ?? 'confined') : 'confined',
       ...(copied === undefined ? {} : { copied }),
     });

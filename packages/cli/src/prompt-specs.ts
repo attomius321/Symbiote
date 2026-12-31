@@ -389,8 +389,8 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Reviewer',
     about:
-      'The running reviewer’s system prompt, appended to Claude Code’s; the brief, the change and ' +
-      'the check’s result follow in its prompt.',
+      'The running reviewer’s system prompt, appended to Claude Code’s; the brief, the change, the ' +
+      'check’s result and what it reaches follow in its prompt.',
     placeholders: [],
     max: MAX_TEXT,
     fixed: HIVE_REVIEW_ANSWER,

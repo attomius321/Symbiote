@@ -57,8 +57,8 @@ export interface ReviewFolder {
   /** Starts a program in it, confined: it writes there only, and, unless it reaches what the check
    * does, asks no network and no other program. */
   confined(program: string, args: readonly string[]): Started;
-  /** Starts Claude Code in it. Its commands are confined as well: by its own sandbox, which `writes`,
-   * `keeps` and `hides` are for; or, since no program can be asked from that one, by ours (1382). */
+  /** Starts Claude Code in it. Its commands are confined as well: by its own sandbox, which the four
+   * lists below are for; or, since no program can be asked from that one, by ours (1382). */
   agent(program: string, args: readonly string[]): Started;
   /** Where the commands may write besides, since that is thrown away too. */
   writes: readonly string[];
@@ -66,6 +66,8 @@ export interface ReviewFolder {
   keeps: readonly string[];
   /** What they may not see, but for those: the machine's temporary files, where not hidden already. */
   hides: readonly string[];
+  /** What they may read in there all the same. */
+  sees: readonly string[];
 }
 
 export interface OpenedFor {
@@ -124,8 +126,8 @@ const held = (folder: string) => {
   }
 };
 
-/** A folder that the environment names, for a review to have one of its own in the place of: none
- * where `/tmp`, which it has already, or one of these is in it. */
+/** A folder that the environment names, which a review gets one of its own in place of. None where it
+ * holds `/tmp`, which the review has already, or one of `but`. */
 function named(path: string | undefined, but: readonly (string | undefined)[]): string[] {
   const folder = real(path);
   if (!folder) return [];
@@ -299,7 +301,7 @@ async function openLayer(
       ]),
     writes: [...areas, '/tmp'],
     keeps: own,
-    hides: [],
+    ...{ hides: [], sees: [] },
   };
 
   const key = `symbiote-${randomBytes(8).toString('hex')}`;
@@ -326,7 +328,7 @@ const [COPY_TMP, TMP_LINK] = ['/tmp/symbiote-review-', 'temporary'];
 /** Deletes what a review left, with its temporary folder where it worked in a copy. */
 export async function clearReview(at: string): Promise<void> {
   const temp = await readlink(join(at, TMP_LINK)).catch(() => undefined);
-  if (temp?.startsWith(COPY_TMP)) await clearFolder(temp);
+  if (temp?.startsWith(COPY_TMP) && dirname(temp) === dirname(COPY_TMP)) await clearFolder(temp);
   await clearFolder(at);
 }
 
@@ -365,7 +367,10 @@ export function openCopy({
       copied: isWhole ? why : `${why}; what is installed there is too much to copy`,
     };
     if (!bwrap)
-      return { ...opened, confined: plain, agent: plain, writes: [], keeps: [], hides: [] };
+      return {
+        ...{ ...opened, confined: plain, agent: plain },
+        ...{ writes: [], keeps: [], hides: [], sees: [] },
+      };
 
     const seen = [dirname(process.execPath), await commonOf(repo)];
     const home = env.HOME ?? homedir();
@@ -374,6 +379,7 @@ export function openCopy({
       ...{ cwd: copy, tmp, writes: [copy, ...temps], keeps: [], seen },
       instead: new Map(temps.map((temp) => [temp, tmp])),
     });
+    const hides = ['/tmp', ...temps];
     const setEnv = (await machineProgram(env, 'env')) ?? '/usr/bin/env';
     const itsTmp = await mkdtemp(COPY_TMP);
     await symlink(itsTmp, join(at, TMP_LINK));
@@ -388,7 +394,9 @@ export function openCopy({
       writes: [itsTmp],
       // What Claude Code's sandbox lets every command write in besides.
       keeps: ['/tmp/claude', join(home, '.npm/_logs')],
-      hides: ['/tmp', ...temps],
+      hides,
+      // The repository may be in there itself, and a copy borrows its objects from it.
+      sees: seen.filter((path) => isIn(path, hides)),
     };
   };
 }

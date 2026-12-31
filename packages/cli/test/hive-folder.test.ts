@@ -490,6 +490,8 @@ describe('a temporary folder that is not the review’s (decision 1383)', () => 
       expect(readdirSync(tmpdir)).toEqual([]);
       expect(here).toBe(review.path);
       expect(review.hides).toContain('/tmp');
+      // A copy borrows its objects from the repository: git in it reads them, also from in there.
+      expect(review.sees).toEqual([realpathSync(join(one.repo.root, '.git'))]);
       expect(review.writes).toEqual([tmpdir]);
       expect(review.keeps).toEqual(
         expect.arrayContaining(['/tmp/claude', join(one.home, '.npm/_logs')]),
@@ -500,6 +502,25 @@ describe('a temporary folder that is not the review’s (decision 1383)', () => 
       untouched(one);
     },
   );
+});
+
+describe('what a review left', () => {
+  it('is deleted with its temporary folder, and never by a link that leads elsewhere', async () => {
+    const theirs = folder();
+    writeFileSync(join(theirs, 'theirs.txt'), 'theirs\n');
+    const temp = mkdtempSync('/tmp/symbiote-review-');
+    made.push(temp);
+    const at = join(folder(), 'review');
+    mkdirSync(at);
+    symlinkSync(`${temp}/..${theirs.slice('/tmp'.length)}`, join(at, 'temporary'));
+    await clearReview(at);
+    expect(existsSync(at)).toBe(false);
+    expect(readdirSync(theirs)).toEqual(['theirs.txt']);
+    mkdirSync(at);
+    symlinkSync(temp, join(at, 'temporary'));
+    await clearReview(at);
+    expect(existsSync(temp)).toBe(false);
+  });
 });
 
 describe('where no layer is', () => {
