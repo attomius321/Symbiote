@@ -219,6 +219,60 @@ describe("the reviewer's run (decisions 676, 677)", () => {
   });
 });
 
+describe('what a review looks at (decisions 1391, 1392)', () => {
+  const about = {
+    ...{ brief: 'b', branch: 'feature/x', base: 'a'.repeat(40), tip: 'c'.repeat(40) },
+    ...{ diff: '+x', check: null },
+  };
+
+  it('the first one: all of the change, every defect at once, within its time', () => {
+    const prompt = reviewPrompt(about);
+    expect(prompt).toContain('This is the first review of this change');
+    expect(prompt).toContain('every defect you can show, not only the first few');
+    expect(prompt).toContain('look for the same mistake in the rest of the change');
+    expect(prompt).toContain('You have 30 minutes');
+    expect(prompt).not.toContain('An earlier review');
+  });
+
+  it('a later one: the defects before, what changed since, and elsewhere only what is serious', () => {
+    const prompt = reviewPrompt({
+      ...about,
+      since: {
+        at: 'b'.repeat(40),
+        commits: ['1111111 Keep the draft', '2222222 Merge main'],
+        files: ['src/draft.ts', 'test/draft.test.ts'],
+      },
+    });
+    expect(prompt).toContain('An earlier review went through this change at bbbbbbb');
+    expect(prompt).toContain('- 1111111 Keep the draft\n- 2222222 Merge main');
+    expect(prompt).toContain('src/draft.ts, test/draft.test.ts');
+    expect(prompt).toContain('git log -p --first-parent --diff-merges=cc bbbbbbb..ccccccc');
+    expect(prompt).toMatch(/only a serious defect/);
+    // What it leaves out is recorded, not silent.
+    expect(prompt).toContain('name it in your summary');
+    expect(prompt).toContain('You have 30 minutes');
+    expect(prompt).not.toContain('This is the first review');
+  });
+
+  it('a later one of the same commit says that the writer changed nothing', () => {
+    const since = { at: about.tip, commits: [], files: [] };
+    const prompt = reviewPrompt({ ...about, since });
+    expect(prompt).toContain('The writer has committed nothing since');
+    expect(prompt).not.toContain('git log');
+  });
+
+  it('lists the first commits and files of a long turn, and how many more there are', () => {
+    const many = (n: number, what: string) => Array.from({ length: n }, (_, i) => `${what}${i}`);
+    const prompt = reviewPrompt({
+      ...about,
+      since: { at: 'b'.repeat(40), commits: many(30, 'c'), files: many(90, 'f') },
+    });
+    expect(prompt).toContain('- c19\n- and 10 more');
+    expect(prompt).toContain('f59 and 30 more');
+    expect(prompt).not.toContain('c20');
+  });
+});
+
 describe("the writer's message (decision 679)", () => {
   const finding = (n: number): HiveFinding => ({
     defect: `defect ${n}`,

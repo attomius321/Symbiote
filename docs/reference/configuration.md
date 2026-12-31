@@ -463,7 +463,7 @@ none of the agent's context:
   layer is deleted when the review ends, whatever the end, so the agent's work and your caches stay
   as they were.
 - **Told** the brief, the branch's change, the check's result and, from round 2, the defects the
-  last round reported and the agent's report.
+  last round reported and the agent's report. What it is asked to look at is below.
 - **Confined**: Claude Code's sandbox runs every command it runs, with no network but its own. Edits
   outside the workspace's folder are refused, and nothing is asked. It reads none of your settings
   files or the project's: no hooks, plugins or MCP servers.
@@ -481,6 +481,19 @@ Symbiote's own run of the test decides what becomes of a defect:
 | Passes | **Dropped** | Nothing |
 
 Hive lands a commit once a review of it leaves no defect proven or not proven.
+
+A branch's first review goes through all of the change and reports every defect it can show. The
+reviews after it look at less, so that a big change gets through its rounds:
+
+| A later review looks at | And reports |
+|---|---|
+| The defects of the review before | Each one that is not fixed, in every place that has it |
+| What the agent committed since that review | Every defect it can show |
+| The rest of the change | Only a serious defect: data lost or corrupted, someone let in who should not be, an ordinary case that stops a person, something the brief asks for left out |
+
+A small defect that a later review sees in the rest of the change does not go to the agent. The
+review names it in its summary, which the workspace's **Activity** tab shows. If the branch's
+history was written anew since the last review, the next one goes through all of it again.
 
 Some systems refuse such a layer, such as Linux before 5.11, or Ubuntu where its AppArmor rules hold
 bubblewrap back. There the review works in a copy: a clone at the commit, with what git ignores in

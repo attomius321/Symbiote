@@ -237,6 +237,10 @@ describe('with no prompts set (V28)', () => {
         `pass. Then commit and end your turn: ${again}`,
     );
     expect(DEFAULT_PROMPTS['hive.review']).toContain(`Then commit and end your turn: ${again}`);
+    // Decision 1392: one mistake, found by four reviews in a row in four places.
+    expect(DEFAULT_PROMPTS['hive.review']).toContain(
+      'look for the same mistake in the rest of your change',
+    );
     for (const key of ['hive.start', 'hive.check', 'hive.review'] as const) {
       expect(DEFAULT_PROMPTS[key]).not.toMatch(/run the check yourself|Then run the check/);
     }

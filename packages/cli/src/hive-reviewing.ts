@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { git, mergeBase, type HiveReview } from '@symbiote/core';
+import { git, isAncestor, mergeBase, type GitRepo, type HiveReview } from '@symbiote/core';
 import { hiveTestsDir, readHive, type HiveFile } from './hive-record.js';
 import {
   findingsText,
@@ -13,6 +13,7 @@ import {
   REVIEWER_MODEL,
   reviewPrompt,
   startReview,
+  type ChangedSince,
   type ReviewOutcome,
 } from './hive-review.js';
 import { hiveLogPath, hiveLogs } from './hive-live.js';
@@ -25,6 +26,29 @@ import { readThreadEnd } from './thread.js';
 import { symbioteFolder } from './workspace-record.js';
 import type { Stop, Reviewing, HiveContext } from './hive-context.js';
 import { type HiveRoundSteps, plural, slug } from './hive-round.js';
+
+/**
+ * What changed at `tip` since the last commit that a review went through (decision 1391): the
+ * branch's own commits and their files, a merge one commit with none of what it brought. None where
+ * no review answered, or its commit is no longer in the branch (its history written anew).
+ */
+async function changedSince(
+  repo: GitRepo,
+  reviews: readonly HiveReview[],
+  tip: string,
+): Promise<ChangedSince | undefined> {
+  const at = reviews.findLast((r) => r.verdict === 'approved' || r.verdict === 'changes')?.at;
+  if (at === undefined) return undefined;
+  if (at === tip) return { at, commits: [], files: [] };
+  if (!(await isAncestor(repo, at, tip))) return undefined;
+  const range = `${at}..${tip}`;
+  const [commits, files] = await Promise.all([
+    git(repo.root, ['log', '--reverse', '--first-parent', '--format=%h %s', range]),
+    git(repo.root, ['log', '--first-parent', '--no-merges', '--name-only', '--format=', range]),
+  ]);
+  const lines = (text: string) => text.split('\n').filter((line) => line.trim() !== '');
+  return { at, commits: lines(commits), files: [...new Set(lines(files))].sort() };
+}
 
 /** The reviewing step's functions. */
 export function hiveReviewing(
@@ -109,6 +133,7 @@ export function hiveReviewing(
             ...(report?.kind === 'report' ? { report: report.text } : {}),
           }
         : undefined;
+    const since = await changedSince(repo, record.reviews, tip).catch(() => undefined);
     const prompt = reviewPrompt({
       brief: summary.brief,
       branch: record.branch,
@@ -117,6 +142,7 @@ export function hiveReviewing(
       diff,
       check: passed && check ? { ok: true, ms: passed.ms, commands: check.commands } : null,
       ...(before ? { before } : {}),
+      ...(since ? { since } : {}),
     });
     const config = readReviewerConfig(root);
     const model = config.model ?? REVIEWER_MODEL;

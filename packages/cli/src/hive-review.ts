@@ -185,6 +185,66 @@ const sorted = (findings: readonly HiveFinding[]) => ({
   unproven: findings.filter((f) => f.unproven),
 });
 
+/** What changed on a branch since a review went through it at `at` (decision 1391). */
+export interface ChangedSince {
+  at: string;
+  /** The branch's own commits, oldest first, as `git log` lists them: a merge is one. */
+  commits: readonly string[];
+  /** The files its own commits changed; not what a merge brought. */
+  files: readonly string[];
+}
+
+/** The first `most` of `all`, and how many more there are. */
+const listed = (all: readonly string[], most: number): string[] =>
+  all.length > most ? [...all.slice(0, most), `and ${all.length - most} more`] : [...all];
+
+/**
+ * What a review is to look at (decision 1391): all of the change at first; then the defects before
+ * and what changed since, and of the rest what is serious alone. A review of all of it each time
+ * found small new cases as long as it ran: 32 of 52 later reviews on record found something.
+ */
+function scopeOf(tip: string, since: ChangedSince | undefined): string[] {
+  const short = (sha: string) => sha.slice(0, 7);
+  const time = `You have ${REVIEWER_MS / 60_000} minutes, and an answer after that is lost: answer before, with what you have shown by then.`;
+  if (!since) {
+    return [
+      'This is the first review of this change. Go through all of it, and report every defect you can show, not only the first few: the reviews after this one look mostly at what changed since. When you find a mistake, look for the same mistake in the rest of the change, and name each place in that finding.',
+      time,
+    ];
+  }
+  const range = `${short(since.at)}..${short(tip)}`;
+  const changed = [
+    `An earlier review went through this change at ${short(since.at)}. Since then the writer committed:`,
+    listed(since.commits, 20)
+      .map((commit) => `- ${commit}`)
+      .join('\n'),
+    `Files: ${listed(since.files, 60)
+      .join(', ')
+      .replace(
+        /, (and \d+ more)$/,
+        ' $1',
+      )}. \`git log -p --first-parent --diff-merges=cc ${range}\` shows it.`,
+  ];
+  const nothing = [
+    `An earlier review went through this same commit, ${short(tip)}. The writer has committed nothing since: weigh its reasons.`,
+  ];
+  return [
+    ...(since.commits.length > 0 ? changed : nothing),
+    [
+      'Look at these, in this order:',
+      '',
+      '1. The defects above, if there are any: is each one fixed, in every place that has it?',
+      ...(since.commits.length > 0
+        ? [
+            `2. What changed since ${short(since.at)}, and what it touches: a fix can break what is near it.`,
+          ]
+        : []),
+      `${since.commits.length > 0 ? 3 : 2}. The rest of the change, where you report only a serious defect: one that loses or corrupts data, lets in someone it should not, stops a person in an ordinary case, or leaves out what the brief asks for. A small or rare defect there is no finding now: name it in your summary, in one line.`,
+    ].join('\n'),
+    time,
+  ];
+}
+
 /** The reviewer's prompt (decision 676): the brief, the change, the check, the round before. */
 export function reviewPrompt(input: {
   brief: string;
@@ -195,6 +255,8 @@ export function reviewPrompt(input: {
   check: { ok: true; ms: number; commands: readonly string[] } | null;
   /** The round before's findings and the writer's report of its turn after them. */
   before?: { round: number; findings: readonly HiveFinding[]; report?: string };
+  /** What changed since the last review of the branch; none: this is the first. */
+  since?: ChangedSince;
 }): string {
   const short = (sha: string) => sha.slice(0, 7);
   const MAX_DIFF = 80_000;
@@ -210,6 +272,7 @@ export function reviewPrompt(input: {
       ? `Symbiote's check passed on ${short(input.tip)} in ${Math.round(input.check.ms / 1000)} s: ${input.check.commands.map((c) => `\`${c}\``).join(', ')}.`
       : 'No check is set or found for this project: Symbiote ran none.',
     ...(input.before ? roundBefore(input.before) : []),
+    ...scopeOf(input.tip, input.since),
     `You work in a throwaway copy of the writer's folder at ${short(input.tip)}, at that folder's own path. What the writer installed and built is there, so the project's commands run as they are; what you change is thrown away. Read the project's own instructions first (CLAUDE.md, AGENTS.md, its README) for how it builds and tests.`,
   ];
   return `${parts.join('\n\n')}\n`;
@@ -227,7 +290,7 @@ function roundBefore({
 }): string[] {
   const { proven, unproven } = sorted(findings);
   if (proven.length + unproven.length === 0) return [];
-  const listed = (some: readonly HiveFinding[], from: number) =>
+  const numbered = (some: readonly HiveFinding[], from: number) =>
     some
       .map(
         (f, i) =>
@@ -238,12 +301,12 @@ function roundBefore({
   return [
     ...(proven.length > 0
       ? [
-          `In round ${round}, a reviewer proved these defects with failing tests, and the writer was asked to add each test and make it pass, or to say in one line why a test is wrong:\n\n${listed(proven, 0)}`,
+          `In round ${round}, a reviewer proved these defects with failing tests, and the writer was asked to add each test and make it pass, or to say in one line why a test is wrong:\n\n${numbered(proven, 0)}`,
         ]
       : []),
     ...(unproven.length > 0
       ? [
-          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests Symbiote could not run. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${listed(unproven, proven.length)}`,
+          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests Symbiote could not run. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${numbered(unproven, proven.length)}`,
         ]
       : []),
     ...(report
