@@ -549,15 +549,28 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
         if (stopped) return null;
         await putFiles(folder, files);
         for (const { i, test, command } of toRun) {
-          deps.steps?.step('rerun', test || command);
           const { program, args, cwd } = folder.confined('sh', ['-c', command]);
           const line = [program, ...args].map((word) => shellWord(word, 'linux')).join(' ');
           const onOutput = (chunk: string) => deps.steps?.out(chunk);
-          const result = await group(run(line, cwd, { timeoutMs: rerunMs, onOutput }));
+          const once = async (title: string) => {
+            deps.steps?.step('rerun', title);
+            const result = await group(run(line, cwd, { timeoutMs: rerunMs, onOutput }));
+            if (result) deps.steps?.end(result.code === 0);
+            return result;
+          };
+          let result = await once(test || command);
           if (!result) return null;
-          deps.steps?.end(result.code === 0);
+          let verdict = rerunVerdict(test, result);
+          // A server or a container that is slow to start fails a test too: twice is a proof (1386).
+          if (verdict.kept && folder.reach === 'check') {
+            result = await once(`${test} (again)`);
+            if (!result) return null;
+            verdict =
+              result.code === 0
+                ? unproven("its test failed on Symbiote's first run and passed on the second")
+                : rerunVerdict(test, result);
+          }
           const { code, output } = result;
-          const verdict = rerunVerdict(test, result);
           const confined = verdict.unproven && test !== '' && folder.reach === 'confined';
           results[i] = {
             ...verdict,

@@ -1,4 +1,4 @@
-// What a review reaches (`hive.reviewer.reach`, decisions 1380–1385), from the project's setting to the
+// What a review reaches (`hive.reviewer.reach`, decisions 1380–1386), from the project's setting to the
 // words of its prompt, its log and its findings. The folder itself, with the real sandbox:
 // `hive-folder.test.ts`.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -40,10 +40,13 @@ async function review(
     copied,
     findings = [FINDING],
     rerun = { code: 1, output: 'connection refused\n' },
+    reruns = [rerun],
   }: {
     copied?: string;
     findings?: readonly (typeof FINDING)[];
     rerun?: { code: number | null; output: string };
+    /** Each run of the test in turn, the last for all that follow. */
+    reruns?: readonly { code: number | null; output: string }[];
   } = {},
 ) {
   const at = folder();
@@ -72,9 +75,12 @@ async function review(
     const done = Promise.resolve({ code: 0, stdout: `${JSON.stringify(result)}\n`, stderr: '' });
     return { pid: undefined, done, kill: () => undefined };
   };
-  const run: RunGroup = () => ({
-    ...{ pid: undefined, done: Promise.resolve(rerun), kill: () => undefined },
-  });
+  let ran = 0;
+  const run: RunGroup = () => {
+    const done = Promise.resolve(reruns[ran] ?? reruns.at(-1) ?? rerun);
+    ran++;
+    return { pid: undefined, done, kill: () => undefined };
+  };
   const steps: ReviewDeps['steps'] = {
     out: (text) => (log += text),
     ...{
@@ -96,7 +102,7 @@ async function review(
   const [agent] = started;
   const settings = agent?.args[agent.args.indexOf('--settings') + 1] ?? '{}';
   return {
-    ...{ opened, log, prompt: agent?.input ?? '', findings: ended?.review.findings ?? [] },
+    ...{ opened, log, ran, prompt: agent?.input ?? '', findings: ended?.review.findings ?? [] },
     settings: JSON.parse(settings) as { sandbox: { enabled: boolean } },
   };
 }
@@ -142,6 +148,7 @@ describe('what a reviewer is told of it (decision 1384)', () => {
     expect(name).toBeDefined();
     expect(prompt).toContain('Stop, change or remove nothing that you did not start');
     expect(prompt).toContain('Remove all that you started');
+    expect(prompt).toContain('waits until that answers');
     // Docker's daemon is outside the layer.
     expect(prompt).toContain('mount no folder of this machine that a container writes in');
     expect(prompt).not.toContain('confined');
@@ -192,6 +199,31 @@ describe('a finding that a confined run did not prove (decision 1385)', () => {
     const proven = await review({}, { rerun: { code: 1, output: 'FAIL counts the rows' } });
     expect(proven.findings).toMatchObject([{ kept: true }]);
     expect(proven.findings[0]).not.toHaveProperty('why');
+  });
+});
+
+describe('a test that needed the machine (decision 1386)', () => {
+  const fails = { code: 1, output: 'FAIL counts the rows: connect ECONNREFUSED' };
+  const passes = { code: 0, output: 'PASS counts the rows' };
+
+  it('proves a defect once it has failed twice: a slow container fails it too', async () => {
+    const twice = await review({ reach: 'check' }, { reruns: [fails, fails] });
+    expect(twice.ran).toBe(2);
+    expect(twice.findings).toMatchObject([{ kept: true, code: 1 }]);
+    const once = await review({ reach: 'check' }, { reruns: [fails, passes] });
+    // Not dropped: what failed it the first time nobody knows.
+    expect(once.findings).toMatchObject([{ kept: false, unproven: true, code: 0 }]);
+    expect(once.findings[0]?.why).toBe(
+      "its test failed on Symbiote's first run and passed on the second",
+    );
+  });
+
+  it('runs any other once, and every one of a confined review', async () => {
+    expect((await review({ reach: 'check' }, { reruns: [passes] })).ran).toBe(1);
+    expect((await review({ reach: 'check' })).ran).toBe(1);
+    const confined = await review({}, { reruns: [fails, passes] });
+    expect(confined.ran).toBe(1);
+    expect(confined.findings).toMatchObject([{ kept: true }]);
   });
 });
 

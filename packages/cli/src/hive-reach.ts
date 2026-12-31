@@ -1,4 +1,4 @@
-// What a review reaches besides its own folder (`hive.reviewer.reach`, decisions 1380–1385), in words:
+// What a review reaches besides its own folder (`hive.reviewer.reach`, decisions 1380–1386), in words:
 // to the reviewer, who chooses what to run by it, and to the person, on a defect that a confined run
 // did not prove. How it is done is `hive-folder.ts`'s.
 import type { HiveReviewReach } from '@symbiote/core';
@@ -13,7 +13,7 @@ const REACHING = `Your commands, and Symbiote's runs of your tests, reach what t
 What you write in files is thrown away. What you ask of a running program is not, and the person's own work runs there too:
 - Start containers, databases and servers of your own, on free ports, each named \`{name}\` or starting with that.
 - Stop, change or remove nothing that you did not start.
-- Remove all that you started before you answer. A test you report starts and removes by itself what it needs, also when it fails.
+- Remove all that you started before you answer. A test you report starts by itself what it needs, waits until that answers, and removes it, also when it fails. Symbiote runs it twice: only one that fails both times is a proof.
 - Docker's daemon sees this folder as the writer has it, without what you wrote in it, and what a container writes there stays: mount no folder of this machine that a container writes in. Copy files into the container instead (a build, \`docker cp\`): those are taken as you see them.`;
 
 /** What a reviewer is told of its reach, after what it is asked (decision 1384); `name` is for what it
