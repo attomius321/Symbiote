@@ -316,6 +316,21 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
     });
   });
 
+  it('says what an agent of Hive’s that is started again was told, so that nobody sends it again (1390)', async () => {
+    const one = async (row: WorkspaceSummary, on: boolean) => {
+      const { services } = fakes({ workspaces: [row] });
+      const mcp = server(services, on ? HIVE_ON : {});
+      const asked = call(mcp, 'restart_agent', { branch: 'fix/a' });
+      await mcp.answer({ id: await askOf(mcp), yes: true });
+      return (await asked).value;
+    };
+    expect((await one(stuck('fix/a'), true)).told).toMatch(
+      /^its brief, what its branch holds, why Hive stopped it and what was open then/,
+    );
+    expect(await one(workspace('fix/a', 'failed'), true)).not.toHaveProperty('told');
+    expect(await one(workspace('fix/a', 'failed'), false)).not.toHaveProperty('told');
+  });
+
   it("reads a stop's kind and what was open from Hive's record", async () => {
     const repo = createRepo();
     const cache = tempDir();

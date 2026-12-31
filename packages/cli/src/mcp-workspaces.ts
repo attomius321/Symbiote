@@ -92,6 +92,10 @@ const endedWords = (ended: WorkEnded) =>
       ? 'answered, no commit'
       : 'merged';
 
+/** What an agent of Hive's that is started again is told by Symbiote (`hive.again`, decision 1390). */
+const TOLD_AGAIN =
+  'its brief, what its branch holds, why Hive stopped it and what was open then: send it none of that';
+
 /** Why a clean-up cannot be done as asked, and what to do. */
 const LEFT: Record<WorkLeft, string> = {
   'not-merged': 'not merged: unmerged: true cleans it up and keeps its branch',
@@ -386,7 +390,8 @@ export function mcpWorkspaces(
             service('workspaces').startAgent(branch),
           ).then((started) => {
             watch.resumed(branch);
-            return { workspace: row(started.workspace) };
+            const told = drivenBy(w) ? { told: TOLD_AGAIN } : {};
+            return { workspace: row(started.workspace), ...told };
           }),
         // NU10 (decision 1124): a workspace Hive stopped, as often a kind of stop as the person
         // set (1370), through Hive's gate.

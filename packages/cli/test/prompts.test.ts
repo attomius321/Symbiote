@@ -531,6 +531,11 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
       'Land a ready merge',
       'Clean up workspaces once landed or answered',
       'Leave it to the person',
+      // What a restart tells the agent by itself (1390), and when a machine's failure is over (1367).
+      'what was open then: send it none of that',
+      'when its check kept failing with nothing changed and what it needed is back',
+      // A small defect goes to no agent: only what Alpha Ceph says of it reaches the person (1393).
+      'Small defects that a later review named (small) went to no agent',
     ]) {
       expect(hive).toContain(step);
     }
