@@ -80,3 +80,5 @@ pixel above 14 px ones in one row (their lines round differently in 18 px), as t
 Chromium is not installed here: every browser run used the older headless build on this machine (1248).
 The folded question's test in `hive-pages.spec.ts` fails now and then under load, on `main`'s build too (2
 of 48 runs, 1 of 48 here): four pixels at the corner of the sidebar's search field, by 4 of 255 at most.
+
+Merged into main (2026-12-31).

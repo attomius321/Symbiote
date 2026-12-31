@@ -123,7 +123,7 @@ Settings → Appearance, under Theme: **Text size** — Compact, Default, Large.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 760 | The type scale | **12 / 13 / 14 / 15 / 18, code 14; nothing under 12 px** | the person chose B on 1:1 designs; Windows' minimum 12 px; 15 px nears the critical print size on their screen |
+| 760 | The type scale *(superseded by 1352 of V119)* | **12 / 13 / 14 / 15 / 18, code 14; nothing under 12 px** | the person chose B on 1:1 designs; Windows' minimum 12 px; 15 px nears the critical print size on their screen |
 | 761 | The density | **V85's, but rows 24, controls 28, tall 30, tabs 32, bars 36, card heads 37, the page's head 40** | WCAG 2.5.8's 24 px; 52 commits in view against 56 (V61: 44) |
 | 762 | The terminal | **14 px, as V85** | the person: "Terminal is ok as it is now" |
 | 763 | The text-size choice | **Compact 14 / Default 15 / Large 16, text only; kept like the theme, before the first paint, by the app too** | the person asked; the size is theirs to tune (WCAG 1.4.4's spirit) without a branch |
