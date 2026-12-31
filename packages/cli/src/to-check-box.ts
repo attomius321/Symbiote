@@ -314,7 +314,7 @@ export async function openBox(
         await checkout(sha);
       } catch {
         // A folder that a test locked, or a check stopped while git worked. Its packages stay.
-        unlockFolder(copy, ['node_modules']);
+        await unlockFolder(copy, ['node_modules']);
         await rm(join(copy, '.git'), { recursive: true, force: true });
         await checkout(sha);
       }

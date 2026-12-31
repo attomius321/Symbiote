@@ -86,14 +86,15 @@ const commonOf = async (folder: string) =>
 
 /** Lays a layer over each folder it is given, up to `--`, then becomes what follows. What it cannot
  * lay, it says in `refused`, and nothing starts. The names are relative, for a path may hold what
- * `mount` reads as the end of one. */
+ * `mount` reads as the end of one. No index: a kernel that keeps one would refuse a layer that is
+ * laid again before it is quite gone. */
 const LAY = `
 mount=$1; shift
 area=0
 while [ "$1" != -- ]; do
   { "$mount" -o rbind "$1" "$area/lower" &&
-    "$mount" -t overlay -o "userxattr,lowerdir=$area/lower,upperdir=$area/upper,workdir=$area/work" \\
-      overlay "$area/merged"
+    "$mount" -t overlay overlay "$area/merged" \\
+      -o "userxattr,index=off,lowerdir=$area/lower,upperdir=$area/upper,workdir=$area/work"
   } 2>>refused || exit 125
   area=$((area + 1)); shift
 done
@@ -143,11 +144,13 @@ async function openLayer(
   for (const folder of [...folders, tmp, ...lists.map((list) => join(hidden, list))])
     await mkdir(folder, { recursive: true });
 
-  /** Its own processes: with the first one all are over, and the layer with them. */
+  /** Its own processes, what follows the first of them: once that has ended all are over, and the
+   * layer with them, before anybody is told. */
   const enter = (inner: readonly string[]): Started => ({
     program: bwrap,
     args: [
-      ...['--unshare-user', '--uid', '0', '--gid', '0', '--cap-add', 'ALL', '--unshare-pid'],
+      ...['--unshare-user', '--uid', '0', '--gid', '0', '--cap-add', 'ALL'],
+      ...['--unshare-pid', '--as-pid-1'],
       ...['--bind', '/', '/', '--dev-bind', '/dev', '/dev', '--proc', '/proc'],
       ...['--die-with-parent', '--chdir', at],
       ...['--', '/bin/sh', '-c', LAY, 'lay', mount, ...areas, '--', ...inner],

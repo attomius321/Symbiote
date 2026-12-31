@@ -1,10 +1,13 @@
 // The folder that Hive's running reviewer and Symbiote's reruns work in: the workspace's own, at the
 // reviewed commit, with what is installed and built there, through a layer that is thrown away; a
 // copy of it where no layer can be laid. Whatever runs there, the writer's work stays as it was.
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -190,6 +193,34 @@ describe.skipIf(!laid)('the workspace’s own folder, through a layer', () => {
       ]);
     } finally {
       server.close();
+    }
+  });
+
+  it('is over with its program: what that left running is gone, and the layer free', async () => {
+    const one = workspace();
+    const review = await (await opener(one.env))(asked(one));
+    // What is left holds memory, for the kernel to take a while to end it.
+    const left = `a = Buffer.alloc(15e7, 1); console.log(a.length); setInterval(() => {}, 1e3)`;
+    const lines = (pid: string) =>
+      readFileSync(`/proc/${pid}/cmdline`, 'utf8').startsWith(`${process.execPath}\0-e\0${left}`);
+    const running = () =>
+      readdirSync('/proc').filter((pid) => {
+        try {
+          return /^\d+$/.test(pid) && lines(pid);
+        } catch {
+          return false;
+        }
+      });
+    for (const how of ['confined', 'agent'] as const) {
+      const line = `"${process.execPath}" -e "${left}" & read end`;
+      const { program, args, cwd } = review[how]('sh', ['-c', line]);
+      const child = spawn(program, args, { cwd, stdio: ['pipe', 'pipe', 'ignore'] });
+      await once(child.stdout, 'data');
+      const [pid] = running();
+      expect(pid).toBeDefined();
+      child.stdin.end('\n');
+      await once(child, 'exit');
+      expect(existsSync(`/proc/${pid}`)).toBe(false);
     }
   });
 

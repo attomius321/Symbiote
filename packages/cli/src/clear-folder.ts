@@ -1,24 +1,35 @@
 // Deletes a folder that programs wrote in, whatever they left there.
-import { chmodSync, readdirSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
+import { chmod, lstat, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-/** Deletes a folder, also what a test made unreadable in it. */
+/**
+ * Deletes a folder, also what a test made unreadable in it. All of it is unlocked first: an `rm` that
+ * fails at one folder is still deleting the others when it says so, and would meet what is made anew
+ * at the same path.
+ */
 export async function clearFolder(folder: string): Promise<void> {
+  await unlockFolder(folder);
   // One that has just ended may still have written a last file.
-  const options = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 };
-  try {
-    await rm(folder, options);
-  } catch {
-    unlockFolder(folder);
-    await rm(folder, options);
-  }
+  await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
 /** Makes every folder in it one that can be read and emptied, but for those of these names. */
-export function unlockFolder(folder: string, but: readonly string[] = []): void {
-  chmodSync(folder, 0o700);
-  for (const entry of readdirSync(folder, { withFileTypes: true }))
-    if (entry.isDirectory() && !but.includes(entry.name))
-      unlockFolder(join(folder, entry.name), but);
+export async function unlockFolder(folder: string, but: readonly string[] = []): Promise<void> {
+  // Never what a link leads to.
+  const isFolder = await lstat(folder).then(
+    (entry) => entry.isDirectory(),
+    () => false,
+  );
+  if (isFolder) await unlock(folder, but);
+}
+
+async function unlock(folder: string, but: readonly string[]): Promise<void> {
+  try {
+    await chmod(folder, 0o700);
+    const entries = await readdir(folder, { withFileTypes: true });
+    const inner = entries.filter((entry) => entry.isDirectory() && !but.includes(entry.name));
+    await Promise.all(inner.map((entry) => unlock(join(folder, entry.name), but)));
+  } catch {
+    // It is gone, or not the person's: what needs it unlocked will say so.
+  }
 }
