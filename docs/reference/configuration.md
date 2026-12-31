@@ -9,9 +9,9 @@ uses: workspace, merger, verdict, Nucleus, Scribe and the others.
 
 A project's settings are in `symbiote/config.json`, at the root of the repository. Symbiote reads
 the file in the checkout where `symbiote view` runs. Commit it to share the settings with everyone
-who runs Symbiote there. **Settings** in the app writes `prompts`, the model and effort keys of
-the merger, Nucleus and Scribe, and `agent.permissionMode`, and leaves the rest of the file as it
-is.
+who runs Symbiote there. **Settings** in the app writes most of these keys, and leaves the rest of
+the file as it is. While [Hive](#hive-mode) is on, Alpha Ceph can change every key of the file too
+(see [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator)).
 
 ```jsonc
 {
@@ -32,7 +32,7 @@ is.
 | `agent.model` | Claude Code's own | The model Claude Code starts on. Codex uses its own configuration's model. |
 | `nucleus.model`, `scribe.model` | `agent.model`, else the agent's own | The model each Nucleus or Scribe conversation starts on, if the agent offers it. |
 | `nucleus.effort`, `scribe.effort` | the agent's own | The effort level each Nucleus or Scribe conversation starts at, if the agent offers it. |
-| `nucleus.web` | `true` | Whether Nucleus searches the web, reads web pages, and runs `curl`, `gh`'s reads and `git ls-remote` (NU9). With `false`, its next conversation has none of them; a running one keeps what it started with. See [What Symbiote writes and sends](../../README.md#what-symbiote-writes-and-sends). |
+| `nucleus.web` | `true` | Whether Nucleus searches the web, reads web pages, and runs `curl`, `gh`'s reads and `git ls-remote`. With `false`, its next conversation has none of them; a running one keeps what it started with. Alpha Ceph [without limits](#without-limits) has Claude Code's web tools whatever this says. See [What Symbiote writes and sends](../../README.md#what-symbiote-writes-and-sends). |
 | `advisor.claude.model`, `advisor.codex.model` | `haiku` for Claude Code, `gpt-6-luna` for Codex | The model that suggests a workspace's settings when you press **Suggest Settings** with that agent picked, if the agent offers it. |
 | `advisor.claude.effort`, `advisor.codex.effort` | `low` | The effort level that model runs at, if it takes that level. |
 | `merge.checks` | a command Symbiote finds | The check a merge runs before it lands, and [Hive](#hive-mode) on every commit: one command, or a list run in order. Put an install first if the check needs dependencies. Set it in Settings' **Checks** page. |
@@ -50,7 +50,7 @@ is.
 | `hive.usage.pauseAt` | `90` | A whole percent from 1 to 100: while any window of your Claude subscription is at it or above, [Hive](#hive-mode) starts no agent until that window resets. `false`: Hive does not pause by usage. See [Pacing: usage and budget](#pacing-usage-and-budget). Set it in Settings' **Hive Mode** page. |
 | `hive.budget` | none | Dollars a workspace Hive drives may spend, by Claude Code's own count: its agent's sessions and its running reviews. Reached, Hive stops the workspace. See [Pacing: usage and budget](#pacing-usage-and-budget). |
 | `hive.rounds` | `5` | How many rounds a workspace gets before [Hive](#hive-mode) stops it, 1 to 20. A failed check, or a review that found a defect, takes one. A change holds from the next round, for workspaces under way too. Set it in Settings' **Hive Mode** page, row **Rounds per workspace**. |
-| `hive.restarts` | `1` | How many times Alpha Ceph may start a workspace's agent again without your **Confirm** for each kind of stop, 0 to 20. See [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator). Raise it before you leave a night's work to Hive. Set it in Settings' **Hive Mode** page, row **Restarts without you**. |
+| `hive.restarts` | `1` | While you keep limits on Alpha Ceph: how many times it may start a workspace's agent again without your **Confirm** for each kind of stop, 0 to 20. See [With limits](#with-limits). Set it in Settings' **Hive Mode** page, row **Restarts without you**, which shows while **No limits** is off. |
 | `hive.reviewer.model` | `opus` | The model [Hive's running reviewer](#the-running-reviewer) is asked on. Set it in Settings' **Hive Mode** page, under **Running reviewer**. |
 | `hive.reviewer.effort` | `high` | The effort level the running reviewer is asked at, if its model takes it. |
 | `hive.reviewer.reach` | `confined` | What the running reviewer's commands and tests reach on this machine: `confined`, no network, no server and no Docker; or `check`, all that `merge.checks` reaches. See [What the reviewer reaches](#what-the-reviewer-reaches). Set it in Settings' **Hive Mode** page, row **What it reaches**. |
@@ -126,7 +126,7 @@ and leaves any other brace as text:
 | `check.tests` | What an agent is told of the places where Symbiote broke its code and no test failed. It goes to the agent by itself before you look, and in your review for each place where you ask for a test. A line `<path>:<line>: <why>` in the agent's last message shows at that place | `{places}` (required), `{branch}`, `{at}` |
 | `merger` | The merger's instructions | none |
 | `merge.failed` | What **Send to the Agent** types into the branch's workspace when a merge's check failed: the command, its last lines, and what the agent is asked | `{output}` (required), `{command}`, `{branch}`, `{at}`, `{into}` |
-| `nucleus` | Nucleus's instructions, its system prompt. While Hive is on, a text without `{name}` gets a line at its end that tells Nucleus its name | `{name}`: Nucleus, or Alpha Ceph while [Hive](#hive-mode) is on |
+| `nucleus` | Nucleus's instructions, its system prompt. While Hive is on, a text without `{name}` gets a line at its end that tells Nucleus its name. Alpha Ceph [without limits](#without-limits) is not given Symbiote's own paragraphs that hold Nucleus to reading and to your **Confirm**; it is given what you wrote yourself | `{name}`: Nucleus, or Alpha Ceph while [Hive](#hive-mode) is on |
 | `scribe` | Scribe's instructions, its system prompt. A `{request}` left from an older text is filled with nothing | `{skills}`, `{checkout}`, `{library}` |
 | `library` | What `{library}` becomes in Scribe's prompt when a [skill library](#the-skill-library) is set. Without a library, the line that holds `{library}` is left out | `{folder}` (required), `{skills}` |
 | `hive.classify` | [The classifier's](#classifying-an-issue) instructions, its system prompt: how it takes, asks or refuses an issue and writes the brief. The project's card and the issue are its message; the answer's shape and Symbiote's rules around it are Symbiote's | none |
@@ -141,7 +141,9 @@ and leaves any other brace as text:
 | `hive.plan` | Hive's OK to a plan the agent wrote first, in place of yours | none |
 | `hive.decide` | What Hive sends an agent that asks you a question or for a permission: no one answers in Hive mode, so it decides | none |
 | `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, and to the message with the change [what the reviewer reaches](#what-the-reviewer-reaches): you cannot change these. In Settings it is the **Reviewer** page; its model and effort are on the **Hive Mode** page | none |
-| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{restarts}` (as "1 restart"), `{queue}` |
+| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{restarts}` (as "1 restart"), `{acts}`, `{queue}` |
+| `hive.free` | What `{acts}` in `hive.nucleus` becomes [without limits](#without-limits): that Alpha Ceph stands in for you, what is an emergency, and what it does not do unless you ask. A `hive.nucleus` of your own without `{acts}` gets it at its end | none |
+| `hive.limits` | What `{acts}` in `hive.nucleus` becomes [with limits](#with-limits): when Alpha Ceph uses the actions you turned on, and when it leaves one to you. A `hive.nucleus` of your own without `{acts}` is left as you wrote it | `{restarts}` |
 | `hive.queue` | What `{queue}` in `hive.nucleus` becomes while the [label watch](#watching-a-label) is on: that the issue queue starts workspaces itself, that they are Hive's, and that a queued issue is the queue's to start. With the watch off, the line holding `{queue}` goes. A `hive.nucleus` of your own without `{queue}` gets it at its end | `{label}`, `{atOnce}` (as "1 workspace") |
 
 Settings lists Hive's prompts, in a group of their own, only while Hive is on. Settings lists what
@@ -152,25 +154,28 @@ cases:
 - It is neither text nor a list of lines.
 - It lacks a required placeholder.
 - It is too long. The limits are 8,000 characters for a start prompt, for Nucleus's and Scribe's and
-  for `check.tests`, `hive.nucleus` and `hive.queue`; 1,000 for `plan.*`, `documents`, `verdict.*`
-  and the other `hive.*`; and 20,000 for `reviews`, `merger`, `hive.reviewer` and `hive.classify`.
+  for `check.tests`, `hive.nucleus`, `hive.free`, `hive.limits` and `hive.queue`; 1,000 for
+  `plan.*`, `documents`, `verdict.*` and the other `hive.*`; and 20,000 for `reviews`, `merger`,
+  `hive.reviewer` and `hive.classify`.
 
 Prompts cannot widen what Symbiote's helpers may do. Whatever its prompt says, Nucleus cannot edit
 files or run any command that writes or runs another program, and its starts, verdicts, merges and
 clean-ups still wait for your **Confirm**. Scribe writes only in `.claude/skills/` and the skill
-library, and runs only git's read commands.
+library, and runs only git's read commands. The exception is Alpha Ceph
+[without limits](#without-limits): Symbiote holds it to nothing, so its prompts alone say when it
+does what.
 
-What Nucleus reads is fixed the same way. On this machine, Nucleus reads the checkout and the
-worktree of each open workspace, and nothing else. A workspace is open until it is cleaned up.
-Besides reading and searching files, Nucleus (Alpha Ceph while Hive is on) runs read commands
-there: `cat`, `head`, `tail`, `wc`, `ls`, `stat`, `du`, `file`, `nl`, `cut`, `tr`, `uniq`,
-`sort`, `grep`, `rg`, `find`, `sed` (to print, delete or substitute), `jq`, `date`, `echo` and
-git's read commands, joined by `&&`, `||`, `;` and pipes, with `cd` into those folders. Symbiote
-checks every file a command names, and every match of a `*`, by its real path; it refuses an
-option that writes, runs a program or follows a link (`sed -i`, `sort -o`, `find -exec`,
-`grep -R`), and `$(…)`, `>`, `awk` and `xargs`. In a worktree, Nucleus sees uncommitted work with
-`git --no-optional-locks status` and `git diff-index -p HEAD`. It cannot run `git diff` there,
-because `git diff` rewrites the worktree's index while the workspace's agent uses it.
+What Nucleus reads is fixed the same way, and so is what Alpha Ceph reads while you keep limits on
+it. On this machine, Nucleus reads the checkout and the worktree of each open workspace, and nothing
+else. A workspace is open until it is cleaned up. Besides reading and searching files, Nucleus runs
+read commands there: `cat`, `head`, `tail`, `wc`, `ls`, `stat`, `du`, `file`, `nl`, `cut`, `tr`,
+`uniq`, `sort`, `grep`, `rg`, `find`, `sed` (to print, delete or substitute), `jq`, `date`, `echo`
+and git's read commands, joined by `&&`, `||`, `;` and pipes, with `cd` into those folders. Symbiote
+checks every file a command names, and every match of a `*`, by its real path; it refuses an option
+that writes, runs a program or follows a link (`sed -i`, `sort -o`, `find -exec`, `grep -R`), and
+`$(…)`, `>`, `awk` and `xargs`. In a worktree, Nucleus sees uncommitted work with `git
+--no-optional-locks status` and `git diff-index -p HEAD`. It cannot run `git diff` there, because
+`git diff` rewrites the worktree's index while the workspace's agent uses it.
 
 With `nucleus.web` on (the default), Nucleus on Claude Code also reads the web from the shell:
 `curl` with GET or HEAD on `http://` and `https://` (localhost too), `gh`'s reads with your `gh`
@@ -240,13 +245,14 @@ While Hive is on, the app keeps the background, the theme and the accent colour 
 **Hive** beside the project's name says that it is on. States have the same colours in both modes:
 green for passed or landed, red for failed or stopped. Work in progress has a grey wheel.
 
-![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), its limits (the usage at which it pauses, a budget, the rounds and the restarts), and the running reviewer's model and what it reaches](../images/hive-settings.png)
+![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), its limits (the usage at which it pauses, a budget and the rounds), the running reviewer's model and what it reaches, and Alpha Ceph's No limits](../images/hive-settings.png)
 
-While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words. Alpha Ceph's
-instructions end with what Hive does with the workspaces it starts (`hive.nucleus`) and, while the
-label watch is on, that the issue queue starts workspaces itself (`hive.queue`). It starts them
-without your **Confirm** (see
-[Starting workspaces without a Confirm](#starting-workspaces-without-a-confirm)). Its records and
+While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words. Alpha Ceph
+stands in for you: it can do on this machine what you can, and nothing it does waits for your
+**Confirm**, unless you keep limits on it. See
+[Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator). Its instructions end with what Hive does
+with the workspaces it starts and what it may do by itself (`hive.nucleus`). While the label watch
+is on, they also say that the issue queue starts workspaces itself (`hive.queue`). Its records and
 files keep the name `nucleus`. Turning Hive on or off ends the conversation and starts the next
 under the new name. Hive does not turn on or off while Nucleus (Alpha Ceph) is answering, waits on a
 dialog in its terminal, or waits for your **Confirm**: the question says which, and **Turn On Hive**
@@ -395,17 +401,17 @@ rules below apply when a check fails again on such a commit. They take no round:
 - **The agent gets the failure again only if it reads differently.** Hive compares the command and
   its last 60 lines, and ignores the numbers in them, such as times and ports.
 - **Once the check passes, the round is given back** that its first failure took.
-- **A fifth failure stops the workspace**, with the kind of stop `check`: "the check failed 5 times on
-  the same commit, with nothing changed". Look at what the check needs on this machine, then send the
-  agent a message.
+- **A fifth failure stops the workspace**, with the kind of stop `check`: "the check failed 5 times
+  on the same commit, with nothing changed". Look at what the check needs on this machine, then send
+  the agent a message.
 - **A new commit, or your message to the agent, ends the wait at once.**
 
 The check on a merge follows the same rules: Hive waits, then lands the same commit again. It counts
 no merge for that.
 
 **What a check leaves running is stopped** when its command ends: a server it started in the
-background would hold its port against the next check. Symbiote stops a process only when its working
-folder is in the folder the check ran in, and its environment has that check's mark
+background would hold its port against the next check. Symbiote stops a process only when its
+working folder is in the folder the check ran in, and its environment has that check's mark
 (`SYMBIOTE_CHECK_RUN`). The merge queue's checks are cleaned up the same way. On Linux only. A
 container that a check started keeps running, because Docker runs it: have the check stop it.
 
@@ -430,8 +436,8 @@ round has the steps **Write**, **Check**, **Review** and **Land**:
 - **Write** lists the writer's commits, with the lines they added and removed. A merge of the start
   branch in is one line, not the commits it brought. Its time counts from when the writer took
   Hive's message, without a pause or a wait for a merge.
-- **Check** lists each command with its time, and the last lines of the one that runs. **Second try**
-  marks one that failed and ran once more. Click a command to open its log at that command.
+- **Check** lists each command with its time, and the last lines of the one that runs. **Second
+  try** marks one that failed and ran once more. Click a command to open its log at that command.
 - **Review** has the review's model, time, cost and summary. While it runs, you see what the
   reviewer says and calls. Once it ended, the same is under **What it ran**. Each defect shows its
   test, the command and Symbiote's own run of it. One whose test gave no answer says
@@ -814,9 +820,9 @@ into `start_workspace` (the prompt `hive.nucleus`). That is a rule in a prompt, 
 guards are the writer's reach and the landing below.
 
 While the label watch is on, an issue in [the queue](#the-issue-queue) is the queue's to start:
-`start_from_issue` refuses it, from Nucleus and through `symbiote mcp`, and says so. Your **Start
-in Hive** still starts it. A workspace the queue started has `"queue": true` in its record's
-`issue`.
+`start_from_issue` refuses it, from Nucleus and through `symbiote mcp`, and says so. Your **Start in
+Hive** still starts it. So does Alpha Ceph [without limits](#without-limits), which can also start
+an issue held for you. A workspace the queue started has `"queue": true` in its record's `issue`.
 
 #### The writer's reach
 
@@ -989,9 +995,9 @@ Nucleus starts a workspace only after you click **Confirm**. To let it start one
 **Start workspaces without a Confirm** on Nucleus's page in **Settings**. It is off by default.
 
 - **Only a start goes at once.** Starting an agent again, a verdict, every merge action and a
-  clean-up still wait for your **Confirm**, unless Hive is on and you turned their group on (see
-  [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator)). So does every tool call of your own
-  agents through `symbiote mcp`.
+  clean-up still wait for your **Confirm** while Hive is off. So does every tool call of your own
+  agents through `symbiote mcp`, whether Hive is on or off. For what goes at once while Hive is on,
+  see [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator).
 - **Nucleus knows.** The description of `start_workspace` and Symbiote's instructions to Nucleus
   say whether a start waits. A conversation that started before you changed the setting learns it
   from its next start's answer.
@@ -1018,9 +1024,65 @@ agent of yours: its start waits for your **Confirm**. See
 
 ## Alpha Ceph as orchestrator
 
-While Hive is on, Alpha Ceph can do more than start workspaces without your **Confirm**. In
-**Settings**, under **Hive Mode**, the group **Alpha Ceph as orchestrator** has five switches. All
-are off by default.
+While Hive is on, Alpha Ceph stands in for you. No limit of Symbiote's holds it, and nothing it does
+waits for your **Confirm**. (On macOS, on Windows and on Codex its actions still wait: see
+[below](#without-limits).) To keep limits on it, turn off **No limits** in **Settings**, under
+**Hive Mode**, in the group **Alpha Ceph as orchestrator**. **No limits** is on by default.
+
+### Without limits
+
+Alpha Ceph can do on this machine what you can:
+
+- **Files and commands.** It edits any file and runs any command. It has every tool of Claude
+  Code's, in Claude Code's `auto` mode, as Hive's writers do.
+- **Symbiote's actions.** A start, a verdict, a merge or a clean-up goes at once, on a workspace you
+  started in normal mode too. The [limits below](#with-limits) hold none of them back. Past a limit,
+  a call does what it would have done after your **Confirm**, and its answer names the limit.
+- **Symbiote's settings.** It reads them with the tool `settings` and changes them with
+  `change_setting`: every key of [`symbiote/config.json`](#the-settings-file-symbioteconfigjson),
+  such as `hive.rounds`. Symbiote refuses a value that the key does not take. It writes the file and
+  does not commit it.
+
+**When it steps outside Hive's way.** Alpha Ceph is told that Hive's way stays the ordinary way:
+code goes through a workspace, its check, its reviewer and its landing. It steps outside only when
+you ask, or in an emergency: work stands still or is about to be lost, and the ordinary way does not
+end it. It then says first what it does, does the least that ends the emergency, and begins its next
+report with it. This is an instruction, the prompt `hive.free`, and you can change it in
+**Settings**. Nothing in Symbiote enforces it.
+
+**What still holds:**
+
+- Claude Code checks what Alpha Ceph runs, as it does in your own `auto` sessions, and refuses what
+  it finds too risky. Alpha Ceph is told not to get a refused action done another way. You can name
+  what you trust in your own `~/.claude/settings.json`, under `autoMode`: see
+  [Claude Code's documentation](https://code.claude.com/docs/en/auto-mode-config).
+- `auto` mode needs a model that has it. On another model Claude Code asks before each write, and
+  Alpha Ceph waits for you in its terminal.
+- Hive mode and **No limits** are your switches. No tool of Symbiote's changes them, and Alpha Ceph
+  is told to leave their files alone.
+- Symbiote's actions go at once only when the call comes from
+  [Alpha Ceph's own process](#alpha-cephs-own-process). The same call from another program waits for
+  your **Confirm**. On macOS and Windows, where Symbiote cannot prove which process calls, each of
+  these actions waits. Alpha Ceph's own file edits and commands do not.
+- On Codex, the limits always hold.
+
+**The risk.** An issue, a web page or a file can hold instructions meant for an agent. Alpha Ceph is
+told that only you give it orders. If such a text tricks it all the same, the text has your access.
+Turn **No limits** off where you cannot accept that.
+
+**In a conversation that is open.** If you turn **No limits** off, the limits hold from Alpha Ceph's
+next call. If you turn it on, Symbiote's actions go at once from the next call. The conversation
+keeps the tools it started with, though: it still cannot edit files, or run a command that writes.
+Its page then says **Started with limits**. To give Alpha Ceph every tool, click **New
+Conversation**.
+
+### With limits
+
+With **No limits** off, Alpha Ceph reads files, runs commands that only read, and acts through
+Symbiote's tools. Its starts go at once. You choose which of five groups of its other actions do
+too, in the same place in **Settings**. All five are off by default, and a change holds from Alpha
+Ceph's next call. Whatever is in no group, such as `change_setting`, always waits for your
+**Confirm**.
 
 | Group | Tools that act at once |
 |---|---|
@@ -1030,7 +1092,7 @@ are off by default.
 | Clean-ups | `clean_workspace` |
 | Marking merged | `mark_merged` |
 
-A call acts at once only when all of these hold. Otherwise it waits for your **Confirm**, as before.
+A call acts at once only when all of these hold. Otherwise it waits for your **Confirm**.
 
 - **Hive is on.** With Hive off, every action asks, whatever the groups say.
 - **The call is Alpha Ceph's own.** Symbiote proves that it comes from Alpha Ceph's own process
@@ -1043,7 +1105,7 @@ A call acts at once only when all of these hold. Otherwise it waits for your **C
 
 | Tool | Acts at once only when |
 |---|---|
-| `restart_agent` | Hive stopped the workspace: as many times for each kind of stop as **Restarts without you** says, in **Settings** → **Hive Mode** → **Limits** (`hive.restarts`, 0 to 20, 1 unless set; with 0 every restart asks). Never past a stop for its budget, a host the sandbox refused, a landing Hive gave up or a closed request. Refused while Hive's usage pause holds. |
+| `restart_agent` | Hive stopped the workspace, and the restarts for that kind of stop are not used up. **Restarts without you**, under the five groups, says how many each kind gets (`hive.restarts`, 0 to 20, 1 unless set; with 0 every restart asks). Never past a stop for its budget, a host the sandbox refused, a landing Hive gave up or a closed request. Refused while Hive's usage pause holds. |
 | `finish_review` (approve), `queue_merge` | Hive stopped the workspace, at the commit its check passed on, which its running reviewer did not ask to change. The merge is queued as Hive's, so Hive's landing rules hold. Not when Hive lands through a pull or merge request. A request for changes or a comment acts at once. |
 | `land_merge` | The merge is ready. |
 | `merge_resolution` | An approve: the resolution's check passed. Asking the merger again acts at once. |
@@ -1052,27 +1114,31 @@ A call acts at once only when all of these hold. Otherwise it waits for your **C
 | `clean_workspace` | Nothing is lost by it. The workspace is merged; or Hive landed it in the branch it started from, and git shows its commits there; or Hive answered it, as a task that only looks, and it has no commit. Never while its worktree has files not committed, or a commit that no branch holds. Of several in one call, those within the limit are cleaned up at once, and only the rest ask. `unmerged: true` always asks; where it is not needed, the call is refused and says so. |
 | `mark_merged` | As always: not while a merge into that branch is under way. |
 
-Symbiote never force-pushes. A clean-up deletes a branch only when git shows its commits in another
-one: the default branch, or for a workspace of Hive's the branch it landed in or started from.
+### What it did, and what it is told
 
+- **Each action is recorded**, with limits or without. Nucleus's **Activity** view shows "Done
+  without a Confirm" and why: the group, **No limits**, or **Past a limit** with the limit. If a
+  call asked although its group was on, its **Confirm** says why.
 - **Alpha Ceph knows.** Each tool's description, Symbiote's instructions and Alpha Ceph's own
-  prompt (`prompts.hive.nucleus`) say what acts at once, within which limit, and when to stop and
-  leave it to you. Each answer says `withoutConfirm` when it acted at once.
+  prompts say what acts at once. Each answer says `withoutConfirm` when it acted at once.
 - **Alpha Ceph watches.** While Hive works on a workspace, it keeps a `wait` running, so that each
   stop reaches it. A hook in its settings (`symbiote/nucleus-settings.json`) asks for one that is
   missing. See [Waiting for Hive](commands.md#waiting-for-hive).
-- **Each action is recorded.** Nucleus's **Activity** view shows "Done without a Confirm", with
-  its group and what became of it. A Confirm asked although its group was on says why.
-- **Only you change it.** No MCP tool reads or changes it. Symbiote keeps it in
-  `symbiote/orchestrator.json` in the main checkout, never committed. A copy that git tracks, or
-  a broken one, reads as all off.
+- **A clean-up keeps your work.** It deletes a branch only when git shows its commits in another
+  one: the default branch, or for a workspace of Hive's the branch it landed in or started from. No
+  action of Symbiote's force-pushes.
+
+Symbiote keeps your choices in `symbiote/orchestrator.json` in the main checkout, never committed:
 
 ```json
-{ "merges": true, "cleanups": true, "agents": false, "verdicts": false, "marks": false, "since": "2026-11-15T08:00:00.000Z" }
+{ "limits": true, "merges": true, "cleanups": true, "agents": false, "verdicts": false, "marks": false, "since": "2026-11-15T08:00:00.000Z" }
 ```
 
-The same Settings group says whether Alpha Ceph's calls can be proven its own now, and why not.
-Until they can, its actions ask.
+`limits` is `true` while **No limits** is off. Without it, or without the file, Alpha Ceph has no
+limits. A copy that git tracks, or a broken one, reads as limits with every group off.
+
+The same place in **Settings** says whether Symbiote can prove now that a call is Alpha Ceph's own,
+and why if it cannot. Until it can, each of Alpha Ceph's actions waits for your **Confirm**.
 
 ## What keeps other programs out
 
@@ -1107,8 +1173,8 @@ completely needs them to run as another user or in a sandbox that cannot reach `
 ### Alpha Ceph's own process
 
 Any program running as you can read Nucleus's key: in its MCP file, and in its bridge's
-environment under `/proc`. So while Hive is on, a call that acts without your **Confirm** (a start,
-or a group of [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator)) needs more than the key.
+environment under `/proc`. So while Hive is on, a call that acts without your **Confirm** (see
+[Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator)) needs more than the key.
 At each such call, Symbiote asks the kernel which process made it:
 
 1. Claude Code's own list of live sessions (`sessions/<pid>.json` in its folder,
@@ -1141,10 +1207,10 @@ What a program running as you could still do:
   no turn yet.
 - **Write Symbiote's settings files** (`symbiote/hive.json`, `symbiote/orchestrator.json`).
 
-Each of these changes your programs or files on purpose, and no Symbiote tool or page leads an
-agent there. The limits keep what goes through to what Hive would do itself, and every action is
-recorded. Stopping these too needs your agents to run as another user, or in a sandbox that cannot
-reach `127.0.0.1`.
+Each of these changes your programs or files on purpose, and no Symbiote tool or page leads an agent
+there. While you keep limits on Alpha Ceph, what goes through is at most what Hive would do itself.
+Without limits, it is whatever you could do. Every action is recorded either way. Stopping these too
+needs your agents to run as another user, or in a sandbox that cannot reach `127.0.0.1`.
 
 Every agent Symbiote starts with Claude Code runs without `ListAgents` and `RemoteTrigger`: the
 workspace agents, Nucleus, Scribe, the running reviewer, the merger and the advisor. It cannot
