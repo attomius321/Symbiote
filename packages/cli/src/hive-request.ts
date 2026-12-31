@@ -257,11 +257,16 @@ export function requestBody(
   }
   for (const review of record.reviews) {
     const kept = review.findings.filter((f) => f.kept).length;
+    const unproven = review.findings.filter((f) => f.unproven).length;
+    const found = [
+      ...(kept > 0 ? [`${plural(kept, 'defect')} proven by failing tests`] : []),
+      ...(unproven > 0 ? [`${kept > 0 ? unproven : plural(unproven, 'defect')} not proven`] : []),
+    ];
     const verdict =
       review.verdict === 'approved'
         ? 'approved'
         : review.verdict === 'changes'
-          ? `${plural(kept, 'defect')} proven by failing tests, sent to the writer`
+          ? `${found.join(', ')}, sent to the writer`
           : review.verdict === 'failed'
             ? 'no answer'
             : 'not run';

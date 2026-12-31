@@ -44,12 +44,25 @@ export function durationWords(ms: number): string {
 /** A cost by Claude Code's own count, in dollars at list price: "$0.75". */
 export const costWords = (cost: number) => `$${cost.toFixed(2)}`;
 
+/**
+ * What a review reported (decision 1357): proven, its test failed on Symbiote's rerun; unproven, Symbiote
+ * could not run its test, so nobody knows. A dropped finding, whose test passed, is in neither.
+ */
+export const foundBy = (review: Pick<HiveReview, 'findings'> | undefined) => ({
+  proven: review?.findings.filter((f) => f.kept) ?? [],
+  unproven: review?.findings.filter((f) => f.unproven) ?? [],
+});
+
 /** A review's verdict, as its badge says it, and its tone. */
 export function verdictWords(review: HiveReview): { text: string; tone: 'ok' | 'bad' | 'warn' } {
-  const kept = review.findings.filter((f) => f.kept).length;
+  const { proven, unproven } = foundBy(review);
   switch (review.verdict) {
-    case 'changes':
-      return { text: `${plural(kept, 'defect')} proven`, tone: 'bad' };
+    case 'changes': {
+      if (proven.length === 0 && unproven.length > 0)
+        return { text: `${plural(unproven.length, 'defect')} not proven`, tone: 'warn' };
+      const others = unproven.length > 0 ? `, ${unproven.length} not` : '';
+      return { text: `${plural(proven.length, 'defect')} proven${others}`, tone: 'bad' };
+    }
     case 'approved':
       return { text: 'Approved', tone: 'ok' };
     case 'failed':
@@ -59,11 +72,11 @@ export function verdictWords(review: HiveReview): { text: string; tone: 'ok' | '
   }
 }
 
-/** What happened to a finding on Symbiote's rerun: kept (proven) or dropped, and why. */
+/** What happened to a finding on Symbiote's rerun: kept (proven), not proven or dropped, and why. */
 export const findingWords = (finding: HiveFinding) =>
   finding.kept
     ? { text: 'Proven', why: undefined }
-    : { text: 'Dropped', why: finding.why ?? 'not rerun' };
+    : { text: finding.unproven ? 'Not proven' : 'Dropped', why: finding.why ?? 'not rerun' };
 
 /** A check in words: "Passed in 6 min 40 s" or "Failed: `pnpm check`". */
 export const checkWords = (check: HiveCheck) =>

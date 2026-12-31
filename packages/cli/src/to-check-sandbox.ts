@@ -16,12 +16,12 @@ export function machineProgram(env: Env, name: string): Promise<string | null> {
   return onPath(localHost({ ...env, PATH: dirs.join(delimiter) }), name);
 }
 
-/** bubblewrap where it can make a sandbox, else why there is none, as a sentence. */
+/** bubblewrap where it can make a sandbox, else why there is none, as a sentence: `only` begins it. */
 export async function findSandbox(
   env: Env,
   platform: NodeJS.Platform = process.platform,
+  only = 'Broken code runs in a sandbox only',
 ): Promise<{ bwrap: string } | { why: string }> {
-  const only = 'Broken code runs in a sandbox only';
   if (platform !== 'linux') return { why: `${only}, which Symbiote has on Linux only for now.` };
   const bwrap = await machineProgram(env, 'bwrap');
   if (!bwrap) return { why: `${only}: install bubblewrap (bwrap).` };
@@ -116,7 +116,8 @@ export function confine({ cwd, tmp, writes, instead, keeps, seen }: Confined): s
   ];
 }
 
-const isIn = (path: string, folders: readonly string[]) =>
+/** Whether a path is one of these folders, or in one. */
+export const isIn = (path: string, folders: readonly string[]) =>
   folders.some((folder) => path === folder || path.startsWith(`${folder}/`));
 
 /** A socket younger than this may be gone again when bubblewrap covers it, which then starts nothing. */

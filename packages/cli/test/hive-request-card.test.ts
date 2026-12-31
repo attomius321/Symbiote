@@ -12,7 +12,8 @@ import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-
 import { repositoryHive, type HiveRecord } from '../src/hive.js';
 import { hiveRunner, type HiveRunner } from '../src/hive-runner.js';
 import { readHive, readHives } from '../src/hive-record.js';
-import type { Confine } from '../src/hive-review.js';
+import { openCopy } from '../src/hive-folder.js';
+import type { ReviewDeps } from '../src/hive-review.js';
 import { hiveRequests, type HiveRequests } from '../src/hive-request.js';
 import { GitHubForge, GitLabForge, type Forge } from '@symbiote/forge';
 import { fakeForge, type FakeForge } from '../../forge/test/fake-forge.js';
@@ -277,8 +278,8 @@ process.stdin.on('end', () => {
   };
 }
 
-/** A rerun as the tests run it: unconfined (bubblewrap's own command is tested apart). */
-const unconfined: Confine = (command) => command;
+/** Where the tests' reviewer works: a copy, unconfined (the layer is `hive-folder.test.ts`'s). */
+const inCopy: ReviewDeps['folders'] = { open: openCopy() };
 
 /** Git in a worktree, as the writer (its own name: the repository has none). */
 const gitIn = (cwd: string, ...args: string[]) =>
@@ -333,12 +334,12 @@ interface Setup {
 async function setup(
   repo: TestRepo,
   {
-    confine = unconfined,
+    folders = inCopy,
     stopWaitMs,
     land = false,
     requests,
   }: {
-    confine?: Confine | null;
+    folders?: ReviewDeps['folders'];
     stopWaitMs?: number;
     land?: boolean;
     /** HV8: how Hive lands by request, with the fake forge. */
@@ -382,7 +383,7 @@ async function setup(
       ...(unseenMs === undefined ? {} : { unseenMs }),
       reviewer: {
         claude: () => Promise.resolve(reviewer.script),
-        confine: () => Promise.resolve(confine),
+        folders: () => Promise.resolve(folders),
       },
     });
     runners.push(made);

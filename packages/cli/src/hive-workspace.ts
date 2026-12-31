@@ -59,12 +59,12 @@ export function hiveWorkspace(
 ): HiveWorkspace {
   const recordOf = async (branch: string) => readHive(await reviewPlace(repo, cacheDir), branch);
 
-  /** The files of `round`'s kept findings: the only ones the tab may read. */
-  const keptFiles = (record: HiveFile, round: number) =>
+  /** The files of `round`'s findings that the writer was sent: the only ones the tab may read. */
+  const sentFiles = (record: HiveFile, round: number) =>
     new Set(
       record.reviews
         .filter((r) => r.round === round)
-        .flatMap((r) => r.findings.filter((f) => f.kept).flatMap((f) => f.files)),
+        .flatMap((r) => r.findings.filter((f) => f.kept || f.unproven).flatMap((f) => f.files)),
     );
 
   const log = async (branch: string, id: string, from: number) => {
@@ -108,7 +108,7 @@ export function hiveWorkspace(
 
     async test(branch, round, path) {
       const record = await recordOf(branch);
-      if (!record || !keptFiles(record, round).has(path)) return null;
+      if (!record || !sentFiles(record, round).has(path)) return null;
       const where = await reviewPlace(repo, cacheDir);
       return readFile(join(hiveTestsDir(where, branch, round), path), 'utf8').catch(() => null);
     },

@@ -289,7 +289,7 @@ export interface HivePush {
 
 /**
  * A defect Hive's running reviewer reported with a test of its own (HV3, decision 678), and what
- * Symbiote's rerun of that test on a fresh copy of the commit made of it.
+ * Symbiote's rerun of that test made of it: proven, or its test passes, or neither (`unproven`).
  */
 export interface HiveFinding {
   /** The defect, in the reviewer's words. */
@@ -300,8 +300,14 @@ export interface HiveFinding {
   command: string;
   /** Its files, repo-relative: kept beside Hive's record for the writer. */
   files: string[];
-  /** Kept: its test failed on Symbiote's rerun. Dropped otherwise, with why. */
+  /** Kept: its test failed on Symbiote's rerun. */
   kept: boolean;
+  /**
+   * Symbiote could not run its test, or not to an answer (decision 1357): neither proven nor dropped,
+   * so the change is not approved over it. Absent in a record before it, where it was dropped.
+   */
+  unproven?: true;
+  /** Why it is not kept. */
   why?: string;
   /** The rerun's exit code (null: it did not end by itself) and its output's last lines. */
   code?: number | null;
@@ -309,9 +315,9 @@ export interface HiveFinding {
 }
 
 /**
- * A running review Hive ran (HV3, decisions 674–679): `approved` when it proved no defect,
- * `changes` when a finding was kept, `failed` when the reviewer gave no answer, `unavailable` when
- * it could not run (Claude Code's sandbox missing, say; why in `error`).
+ * A running review Hive ran (HV3, decisions 674–679): `approved` when it reported no defect or each
+ * one's test passed, `changes` when a finding was kept or not proven, `failed` when the reviewer gave no
+ * answer, `unavailable` when it could not run (Claude Code's sandbox missing, say; why in `error`).
  */
 export interface HiveReview {
   round: number;
@@ -374,8 +380,8 @@ export interface HiveCheck {
 }
 
 /**
- * A step of a Hive run's log (decision 695): one of the check's commands; in a running review, an
- * install command in its copy, the reviewer, a finding's rerun.
+ * A step of a Hive run's log (decision 695): one of the check's commands; in a running review, the
+ * reviewer, a finding's rerun, and in a log before decision 1354 an install command in its copy.
  */
 export type HiveLogStep = 'check' | 'install' | 'review' | 'rerun' | 'merge' | 'resolve' | 'land';
 
@@ -434,8 +440,11 @@ export interface WorkspaceHive {
   rounds: number;
   /** Hive's last check. */
   check?: HiveCheck;
-  /** Hive's last running review (HV3): its round, commit, verdict and how many findings it kept. */
-  review?: Pick<HiveReview, 'round' | 'at' | 'verdict'> & { kept: number };
+  /**
+   * Hive's last running review (HV3): its round, commit, verdict, how many findings it kept and how
+   * many are not proven (absent: none).
+   */
+  review?: Pick<HiveReview, 'round' | 'at' | 'verdict'> & { kept: number; unproven?: number };
   /** Why it stopped for the person, or what it landed without (no check found). */
   note?: string;
   /** What it runs now, while Hive is on and checks or reviews (decision 697). */

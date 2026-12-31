@@ -216,7 +216,8 @@ repository at a time, in **Settings**, **Hive Mode**.
 
 1. The agent works on the brief, and Hive answers its questions.
 2. Each time the agent stops, Hive runs your check, and sends the agent what fails.
-3. A second agent reviews the change. It reports only bugs it proves with a failing test.
+3. A second agent reviews the change. It reports only bugs that a failing test shows, and Symbiote
+   runs each of these tests again.
 4. Once the check passes and the review finds nothing, Hive lands the work and pushes it. If you
    choose so in **Settings**, it opens a pull or merge request instead, for you to merge.
 

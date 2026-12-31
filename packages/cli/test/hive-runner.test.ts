@@ -33,7 +33,8 @@ import {
   readHives,
   writeHive,
 } from '../src/hive-record.js';
-import type { Confine } from '../src/hive-review.js';
+import { findReviewFolders, openCopy } from '../src/hive-folder.js';
+import type { ReviewDeps } from '../src/hive-review.js';
 import { hiveWorkspace } from '../src/hive-workspace.js';
 import { hiveRequests, type HiveRequests } from '../src/hive-request.js';
 import { GitHubForge, GitLabForge, type Forge } from '@symbiote/forge';
@@ -338,8 +339,8 @@ process.stdin.on('end', () => {
   };
 }
 
-/** A rerun as the tests run it: unconfined (bubblewrap's own command is tested apart). */
-const unconfined: Confine = (command) => command;
+/** Where the tests' reviewer works: a copy, unconfined (the layer is `hive-folder.test.ts`'s). */
+const inCopy: ReviewDeps['folders'] = { open: openCopy() };
 
 /** Git in a worktree, as the writer (its own name: the repository has none). */
 const gitIn = (cwd: string, ...args: string[]) =>
@@ -394,12 +395,12 @@ interface Setup {
 async function setup(
   repo: TestRepo,
   {
-    confine = unconfined,
+    folders = inCopy,
     stopWaitMs,
     land = false,
     requests,
   }: {
-    confine?: Confine | null;
+    folders?: ReviewDeps['folders'];
     stopWaitMs?: number;
     land?: boolean;
     /** HV8: how Hive lands by request, with the fake forge. */
@@ -447,7 +448,7 @@ async function setup(
       ...(unseenMs === undefined ? {} : { unseenMs }),
       reviewer: {
         claude: () => Promise.resolve(reviewer.script),
-        confine: () => Promise.resolve(confine),
+        folders: () => Promise.resolve(folders),
       },
     });
     runners.push(made);
@@ -918,7 +919,7 @@ describe("Hive's running reviewer (HV3)", () => {
     await runner.idle();
     const first = gitIn(worktree, 'rev-parse', 'HEAD');
 
-    // It ran in a clone of the commit the check passed on, with Symbiote's settings only.
+    // It ran at the commit the check passed on, never in the writer's files, with Symbiote's settings.
     const [call] = s.reviewer.calls();
     if (!call) throw new Error('no review');
     expect(call.cwd).not.toBe(worktree);
@@ -1004,28 +1005,25 @@ describe("Hive's running reviewer (HV3)", () => {
     ]);
   });
 
-  it("drops a finding whose test passes on Symbiote's rerun, or does not name it, or has no file in the copy", async () => {
+  it("drops a finding only when its test passes on Symbiote's rerun; one it could not run goes to the writer as that", async () => {
     const repo = repository(['true']);
     const s = await setup(repo);
     await s.turn(true);
     const worktree = await s.start('feature/drop');
+    const write = {
+      'test/pass.sh': 'echo "PASS it is fine"\n',
+      'test/other.sh': 'echo "something else"; exit 1\n',
+      'test/gone.sh': 'exit 127\n',
+    };
+    const fine = { defect: 'a', test: 'it is fine', command: 'sh test/pass.sh' };
     s.reviewer.answers([
       {
-        write: {
-          'test/pass.sh': 'echo "PASS it is fine"\n',
-          'test/other.sh': 'echo "something else"; exit 1\n',
-          'test/gone.sh': 'exit 127\n',
-        },
+        write,
         answer: {
           summary: 'Three suspicions.',
           ran: 'Three tests.',
           findings: [
-            {
-              defect: 'a',
-              test: 'it is fine',
-              command: 'sh test/pass.sh',
-              files: ['test/pass.sh'],
-            },
+            { ...fine, files: ['test/pass.sh'] },
             { defect: 'b', test: 'named', command: 'sh test/other.sh', files: ['test/other.sh'] },
             { defect: 'c', test: 'gone', command: 'sh test/gone.sh', files: ['test/gone.sh'] },
             { defect: 'd', test: 'x', command: 'sh test/missing.sh', files: ['test/missing.sh'] },
@@ -1033,25 +1031,157 @@ describe("Hive's running reviewer (HV3)", () => {
           ],
         },
       },
+      {
+        write,
+        answer: { summary: '', ran: '', findings: [{ ...fine, files: ['test/pass.sh'] }] },
+      },
     ]);
     const runner = s.runner();
     await s.fake.endTurn(worktree, { files: { 'a.txt': 'a\n' } });
     await runner.tick();
     await runner.idle();
+    await runner.tick();
     const record = await readHive(s.where, 'feature/drop');
-    // Nothing proven: landing asked, nothing sent to the writer.
-    expect(record).toMatchObject({ step: 'landing', round: 1 });
-    expect(s.fake.resume).not.toHaveBeenCalled();
+    // Nothing proven, and not approved all the same: the writer hears of the four.
+    expect(record).toMatchObject({ step: 'writing', round: 2 });
     const review = record?.reviews[0];
-    expect(review?.verdict).toBe('approved');
-    expect(review?.findings.map((f) => [f.defect, f.kept, f.why])).toEqual([
-      ['a', false, "its test passed on Symbiote's rerun"],
-      ['b', false, 'its command failed, but its output does not name "named"'],
-      ['c', false, 'its command could not run (exit 127)'],
-      ['d', false, 'test/missing.sh is not in the copy'],
-      ['e', false, '../out.sh holds ".."'],
+    expect(review?.verdict).toBe('changes');
+    expect(review?.findings.map((f) => [f.defect, f.kept, f.unproven, f.why])).toEqual([
+      ['a', false, undefined, "its test passed on Symbiote's rerun"],
+      ['b', false, true, 'its command failed, but its output does not name "named"'],
+      ['c', false, true, 'its command could not run (exit 127)'],
+      ['d', false, true, 'test/missing.sh is not there'],
+      ['e', false, true, '../out.sh is not a path in the repository'],
     ]);
-    expect(existsSync(hiveTestsDir(s.where, 'feature/drop', 1))).toBe(false);
+    expect((await s.service.list()).workspaces[0]?.hive?.review).toMatchObject({
+      verdict: 'changes',
+      ...{ kept: 0, unproven: 4 },
+    });
+    const text = s.fake.resume.mock.calls.at(-1)?.[0].text ?? '';
+    expect(text).toContain('proved no defect with failing tests');
+    expect(text).toContain('Symbiote could not run the tests of these');
+    expect(text).toContain('1. b\n');
+    expect(text).toContain('Not proven: its command could not run (exit 127)');
+    expect(text).not.toContain('it is fine');
+    // Their files are kept for the writer, but for those of the dropped one.
+    const kept = hiveTestsDir(s.where, 'feature/drop', 1);
+    expect(readdirSync(join(kept, 'test')).sort()).toEqual(['gone.sh', 'other.sh']);
+    expect(copiesLeft(s.copies)).toEqual([]);
+
+    // The writer says why they are none, and commits nothing: the next reviewer is told both.
+    await s.fake.endTurn(worktree, { commit: false });
+    await runner.tick();
+    await runner.idle();
+    const [, second] = s.reviewer.calls();
+    expect(second?.input).toContain('In round 1, a reviewer reported these defects');
+    expect(second?.input).toContain('Not proven: its command could not run (exit 127)');
+    expect(second?.input).toContain("The writer's report of its turn since");
+    expect(second?.input).not.toContain('it is fine');
+    // What is left is a finding whose test passes: that alone lands.
+    const landing = await readHive(s.where, 'feature/drop');
+    expect(landing).toMatchObject({ step: 'landing', round: 2 });
+    expect(landing?.reviews.map((r) => r.verdict)).toEqual(['changes', 'approved']);
+  });
+
+  it('a finding still not run in the last round stops for the person, by its name', async () => {
+    const repo = repository(['true']);
+    const s = await setup(repo);
+    await s.turn(true);
+    const worktree = await s.start('feature/unproven');
+    s.reviewer.answers([
+      {
+        write: { 'test/one.test.sh': 'exit 127\n' },
+        answer: { summary: 'Unsure.', ran: 'One test.', findings: [ONE_FINDING] },
+      },
+    ]);
+    const runner = s.runner();
+    for (const round of [1, 2, 3]) {
+      await s.fake.endTurn(worktree, { files: { 'one.txt': `uno ${round}\n` } });
+      await runner.tick();
+      await runner.idle();
+      await runner.tick();
+    }
+    const stuck = await readHive(s.where, 'feature/unproven');
+    expect(stuck).toMatchObject({ step: 'stuck', round: 3 });
+    expect(stuck?.note).toBe(
+      'the reviewer still reports a defect whose test Symbiote could not run: one.txt says uno, not one',
+    );
+    expect(stuck?.reviews.map((r) => r.verdict)).toEqual(['changes', 'changes', 'changes']);
+  });
+
+  it('a finding whose rerun has no folder to run in is not run, never dropped or landed over', async () => {
+    const repo = repository(['true']);
+    const copy = openCopy();
+    let opened = 0;
+    const s = await setup(repo, {
+      folders: {
+        open: (asked) =>
+          ++opened % 2 === 0 ? Promise.reject(new Error('no space left on device')) : copy(asked),
+      },
+    });
+    await s.turn(true);
+    const worktree = await s.start('feature/full');
+    s.reviewer.answers([
+      {
+        write: { 'test/one.test.sh': ONE_TEST },
+        answer: { summary: 'Uno.', ran: 'One test.', findings: [ONE_FINDING] },
+      },
+    ]);
+    const runner = s.runner();
+    await s.fake.endTurn(worktree, { files: { 'one.txt': 'uno\n' } });
+    await runner.tick();
+    await runner.idle();
+    const review = (await readHive(s.where, 'feature/full'))?.reviews[0];
+    expect(review).toMatchObject({
+      verdict: 'changes',
+      findings: [{ defect: ONE_FINDING.defect, unproven: true, why: 'no space left on device' }],
+    });
+    // Its test is the writer's to read all the same.
+    const kept = join(hiveTestsDir(s.where, 'feature/full', 1), 'test/one.test.sh');
+    expect(readFileSync(kept, 'utf8')).toBe(ONE_TEST);
+    expect(copiesLeft(s.copies)).toEqual([]);
+  });
+
+  it("works in the workspace's own folder, with what is installed there, and leaves it as it was", async ({
+    skip,
+  }) => {
+    const repo = repository(['./packages/says uno one.txt']);
+    repo.write({ '.gitignore': 'packages/\n' });
+    repo.commit('Packages are not committed');
+    const home = tempDir();
+    folders.push(home);
+    // Of the fake reviewer's folder it can write in Claude Code's own alone: there it keeps its calls.
+    const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: join(cache, 'fake-reviewer') };
+    const s = await setup(repo, { folders: await findReviewFolders(env) });
+    await s.turn(true);
+    const worktree = await s.start('feature/in-place');
+    // The writer installed a program, with no tool that Symbiote knows of.
+    mkdirSync(join(worktree, 'packages'));
+    writeFileSync(join(worktree, 'packages/says'), '#!/bin/sh\ngrep -qx "$1" "$2"\n', {
+      mode: 0o755,
+    });
+    const test =
+      'echo ran > "$HOME/cache.txt"; ./packages/says one one.txt || { echo "FAIL one says one"; exit 1; }\n';
+    s.reviewer.answers([
+      {
+        // It also mends the code, which it is told not to: the rerun has its test alone.
+        write: { 'test/one.test.sh': test, 'one.txt': 'one\n', 'packages/made.txt': '' },
+        answer: { summary: 'Uno.', ran: 'One test.', findings: [ONE_FINDING] },
+      },
+    ]);
+    const runner = s.runner();
+    await s.fake.endTurn(worktree, { files: { 'one.txt': 'uno\n' } });
+    await runner.tick();
+    await runner.idle();
+    const record = await readHive(s.where, 'feature/in-place');
+    const [call] = s.reviewer.calls();
+    if (call?.cwd.startsWith(s.copies)) skip('no layer can be laid on this machine');
+    expect(call?.cwd).toBe(worktree);
+    expect(record?.reviews[0]?.findings).toMatchObject([{ ...ONE_FINDING, kept: true, code: 1 }]);
+    expect(gitIn(worktree, 'status', '--porcelain')).toBe('');
+    expect(existsSync(join(worktree, 'test'))).toBe(false);
+    expect(readdirSync(join(worktree, 'packages'))).toEqual(['says']);
+    expect(readdirSync(home)).toEqual([]);
     expect(copiesLeft(s.copies)).toEqual([]);
   });
 
@@ -1291,18 +1421,19 @@ describe("Hive's running reviewer (HV3)", () => {
     expect(record?.note?.length).toBeLessThan(400);
   });
 
-  it('without a way to confine the rerun, no reviewer is started', async () => {
+  it('without a sandbox to work in, no reviewer is started', async () => {
     const repo = repository(['true']);
-    const s = await setup(repo, { confine: null });
+    const why = 'The running reviewer works in a sandbox only: install bubblewrap (bwrap).';
+    const s = await setup(repo, { folders: { why } });
     await s.turn(true);
-    const worktree = await s.start('feature/noconfine');
+    const worktree = await s.start('feature/nosandbox');
     const runner = s.runner();
     await s.fake.endTurn(worktree, { files: { 'c.txt': 'c\n' } });
     await runner.tick();
     await runner.idle();
-    const record = await readHive(s.where, 'feature/noconfine');
+    const record = await readHive(s.where, 'feature/nosandbox');
     expect(record?.step).toBe('landing');
-    expect(record?.note).toMatch(/^not reviewed: .*bubblewrap/);
+    expect(record?.note).toBe(`not reviewed: ${why}`);
     expect(s.reviewer.calls()).toEqual([]);
   });
 
@@ -2374,7 +2505,7 @@ describe('Hive lands on its own (HV4, decisions 767–770)', () => {
 
   it('lands on whatever ran: not reviewed, on the check; no check, on the review', async () => {
     const repo = repository(['test -f six.txt']);
-    const s = await setup(repo, { land: true, confine: null });
+    const s = await setup(repo, { land: true, folders: { why: 'there is no sandbox' } });
     await s.turn(true);
     const worktree = await s.start('feature/six');
     const runner = s.runner();

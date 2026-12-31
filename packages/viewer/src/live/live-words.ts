@@ -114,7 +114,8 @@ function facts(
   if (live?.kind !== 'review' && review) {
     const VERDICTS: Partial<Record<typeof review.verdict, string>> = {
       approved: 'Passed',
-      changes: plural(review.kept, 'defect'),
+      changes:
+        review.kept > 0 ? plural(review.kept, 'defect') : `${review.unproven ?? 0} not proven`,
       failed: 'No answer',
     };
     out.review = VERDICTS[review.verdict] ?? 'Not run';

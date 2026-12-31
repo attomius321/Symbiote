@@ -7,7 +7,7 @@ import { git, mergeBase, type HiveReview } from '@symbiote/core';
 import { hiveTestsDir, readHive, type HiveFile } from './hive-record.js';
 import {
   findingsText,
-  installCommands,
+  lastRoundNote,
   readReviewerConfig,
   REVIEWER_EFFORT,
   REVIEWER_MODEL,
@@ -30,7 +30,14 @@ import { type HiveRoundSteps, plural, slug } from './hive-round.js';
 export function hiveReviewing(
   ctx: Pick<
     HiveContext,
-    'cacheDir' | 'closed' | 'copiesOf' | 'repo' | 'reviewer' | 'reviews' | 'root' | 'workspaces'
+    | 'cacheDir'
+    | 'closed'
+    | 'repo'
+    | 'reviewer'
+    | 'reviewFolderOf'
+    | 'reviews'
+    | 'root'
+    | 'workspaces'
   >,
   {
     act,
@@ -59,11 +66,11 @@ export function hiveReviewing(
     | 'turnOf'
   >,
 ) {
-  const { cacheDir, copiesOf, repo, reviewer, reviews, root, workspaces } = ctx;
+  const { cacheDir, repo, reviewer, reviewFolderOf, reviews, root, workspaces } = ctx;
   /**
-   * The running review of the commit the check passed on (HV3, decisions 674–679): its copy, the
-   * reviewer and the rerun run beside the tick, as a check does. A commit reviewed and approved
-   * already goes to landing as it is (decision 716).
+   * The running review of the commit the check passed on (HV3, decisions 674–679), in the workspace's
+   * own folder as the check was (1354): the reviewer and the reruns run beside the tick, as a check
+   * does. A commit reviewed and approved already goes to landing as it is (decision 716).
    */
   async function reviewing(where: ReviewPlace, given: HiveFile): Promise<void> {
     let record = given;
@@ -85,7 +92,7 @@ export function hiveReviewing(
     const gated = await paced(where, record, { review: true });
     if (!gated) return;
     record = gated;
-    const [claude, confine] = await Promise.all([reviewer.claude(), reviewer.confine()]);
+    const [claude, folders] = await Promise.all([reviewer.claude(), reviewer.folders()]);
     const check = await projectCheck(repo, root, tip).catch(() => null);
     const passed = record.checks.findLast((c) => c.at === tip && c.ok);
     const from = summary.from ? await mergeBase(repo, tip, summary.from).catch(() => null) : null;
@@ -94,12 +101,11 @@ export function hiveReviewing(
     const last = record.reviews.at(-1);
     const thread = await readThreadEnd(symbioteFolder(where), record.branch);
     const report = thread.findLast((e) => e.kind === 'report');
-    const installs = check ? installCommands(check.commands) : [];
     const before =
       last && last.verdict === 'changes' && last.round < record.round
         ? {
             round: last.round,
-            findings: last.findings.filter((f) => f.kept),
+            findings: last.findings,
             ...(report?.kind === 'report' ? { report: report.text } : {}),
           }
         : undefined;
@@ -110,7 +116,6 @@ export function hiveReviewing(
       tip,
       diff,
       check: passed && check ? { ok: true, ms: passed.ms, commands: check.commands } : null,
-      installs,
       ...(before ? { before } : {}),
     });
     const config = readReviewerConfig(root);
@@ -124,12 +129,12 @@ export function hiveReviewing(
     const running: Reviewing = {
       run: startReview(
         {
-          source: repo.root,
+          repo: repo.root,
+          workspace: summary.worktree.path,
           tip,
           round: record.round,
-          folder: join(copiesOf(record.branch), id),
+          folder: join(reviewFolderOf(record.branch), id),
           log: join(cacheDir, 'hive-reviews', repo.id, `${slug(record.branch)}-${id}.jsonl`),
-          installs,
           prompt,
           instructions: readPrompts(root).text['hive.reviewer'],
           model,
@@ -137,7 +142,7 @@ export function hiveReviewing(
         },
         {
           claude,
-          confine,
+          folders,
           ...(reviewer.run ? { run: reviewer.run } : {}),
           ...(reviewer.spawn ? { spawn: reviewer.spawn } : {}),
           ...(reviewer.reviewerMs ? { reviewerMs: reviewer.reviewerMs } : {}),
@@ -171,8 +176,8 @@ export function hiveReviewing(
       running.run.done.then(async (outcome) => {
         await marked;
         if (reviews.get(record.branch) === running) reviews.delete(record.branch);
-        // The branch's folder too, once it holds no other review's copy.
-        await rmdir(copiesOf(record.branch)).catch(() => undefined);
+        // The branch's folder too, once it holds no other review's.
+        await rmdir(reviewFolderOf(record.branch)).catch(() => undefined);
         if (ctx.closed) return;
         if (running.stopped || !outcome) {
           return stoppedReview(where, record.branch, running.stopped ?? 'close');
@@ -182,7 +187,7 @@ export function hiveReviewing(
     );
   }
 
-  /** A review's end (decisions 674, 679): landing, the proven tests to the writer, or again. */
+  /** A review's end (decisions 674, 679, 1357): landing, what it found to the writer, or again. */
   async function reviewed(where: ReviewPlace, branch: string, outcome: ReviewOutcome, log: string) {
     const fresh = await readHive(where, branch);
     if (!fresh) return;
@@ -200,12 +205,14 @@ export function hiveReviewing(
     const after: HiveFile = { ...fresh, reviews: [...fresh.reviews, review] };
     delete after.review;
     await save(where, after);
-    const kept = review.findings.filter((f) => f.kept);
+    const kept = review.findings.filter((f) => f.kept).length;
+    const unproven = review.findings.filter((f) => f.unproven).length;
     await event(where, branch, 'review', {
       round: review.round,
       verdict: review.verdict,
-      kept: kept.length,
-      dropped: review.findings.length - kept.length,
+      kept,
+      dropped: review.findings.length - kept - unproven,
+      ...(unproven > 0 ? { unproven } : {}),
       ms: review.ms,
       ...(review.cost !== undefined ? { cost: review.cost } : {}),
       ...(review.error ? { error: review.error } : {}),
@@ -239,14 +246,14 @@ export function hiveReviewing(
       });
       return;
     }
-    // Defects proven: their tests kept beside the record, and sent to the writer.
+    // Defects proven, or neither: their tests kept beside the record, and sent to the writer.
     const folder = hiveTestsDir(where, branch, review.round);
     for (const [path, text] of outcome.files) {
       await mkdir(dirname(join(folder, path)), { recursive: true });
       await writeFile(join(folder, path), text);
     }
     const values = {
-      count: plural(kept.length, 'defect'),
+      count: kept > 0 ? plural(kept, 'defect') : 'no defect',
       branch,
       at: review.at.slice(0, 7),
       round: String(review.round),
@@ -260,12 +267,12 @@ export function hiveReviewing(
       after,
       'hive.review',
       { ...values, findings: findingsText(review.findings, outcome.files, folder, room) },
-      (rounds) => `the reviewer proved defects in ${rounds} rounds`,
+      (rounds) => lastRoundNote(review.findings, rounds),
     );
   }
 
   /**
-   * A review stopped before its end: no result, its copies gone; the step kept, the person's, or
+   * A review stopped before its end: no result, what it wrote gone; the step kept, the person's, or
    * the branch's landing.
    */
   async function stoppedReview(where: ReviewPlace, branch: string, why: Stop): Promise<void> {

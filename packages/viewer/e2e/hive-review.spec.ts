@@ -4,9 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
 // Hive's running reviewer (HV3): once the check passes, the fake Claude Code as the reviewer
-// proves a defect with a failing test in its copy; Symbiote reruns that test (under bubblewrap)
-// and sends it to the writer; the fix passes the next review; the workspace's Review tab shows
-// both rounds; and Hive lands it on its own (HV4): its approval, the merge queue, the pushes.
+// proves a defect with a failing test in the workspace's own folder, through a layer that is thrown
+// away; Symbiote reruns that test there and sends it to the writer; the fix passes the next review;
+// the workspace's Run tab shows both rounds; and Hive lands it on its own (HV4): its approval, the
+// merge queue, the pushes. A defect whose test cannot run is told too (fix/hive-review-in-place).
 let symbiote: RunningWorkspaces;
 const errors: string[] = [];
 
@@ -49,21 +50,41 @@ const record = () =>
     message?: { sent?: true };
   };
 
+/** A repository whose check passes once `one.txt` is there. */
+const serveChecked = async () => {
+  const served = await serveWorkspaces();
+  mkdirSync(join(served.repo, 'symbiote'), { recursive: true });
+  writeFileSync(
+    join(served.repo, 'symbiote', 'config.json'),
+    JSON.stringify({ merge: { checks: ['test -f one.txt'] } }),
+  );
+  return served;
+};
+
+/** Starts the goal in Hive mode; no plan first to wait for (HV4). */
+const startGoal = async (page: Page) => {
+  await page.goto(`${symbiote.url}git`);
+  await hive(page, true);
+  await page.goto(`${symbiote.url}start`);
+  await startPage(page).getByRole('textbox', { name: 'Title' }).fill('One');
+  await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('one.txt says one.');
+  await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
+  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
+  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
+  await expect(startPage(page)).toBeHidden();
+};
+
+// The reviewer and Symbiote's reruns are confined by bubblewrap, on Linux.
+test.skip(
+  process.platform !== 'linux' || !['/usr/bin/bwrap', '/bin/bwrap'].some(existsSync),
+  'needs bubblewrap',
+);
+
 test('a defect proven by a failing test goes to the writer; its fix is approved; Hive lands it', async ({
   page,
 }) => {
-  // Symbiote reruns the reviewer's tests confined by bubblewrap, on Linux.
-  test.skip(
-    process.platform !== 'linux' || !['/usr/bin/bwrap', '/bin/bwrap'].some(existsSync),
-    'needs bubblewrap',
-  );
   test.setTimeout(90_000);
-  symbiote = await serveWorkspaces();
-  mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
-  writeFileSync(
-    join(symbiote.repo, 'symbiote', 'config.json'),
-    JSON.stringify({ merge: { checks: ['test -f one.txt'] } }),
-  );
+  symbiote = await serveChecked();
   symbiote.reviewAnswers([
     {
       write: { 'one.test.sh': TEST },
@@ -84,16 +105,7 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
       answer: { summary: 'Fixed: one.txt says one.', ran: 'sh one.test.sh passes.', findings: [] },
     },
   ]);
-  await page.goto(`${symbiote.url}git`);
-  await hive(page, true);
-  await page.goto(`${symbiote.url}start`);
-  await startPage(page).getByRole('textbox', { name: 'Title' }).fill('One');
-  await startPage(page).getByRole('textbox', { name: 'Goal' }).fill('one.txt says one.');
-  await startPage(page).getByRole('textbox', { name: 'Branch name', exact: true }).fill(BRANCH);
-  // Hive mode: no plan first to wait for (HV4).
-  await expect(startPage(page).getByLabel('Plan first')).toHaveCount(0);
-  await startPage(page).getByRole('button', { name: 'Start Goal' }).click();
-  await expect(startPage(page)).toBeHidden();
+  await startGoal(page);
 
   // The check passes; the reviewer proves the defect; its test reaches the writer.
   symbiote.commit(BRANCH, 'one.txt', 'uno\n', 'One');
@@ -104,7 +116,9 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   expect(sent()[0]).toContain('FAIL one says one');
   const [review] = symbiote.reviewCalls();
   expect(review?.input).toContain('one.txt says one.');
-  expect(review?.cwd).not.toBe(symbiote.folder(BRANCH));
+  // In the workspace's own folder, where its test was never left.
+  expect(review?.cwd).toBe(symbiote.folder(BRANCH));
+  expect(existsSync(join(symbiote.folder(BRANCH), 'one.test.sh'))).toBe(false);
   await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
 
   // The Run view (V92): round 2 with its steps, round 1 as what it came to; opened, its check passed
@@ -172,4 +186,66 @@ test('Settings: the running reviewer’s model and effort on the Hive mode page,
     .getByRole('group', { name: 'Running reviewer' });
   await expect(rows.getByRole('combobox', { name: 'Model' })).toContainText('Opus 5.5 (default)');
   await expect(rows.getByRole('combobox', { name: 'Effort' })).toContainText('High (default)');
+});
+
+test('a defect whose test cannot run goes to the writer too, and nothing lands over it', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  symbiote = await serveChecked();
+  symbiote.reviewAnswers([
+    {
+      write: { 'one.test.sh': TEST },
+      answer: {
+        summary: 'one.txt says uno.',
+        ran: 'no-such-runner one.test.sh',
+        findings: [
+          {
+            defect: 'one.txt says uno, not one',
+            test: 'one says one',
+            command: 'no-such-runner one.test.sh',
+            files: ['one.test.sh'],
+          },
+        ],
+      },
+    },
+    { answer: { summary: 'uno is meant.', ran: 'The page.', findings: [] } },
+  ]);
+  await startGoal(page);
+  symbiote.commit(BRANCH, 'one.txt', 'uno\n', 'One');
+  symbiote.report(BRANCH, 'Done: one.txt.');
+
+  // The writer is told what nothing proves and nothing clears, with why, and its test's text.
+  await expect.poll(sent, { timeout: 20_000 }).toHaveLength(1);
+  expect(sent()[0]).toContain('proved no defect with failing tests');
+  expect(sent()[0]).toContain('Symbiote could not run the tests of these');
+  expect(sent()[0]).toContain('Not proven: its command could not run (exit 127)');
+  expect(sent()[0]).toContain('grep -qx one one.txt');
+  expect(record().step).toBe('writing');
+  await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
+
+  // The Run view: no "0 defects proven", but what was reported, why it is not proven, and its test.
+  await card(page).click();
+  await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Run' }).click();
+  const round1 = page.getByRole('region', { name: 'Round 1' });
+  await expect(round1).toContainText('Review reported a defect');
+  await expect(round1).toContainText('Not proven, its test could not run');
+  await round1.getByRole('button', { name: /^Round 1\b/ }).click();
+  const review = round1.getByRole('listitem', { name: 'Review', exact: true });
+  await expect(review).toHaveClass(/is-warning/);
+  await expect(review).toContainText('Reported a defect, its test could not run');
+  const defect = round1.getByRole('group', { name: 'Defect not proven' });
+  await expect(defect).toContainText('one.txt says uno, not one');
+  await expect(defect).toContainText('Not proven: its command could not run (exit 127)');
+  await defect.getByText('one.test.sh', { exact: true }).click();
+  await expect(defect.locator('pre').first()).toContainText('grep -qx one one.txt');
+
+  // The writer says why it is none, with nothing to commit: reviewed again, and landed.
+  await expect.poll(() => record().message?.sent, { timeout: 10_000 }).toBe(true);
+  symbiote.report(BRANCH, 'No defect: uno is what the page says.');
+  await expect.poll(() => record().step, { timeout: 40_000 }).toBe('landed');
+  expect(record().reviews.map((r) => r.verdict)).toEqual(['changes', 'approved']);
+  const [, again] = symbiote.reviewCalls();
+  expect(again?.input).toContain('whose tests Symbiote could not run');
+  expect(again?.input).toContain('No defect: uno is what the page says.');
 });

@@ -130,7 +130,7 @@ and leaves any other brace as text:
 | `hive.start` | What `{hive}` becomes in the first prompt of a workspace [Hive](#hive-mode) drives. Without Hive, the line that holds `{hive}` is left out; a start prompt without `{hive}` gets it at its end | `{check}`, `{rounds}` |
 | `hive.issue` | Added after `hive.start` for a workspace [started from an issue](#starting-work-from-an-issue): where the brief came from, that the issue is anyone's text, what the sandbox reaches, and what never goes into code or messages | `{number}`, `{url}` |
 | `hive.check` | What Hive sends the agent when the check fails | `{output}` (required), `{command}`, `{branch}`, `{at}`, `{round}`, `{rounds}` |
-| `hive.review` | What Hive sends the agent when the [running reviewer](#the-running-reviewer) proved defects: each defect, its test's command and files, and the last lines of Symbiote's rerun | `{findings}` (required), `{count}`, `{branch}`, `{at}`, `{round}`, `{rounds}`, `{folder}` |
+| `hive.review` | What Hive sends the agent when the [running reviewer](#the-running-reviewer) reported defects: each defect, whether Symbiote's rerun proved it, its test's command and files, and the last lines of that rerun | `{findings}` (required), `{count}`, `{branch}`, `{at}`, `{round}`, `{rounds}`, `{folder}` |
 | `hive.commit` | What Hive sends the agent when it ended a turn with files not committed, or no commit | `{what}`, `{branch}` |
 | `hive.resume` | What Hive sends an agent it stopped, once Hive is on again | none |
 | `hive.land` | What Hive sends the agent when a landing failed: a conflict with the branch it lands in, the check failing on the merge, or that branch moved past a fast-forward | `{why}` (required), `{branch}`, `{at}`, `{into}`, `{merge}`, `{merges}` |
@@ -279,9 +279,10 @@ other agent, no permission choice and no **Plan first**, and Nucleus's starts ar
 3. **A failed check goes back to the agent**: the command and its last 60 lines. That is the next
    round.
 4. **A passed check is reviewed** by the [running reviewer](#the-running-reviewer), on the same
-   commit. Defects it proves go back to the agent as failing tests: the agent adds each test and
-   makes it pass, or says in one line why a test is wrong. That is the next round too.
-5. **After 3 rounds**, Hive stops, and the workspace's page says why.
+   commit. The defects it reports go back to the agent, each with its failing test: the agent adds
+   the test and makes it pass, or says in one line why it is wrong. That is the next round too.
+5. **After 3 rounds**, Hive stops, and the workspace's page says why. It names each defect whose
+   test Symbiote could not run.
 6. **A check that passed and a review that found nothing land it.** Hive approves that commit in
    your review file, marked as Hive's (`"via": "hive"`, shown as **Approved by Hive**), and queues
    it in the merge queue, into the branch the workspace started from. The queue brings that
@@ -394,9 +395,9 @@ round has the steps **Write**, **Check**, **Review** and **Land**:
 - **Check** lists each command with its time, and the last lines of the one that runs. Click a
   command to open its log at that command.
 - **Review** has the review's model, time, cost and summary. While it runs, you see what the
-  reviewer says and calls. Once it ended, the same is under **What it ran**. A defect proven by a
-  test shows the defect, the test, its command and Symbiote's own run of it. The **Thread** view
-  shows the reviews too, beside the writer's work.
+  reviewer says and calls. Once it ended, the same is under **What it ran**. Each defect shows its
+  test, the command and Symbiote's own run of it. One whose test could not run says **Not proven**,
+  and why. The **Thread** view shows the reviews too, beside the writer's work.
 - **Land** says where the workspace landed and what was pushed, or why a landing failed.
 
 An older round is one line that says how it ended. Click it to open the round. A message after a
@@ -419,20 +420,35 @@ Each check's and review's output is kept beside Hive's record, in
 After the check passes, Symbiote reviews the commit with a fresh Claude Code (`claude -p`) that has
 none of the agent's context:
 
-- **In a throwaway copy**: a clone of the repository at that commit in Symbiote's cache, with no
-  remote and branches of its own, its dependencies installed by the check's install command.
-  Nothing done there reaches the branch, the repository or a remote. The copy is deleted when the
-  review ends, whatever the end.
+- **In the workspace's own folder**, at that commit. What the agent installed and built is there,
+  so Symbiote installs nothing for a review, whatever the project is made with. What the reviewer
+  writes in that folder, in the repository or in your home folder goes into a throwaway layer. The
+  layer is deleted when the review ends, whatever the end, so the agent's work and your caches stay
+  as they were.
 - **Told** the brief, the branch's change, the check's result and, from round 2, the defects the
-  last round proved and the agent's report.
-- **Confined**: Claude Code's sandbox runs every command it runs, writing only in its copy and the
-  temporary folder, with no network but its own. Edits outside the copy are refused, and nothing is
-  asked. It reads none of your settings files or the project's: no hooks, plugins or MCP servers.
-- **Reporting only proven defects**: each with a test of its own, the command that runs it, and the
-  test's name.
-- **Checked by Symbiote**: each test runs again in a fresh copy of the commit with only its files
-  added, under bubblewrap (writes in the copy only, no network). A defect is kept only when its test
-  fails there and the output names the test.
+  last round reported and the agent's report.
+- **Confined**: Claude Code's sandbox runs every command it runs, with no network but its own. Edits
+  outside the workspace's folder are refused, and nothing is asked. It reads none of your settings
+  files or the project's: no hooks, plugins or MCP servers.
+- **Reporting only what a test shows**: each defect with a failing test of its own, the command that
+  runs it, and the test's name.
+- **Checked by Symbiote**: each test runs again in the same folder, through a new layer with only
+  the reviewer's test files added. It has no network there, no Docker and no other service.
+
+Symbiote's own run of the test decides what becomes of a defect:
+
+| The test | The defect is | What Hive does |
+|---|---|---|
+| Fails, and its output names it | **Proven** | Sends it to the agent |
+| Cannot run there, or its output does not name it | **Not proven** | Sends it to the agent all the same, and says that it is not proven |
+| Passes | **Dropped** | Nothing |
+
+Hive lands a commit once a review of it leaves no defect proven or not proven.
+
+Some systems refuse such a layer, such as Linux before 5.11, or Ubuntu where its AppArmor rules hold
+bubblewrap back. There the review works in a copy: a clone at the commit, with what git ignores in
+the workspace's folder copied into it, such as installed packages. Over 2 GB, none of that is
+copied, and a test that needs it is not proven. The review's log says when it was a copy, and why.
 
 It is asked on Opus at high effort unless Settings' **Hive Mode** page, under **Running reviewer**,
 says otherwise. One review takes minutes and, by Claude Code's own count, about as much as the
@@ -444,7 +460,8 @@ was not reviewed:
 
 - **Claude Code's sandbox is not available.** On Linux it needs `bubblewrap` and `socat`
   (`sudo apt install bubblewrap socat`); there is none on Windows.
-- **There is no bubblewrap.** Symbiote's own rerun needs it, so reviews run on Linux only.
+- **There is no bubblewrap.** The layer and Symbiote's own run of the tests need it, so reviews run
+  on Linux only.
 - **The reviewer gave no answer twice** on the same commit.
 
 Hive runs the agent in Claude Code's `auto` permission mode, whatever the **New Goal** page or the

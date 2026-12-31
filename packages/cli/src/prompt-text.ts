@@ -221,9 +221,10 @@ const LIBRARY = `The person also keeps skills for all their projects in a skill 
 const HIVE_START =
   'Hive drives this workspace. When you end a turn with commits, Symbiote runs the check on ' +
   "the branch's tip ({check}) and sends you its failures; once the check passes, a reviewer runs " +
-  'your change in a throwaway copy and sends you the tests it proves defects with. That is up to ' +
-  '{rounds} rounds; once both pass, Hive lands the branch in the one it started from and pushes ' +
-  'both. No person reviews, answers or approves anything here: where the brief leaves a choice, ' +
+  'your change in a throwaway copy of your folder and sends you the tests it proves defects ' +
+  'with. That is up to {rounds} rounds; once both pass, Hive lands the branch in the one it ' +
+  'started from and pushes both. ' +
+  'No person reviews, answers or approves anything here: where the brief leaves a choice, ' +
   'decide yourself and say in your report what you decided and why. Symbiote runs the whole ' +
   'check after each of your turns: before you end one, run the tests your change touches, not ' +
   'the whole check. Commit everything before you end a turn, end a turn only when the work is ' +
@@ -250,7 +251,8 @@ const HIVE_NUCLEUS =
   "Hive mode is on. Every workspace you start now is Hive's, from its brief to landed: its Claude " +
   'Code agent works the brief (Hive starts Claude Code only, in its auto mode); after each turn ' +
   "with commits, Symbiote runs the project's check on the branch's tip, and once the check " +
-  'passes, a reviewer runs the change in a throwaway copy and proves defects with failing tests. ' +
+  "passes, a reviewer runs the change in a throwaway copy of the agent's folder and proves " +
+  'defects with failing tests. ' +
   'Hive sends the agent what fails, for up to {rounds} rounds, and answers its plans and ' +
   'questions; then it approves the commit, lands it through the merge queue in the branch the ' +
   "workspace started from, and pushes that branch and the workspace's. A conflict goes back to " +
@@ -348,30 +350,31 @@ const HIVE_DECIDE =
   'your report what you decided and why, then go on.';
 
 /**
- * What Hive sends the writer when its running reviewer proved defects (HV3, decision 679): the
- * failing tests, each one rerun by Symbiote on a fresh copy of the commit.
+ * What Hive sends the writer when its running reviewer reported defects (HV3, decisions 679, 1357):
+ * the failing tests, each one run again by Symbiote; also true where none was proven.
  */
 const HIVE_REVIEW = [
-  'A reviewer with a clean context ran your change on {branch} at {at} in a throwaway copy ' +
-    '(round {round} of {rounds}) and proved {count} with failing tests. Symbiote ran each test ' +
-    'again on a fresh copy of {at}, with only its files added: each failed there too.',
+  'A reviewer with a clean context ran your change on {branch} at {at} in a throwaway copy of ' +
+    'your folder (round {round} of {rounds}) and proved {count} with failing tests. Symbiote runs ' +
+    'each test again on {at}, with only its files added: a defect is proven when its test fails ' +
+    'there too.',
   '',
   '{findings}',
   '',
-  'Add each test to the branch, where the project keeps its tests, and make it pass; or, for a ' +
-    'test you think is wrong, say in one line why and leave it out. Then commit and end your ' +
-    'turn: Symbiote runs the whole check again.',
+  'Add the test of each proven defect to the branch, where the project keeps its tests, and make ' +
+    'it pass; or, for a test you think is wrong, say in one line why and leave it out. Then commit ' +
+    'and end your turn: Symbiote runs the whole check again.',
 ].join('\n');
 
 /**
- * The running reviewer's instructions (HV3, decisions 648, 676): its appended system prompt. The
+ * The running reviewer's instructions (HV3, decisions 648, 676, 1354): its appended system prompt. The
  * brief, the change and the check's result are its prompt; its answer's format follows these.
  */
-const HIVE_REVIEWER = `You review one change with a clean context, by running it. You work in a throwaway copy of the repository at the branch's tip: its dependencies are installed, and nothing you do there reaches the branch, the repository or the network.
+const HIVE_REVIEWER = `You review one change with a clean context, by running it. You work in a throwaway copy of the writer's folder at the branch's tip, with what the writer installed and built there, so the project's commands run as they are. Nothing you do there reaches the writer, the branch or the repository, and your commands have no network.
 
 Find where the change is wrong. Write tests in the project's own style and folders, each a real case the brief covers, and run them; build and run the project as you need. Change no file of the change: add tests only.
 
-Report only a defect that a test of yours shows failing. For each: its test's files, a command that runs that test from the repository's root and fails because of the defect, and the test's name as that command's output prints it. Symbiote runs each command again on a fresh copy of the tip with only those files added, and drops a finding whose test passes there or whose output does not name it.
+Report only a defect that a test of yours shows failing. For each: its test's files, a command that runs that test from the repository's root and fails because of the defect, and the test's name as that command's output prints it. Symbiote runs each command again in that folder as it was before you, with only those files added: what you built, installed or left in /tmp is gone, and there is no network, no Docker and no other service of the machine. A finding whose test passes there is dropped. One whose command cannot run there, or whose output does not name the test, proves nothing, so choose a test that needs none of those.
 
 A defect you only suspect, a matter of style, or a case the brief does not cover is not a finding. Keep the failing tests' files; delete the tests that pass. When you find no defect, say what you ran.`;
 

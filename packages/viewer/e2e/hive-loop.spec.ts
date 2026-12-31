@@ -194,7 +194,7 @@ test("Hive's live progress: the check's commands, their output as it comes, then
   test.setTimeout(90_000);
   symbiote = await serveWorkspaces();
   const checkGate = join(symbiote.repo, 'check-gate');
-  const reviewGate = join(symbiote.repo, 'review-gate');
+  const reviewGate = join(symbiote.claudeConfig, 'review-gate');
   const commands = ['echo installing', held(checkGate, 'checking-lines'), 'echo built'];
   setChecks(commands);
   symbiote.reviewAnswers([

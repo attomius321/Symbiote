@@ -42,6 +42,25 @@ describe("Hive's words", () => {
     ]);
   });
 
+  it('says what a review came to: proven, not proven and why, or no defect', () => {
+    const said = (data: Record<string, unknown>) => hiveWords('review', data);
+    expect(said({ verdict: 'changes', kept: 1 })).toEqual({
+      ...{ icon: 'bug', tone: 'fail', what: '1 defect proven by a failing test' },
+    });
+    expect(said({ verdict: 'changes', kept: 2, unproven: 1 })).toEqual({
+      ...{ icon: 'bug', tone: 'fail', what: '2 defects proven by failing tests' },
+      detail: '1 more not proven',
+    });
+    expect(said({ verdict: 'changes', kept: 0, unproven: 1 })).toEqual({
+      ...{ icon: 'bug', tone: 'idle', what: '1 defect not proven: its test could not run' },
+    });
+    expect(said({ verdict: 'changes', kept: 0, unproven: 3 })?.what).toBe(
+      '3 defects not proven: tests could not run',
+    );
+    expect(said({ verdict: 'approved', kept: 0 })?.what).toBe('Review passed: no defect proven');
+    expect(said({ verdict: 'failed', kept: 0 })?.what).toBe('Review failed');
+  });
+
   it('says why Hive stopped by the kind, never the note', () => {
     const note = 'Claude Code: deny network-outbound registry.npmjs.org:443';
     expect(stopDetail({ stop: 'budget', spent: 25.02, budget: 25, note })).toBe('$25.02 of $25.00');

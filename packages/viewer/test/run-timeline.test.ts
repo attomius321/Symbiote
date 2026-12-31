@@ -67,6 +67,10 @@ const finding = (defect: string, kept = true) => ({
   kept,
   code: 1,
 });
+const unproven = (defect: string) => ({
+  ...finding(defect, false),
+  ...{ unproven: true as const, why: 'its command could not run (exit 127)', code: 127 },
+});
 
 describe('the rounds on a timeline (decision 861)', () => {
   // Round 1: written 12:34–12:37, checked 41 s, reviewed 1:31 with a defect proven; round 2:
@@ -145,6 +149,38 @@ describe('the rounds on a timeline (decision 861)', () => {
       words: 'Proven by failing tests',
       says: 'one is lost',
     });
+  });
+
+  it('says what was reported and not proven, and what its writer did about it', () => {
+    const with_ = (...findings: HiveReview['findings']) =>
+      runRounds(
+        { ...landed, reviews: [review({ round: 1, verdict: 'changes', findings })] },
+        COMMITS.slice(1),
+        CREATED,
+      );
+    const [two, one] = with_(finding('dropped', false), unproven('the size is wrong'));
+    expect(one?.came).toEqual({
+      name: 'Review reported a defect',
+      state: 'warning',
+      words: 'Not proven, its test could not run',
+      end: '$0.42',
+      says: 'the size is wrong',
+    });
+    expect(two?.writer.words).toBe('Checked the reported defect');
+    expect(with_(unproven('a'), unproven('b'))[1]?.came).toMatchObject({
+      name: 'Review reported 2 defects',
+      words: 'Not proven, their tests could not run',
+      says: 'a',
+    });
+    // With one proven, that comes first.
+    const [next, both] = with_(unproven('a'), finding('one is lost'));
+    expect(both?.came).toMatchObject({
+      name: 'Review found a defect',
+      state: 'fail',
+      words: 'Proven by a failing test, 1 more not proven',
+      says: 'one is lost',
+    });
+    expect(next?.writer.words).toBe('Fixed the proven defect');
   });
 
   it('says a round nobody answered, or that was not reviewed', () => {
@@ -477,6 +513,19 @@ describe("a round's review as its step (decision 864, V119)", () => {
       reviewStep(review({ verdict: 'changes', findings: [finding('a'), finding('b')] }), check({}))
         .words,
     ).toBe('Proved 2 defects with failing tests');
+    const changes = (...findings: HiveReview['findings']) =>
+      reviewStep(review({ verdict: 'changes', findings }), check({}));
+    expect(changes(unproven('a'))).toMatchObject({
+      state: 'warning',
+      words: 'Reported a defect, its test could not run',
+    });
+    expect(changes(unproven('a'), unproven('b')).words).toBe(
+      'Reported 2 defects, their tests could not run',
+    );
+    expect(changes(finding('a'), unproven('b'))).toMatchObject({
+      state: 'fail',
+      words: 'Proved a defect with a failing test, 1 more not proven',
+    });
     expect(reviewStep(review({ verdict: 'failed' }), check({}))).toMatchObject({
       state: 'warning',
       words: 'Gave no answer',

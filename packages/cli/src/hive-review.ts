@@ -1,14 +1,14 @@
-// Hive's running reviewer (HV3, decisions 675–678): one review of a commit the check passed on. A
-// throwaway clone of the repository at that commit (its own refs, no remote), the project's
-// install, then a clean-context Claude Code (`claude -p`) in it, its commands in Claude Code's
-// sandbox, which reports only defects a failing test of its own shows. Symbiote then reruns each
-// test on a fresh clone with only its files added, confined by bubblewrap, and keeps a finding only
-// when its test fails there and its output names it. Both clones are removed whatever the end.
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative } from 'node:path';
+// Hive's running reviewer (HV3, decisions 676–678): one review of a commit the check passed on. A
+// clean-context Claude Code (`claude -p`) in the workspace's own folder at that commit, through a
+// layer that is thrown away (`hive-folder.ts`, decision 1354), its commands in Claude Code's sandbox,
+// which reports only defects a failing test of its own shows. Symbiote then runs each test again in
+// the folder opened afresh, with only its files added: a finding is proven when its test fails there
+// and its output names it, dropped when its test passes, and told as not proven in any other case
+// (decision 1357). What was written is removed whatever the end.
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import {
-  git,
   EFFORT_LEVEL,
   MODEL_ID,
   type AgentLevels,
@@ -28,7 +28,8 @@ import {
   modelWordProblem,
 } from './agent-levels.js';
 import { SESSION_TOOLS, shellWord, type ClaudeCode } from './claude-code.js';
-import { localHost, onPath } from './editor.js';
+import { clearFolder } from './clear-folder.js';
+import { putFiles, takeFiles, type OpenReviewFolder, type ReviewFolder } from './hive-folder.js';
 import { claudeLine } from './merge-agent.js';
 import type { MergeLog } from './merge-log.js';
 import { CONFIG_FILES } from './plugins.js';
@@ -85,7 +86,7 @@ const MAX_FILE_BYTES = 200_000;
 const OUTPUT_LINES = 40;
 const OUTPUT_CHARS = 4_000;
 
-/** The tools the reviewer has: it reads, writes in its copy and runs commands in the sandbox. */
+/** The tools the reviewer has: it reads, writes in its folder and runs commands in the sandbox. */
 export const REVIEWER_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob'] as const;
 
 /** The answer's JSON schema (`--json-schema`): Symbiote's, as `HIVE_REVIEW_ANSWER` says it. */
@@ -112,14 +113,21 @@ export const REVIEW_SCHEMA = {
 } as const;
 
 /**
- * The reviewer's settings file (decision 677): Claude Code's sandbox on, required, every command
- * allowed and run in it, none outside (a write outside its copy fails, the network is refused);
- * nothing asked (`dontAsk`), edits only in its copy; no hook of any settings file. Given with `--setting-sources ""`: no user, project or local settings are read,
- * so neither the person's (their MCP servers, hooks, plugins) nor the branch's own reach it.
+ * The reviewer's settings (decision 677): Claude Code's sandbox on, required, every command allowed
+ * and run in it, none outside (the network is refused); nothing asked (`dontAsk`), edits only in its
+ * folder; no hook of any settings file, and nothing that Claude Code remembers of the project. Its
+ * commands may write wherever that is thrown away, as the project's tools do in the person's caches,
+ * but not in what is lent as it is (decision 1355). Given with `--setting-sources ""`: no user,
+ * project or local settings are read, so neither the person's (their MCP servers, hooks, plugins) nor
+ * the branch's own reach it.
  */
-export function reviewerSettings(): string {
-  const settings = {
+export function reviewerSettings({
+  writes,
+  keeps,
+}: Pick<ReviewFolder, 'writes' | 'keeps'>): string {
+  return JSON.stringify({
     disableAllHooks: true,
+    autoMemoryEnabled: false,
     permissions: {
       defaultMode: 'dontAsk',
       allow: ['Bash', 'Edit(./**)', 'Write(./**)'],
@@ -131,9 +139,9 @@ export function reviewerSettings(): string {
       autoAllowBashIfSandboxed: true,
       allowUnsandboxedCommands: false,
       network: { allowLocalBinding: true },
+      ...(writes.length > 0 ? { filesystem: { allowWrite: writes, denyWrite: keeps } } : {}),
     },
-  };
-  return `${JSON.stringify(settings, null, 2)}\n`;
+  });
 }
 
 /** `claude -p`'s arguments for the reviewer (decision 676); its prompt goes on stdin. */
@@ -171,60 +179,11 @@ export function reviewerArgs(request: {
   ];
 }
 
-/** Runs a reviewer's test command confined (decision 678): a shell command line. */
-export type Confine = (command: string, copy: string) => string;
-
-/**
- * bubblewrap's command line for a rerun: the whole file system read only, the copy writable, a
- * private /tmp, no network but its own loopback; ended with its parent.
- */
-export function bubblewrapCommand(bwrap: string, command: string, copy: string): string {
-  return [
-    bwrap,
-    '--ro-bind',
-    '/',
-    '/',
-    '--dev',
-    '/dev',
-    '--proc',
-    '/proc',
-    '--tmpfs',
-    '/tmp',
-    '--bind',
-    copy,
-    copy,
-    '--unshare-net',
-    '--die-with-parent',
-    '--chdir',
-    copy,
-    '--',
-    'sh',
-    '-c',
-    command,
-  ]
-    .map((word) => shellWord(word, 'linux'))
-    .join(' ');
-}
-
-/** bubblewrap on Linux, found on PATH; null elsewhere or without it: no rerun, so no review. */
-export async function findConfinement(
-  env: Readonly<Record<string, string | undefined>>,
-  platform: NodeJS.Platform = process.platform,
-): Promise<Confine | null> {
-  if (platform !== 'linux') return null;
-  const bwrap = await onPath(localHost(env), 'bwrap');
-  return bwrap ? (command, copy) => bubblewrapCommand(bwrap, command, copy) : null;
-}
-
-/** The install commands among the check's (decision 675): its leading package-manager installs. */
-export function installCommands(commands: readonly string[]): string[] {
-  const installs: string[] = [];
-  for (const command of commands) {
-    if (!/^\s*(npm|pnpm|yarn|bun)\s+(install|ci|i)(\s|$)/.test(command)) break;
-    installs.push(command);
-  }
-  return installs;
-}
+/** Proven findings, and those neither proven nor dropped (decision 1357). */
+const sorted = (findings: readonly HiveFinding[]) => ({
+  proven: findings.filter((f) => f.kept),
+  unproven: findings.filter((f) => f.unproven),
+});
 
 /** The reviewer's prompt (decision 676): the brief, the change, the check, the round before. */
 export function reviewPrompt(input: {
@@ -234,8 +193,7 @@ export function reviewPrompt(input: {
   tip: string;
   diff: string;
   check: { ok: true; ms: number; commands: readonly string[] } | null;
-  installs: readonly string[];
-  /** The round before's kept findings and the writer's report of its turn after them. */
+  /** The round before's findings and the writer's report of its turn after them. */
   before?: { round: number; findings: readonly HiveFinding[]; report?: string };
 }): string {
   const short = (sha: string) => sha.slice(0, 7);
@@ -244,37 +202,58 @@ export function reviewPrompt(input: {
   const parts = [
     `The brief this change was written for:\n\n${input.brief.trim()}`,
     `The change on ${input.branch}: git diff ${short(input.base)}..${short(input.tip)}` +
-      `${cut ? ` (cut at ${MAX_DIFF.toLocaleString('en')} characters: run \`git diff ${input.base}..${input.tip}\` in your copy for the rest)` : ''}:\n\n` +
+      `${cut ? ` (cut at ${MAX_DIFF.toLocaleString('en')} characters: run \`git diff ${input.base}..${input.tip}\` for the rest)` : ''}:\n\n` +
       '```diff\n' +
       `${input.diff.slice(0, MAX_DIFF).trimEnd()}\n` +
       '```',
     input.check
       ? `Symbiote's check passed on ${short(input.tip)} in ${Math.round(input.check.ms / 1000)} s: ${input.check.commands.map((c) => `\`${c}\``).join(', ')}.`
       : 'No check is set or found for this project: Symbiote ran none.',
+    ...(input.before ? roundBefore(input.before) : []),
+    `You work in a throwaway copy of the writer's folder at ${short(input.tip)}, at that folder's own path. What the writer installed and built is there, so the project's commands run as they are; what you change is thrown away. Read the project's own instructions first (CLAUDE.md, AGENTS.md, its README) for how it builds and tests.`,
   ];
-  if (input.before && input.before.findings.length > 0) {
-    const listed = input.before.findings
+  return `${parts.join('\n\n')}\n`;
+}
+
+/** What a reviewer reported in the round before, for the next: what was proven, then what was not. */
+function roundBefore({
+  round,
+  findings,
+  report,
+}: {
+  round: number;
+  findings: readonly HiveFinding[];
+  report?: string;
+}): string[] {
+  const { proven, unproven } = sorted(findings);
+  if (proven.length + unproven.length === 0) return [];
+  const listed = (some: readonly HiveFinding[], from: number) =>
+    some
       .map(
         (f, i) =>
-          `${i + 1}. ${f.defect}\n   Test: ${f.test}, run with \`${f.command}\` (${f.files.join(', ')})`,
+          `${from + i + 1}. ${f.defect}\n   Test: ${f.test}, run with \`${f.command}\` (${f.files.join(', ')})` +
+          (f.unproven && f.why ? `\n   Not proven: ${f.why}` : ''),
       )
       .join('\n');
-    parts.push(
-      `In round ${input.before.round}, a reviewer proved these defects with failing tests, and the writer was asked to add each test and make it pass, or to say in one line why a test is wrong:\n\n${listed}` +
-        (input.before.report
-          ? `\n\nThe writer's report of its turn since, its own claims to check:\n\n${input.before.report.trim()}`
-          : '') +
-        '\n\nCheck that each defect is fixed. Report a test the writer left out again only with an answer to its reason.',
-    );
-  }
-  parts.push(
-    `You work in a throwaway copy of the repository at ${short(input.tip)}` +
-      (input.installs.length > 0
-        ? `, its dependencies installed (${input.installs.map((c) => `\`${c}\``).join(', ')}).`
-        : '.') +
-      " Read the project's own instructions first (CLAUDE.md, AGENTS.md, its README) for how it builds and tests.",
-  );
-  return `${parts.join('\n\n')}\n`;
+  return [
+    ...(proven.length > 0
+      ? [
+          `In round ${round}, a reviewer proved these defects with failing tests, and the writer was asked to add each test and make it pass, or to say in one line why a test is wrong:\n\n${listed(proven, 0)}`,
+        ]
+      : []),
+    ...(unproven.length > 0
+      ? [
+          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests Symbiote could not run. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${listed(unproven, proven.length)}`,
+        ]
+      : []),
+    ...(report
+      ? [`The writer's report of its turn since, its own claims to check:\n\n${report.trim()}`]
+      : []),
+    'Check that each defect is fixed. Report a test the writer left out again only with an answer to its reason.' +
+      (unproven.length > 0
+        ? ' Where Symbiote could not run a test and the defect is still there, show it with one that it can run.'
+        : ''),
+  ];
 }
 
 /** What the reviewer answered (`structured_output`), read; null when it is not that. */
@@ -303,25 +282,6 @@ export function parseReviewAnswer(value: unknown): {
   };
 }
 
-/** Why a reviewer's file cannot be taken, or null: repo-relative, inside the copy, a file. */
-export function fileProblem(path: string, copy: string): string | null {
-  if (isAbsolute(path) || /^[a-zA-Z]:/.test(path)) return `${path} is not repo-relative`;
-  if (path.split(/[\\/]/).includes('..')) return `${path} holds ".."`;
-  const full = join(copy, path);
-  if (!existsSync(full)) return `${path} is not in the copy`;
-  let real: string;
-  try {
-    real = realpathSync(full);
-  } catch {
-    return `${path} cannot be read`;
-  }
-  const inside = relative(realpathSync(copy), real);
-  if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) {
-    return `${path} leads outside the copy`;
-  }
-  return null;
-}
-
 const ANSI = new RegExp(String.raw`\u001b\[[0-9;?]*[ -/]*[@-~]`, 'g');
 
 const lastLines = (text: string) =>
@@ -333,39 +293,50 @@ const lastLines = (text: string) =>
     .join('\n')
     .slice(-OUTPUT_CHARS);
 
+/** What Symbiote's rerun made of a finding: proven, dropped, or not proven and why. */
+export type RerunVerdict = Pick<HiveFinding, 'kept' | 'unproven' | 'why'>;
+
+const unproven = (why: string): RerunVerdict => ({ kept: false, unproven: true, why });
+
 /**
- * Symbiote's word on one rerun (decision 678): kept when the test's command failed by itself (not
- * 126 or 127, which mean it never ran; not stopped at the limit) and its output names the test.
+ * Symbiote's word on one rerun (decisions 678, 1357): kept when the test's command failed by itself
+ * (not 126 or 127, which mean it never ran; not stopped at the limit) and its output names the test.
+ * Dropped only when it passed: any other end says nothing of the defect.
  */
 export function rerunVerdict(
   test: string,
   result: { code: number | null; output: string },
-): { kept: true } | { kept: false; why: string } {
+): RerunVerdict {
   if (result.code === 0) return { kept: false, why: "its test passed on Symbiote's rerun" };
-  if (result.code === null) {
-    return { kept: false, why: `its test did not end within ${RERUN_MS / 60_000} minutes` };
-  }
-  if (result.code === 126 || result.code === 127) {
-    return { kept: false, why: `its command could not run (exit ${result.code})` };
-  }
-  if (test === '') return { kept: false, why: 'it named no test' };
-  if (!result.output.replace(ANSI, '').includes(test)) {
-    return { kept: false, why: `its command failed, but its output does not name "${test}"` };
-  }
+  if (result.code === null)
+    return unproven(`its test did not end within ${RERUN_MS / 60_000} minutes`);
+  if (result.code === 126 || result.code === 127)
+    return unproven(`its command could not run (exit ${result.code})`);
+  if (test === '') return unproven('it named no test');
+  if (!result.output.replace(ANSI, '').includes(test))
+    return unproven(`its command failed, but its output does not name "${test}"`);
   return { kept: true };
 }
 
-/** One review's ask (decisions 675–678). */
+/** What Symbiote does not run of what a reviewer reported, and why; null: it tries. */
+function leftOut(finding: Pick<HiveFinding, 'command' | 'files'>, index: number): string | null {
+  if (index >= MAX_FINDINGS) return `it is past the first ${MAX_FINDINGS} findings`;
+  if (finding.files.length === 0) return 'it gave no test file';
+  if (finding.files.length > MAX_FILES) return `it gave more than ${MAX_FILES} files`;
+  return finding.command === '' ? 'it gave no command' : null;
+}
+
+/** One review's ask (decisions 676–678, 1354). */
 export interface ReviewRequest {
-  /** The repository its copies are cloned from, and the commit they are at. */
-  source: string;
+  /** The repository, the workspace's folder, and the commit under review. */
+  repo: string;
+  workspace: string;
   tip: string;
   round: number;
-  /** This branch's copies' folder in Symbiote's cache, removed whole at the end. */
+  /** Where what is written goes, in Symbiote's cache: this review's alone, removed whole at the end. */
   folder: string;
   /** Where the reviewer's stream is kept (the journal's numbers, a diagnosis). */
   log: string;
-  installs: readonly string[];
   prompt: string;
   instructions: string;
   model: string;
@@ -376,8 +347,8 @@ export interface ReviewRequest {
 export interface ReviewDeps {
   /** Claude Code's program; null when there is none. */
   claude: string | null;
-  /** How a rerun is confined; null where it cannot be: then nothing is reviewed. */
-  confine: Confine | null;
+  /** How the folder it works in is opened; else why there is none here: then nothing is reviewed. */
+  folders: { open: OpenReviewFolder } | { why: string };
   run?: RunGroup;
   spawn?: SpawnGroup;
   /** Each process group's leader as it starts: the record names it for a new runner to end. */
@@ -385,8 +356,8 @@ export interface ReviewDeps {
   reviewerMs?: number;
   rerunMs?: number;
   /**
-   * Its log beside Hive's record (decisions 695, 696): each install command, the reviewer and
-   * its stream's events, each rerun, as they come.
+   * Its log beside Hive's record (decisions 695, 696): the reviewer and its stream's events, each
+   * rerun, as they come.
    */
   steps?: MergeLog<HiveLogStep>;
 }
@@ -420,7 +391,8 @@ export function reviewerEvents(line: string, cwd: string): MergeAgentEvent[] {
   return [...words, ...events];
 }
 
-/** A review's end: what it found, and the kept findings' files (repo-relative path → text). */
+/** A review's end: what it found, and its findings' files (repo-relative path → text), but for those
+ * of a dropped one. */
 export interface ReviewOutcome {
   review: HiveReview;
   files: Map<string, string>;
@@ -429,17 +401,8 @@ export interface ReviewOutcome {
 /** A review running: its end (null when stopped) and a stop. */
 export interface ReviewRun {
   done: Promise<ReviewOutcome | null>;
-  /** Ends the process running; the copies are removed before `done` resolves. */
+  /** Ends the process running; what it wrote is removed before `done` resolves. */
   stop(): void;
-}
-
-/** A clone of `source` at `tip` (decision 675): detached, no remote, the objects shared. */
-async function cloneAt(source: string, tip: string, dir: string): Promise<void> {
-  await rm(dir, { recursive: true, force: true });
-  await mkdir(dirname(dir), { recursive: true });
-  await git(dirname(dir), ['clone', '--quiet', '--shared', '--no-checkout', source, dir]);
-  await git(dir, ['checkout', '--quiet', '--detach', tip]);
-  await git(dir, ['remote', 'remove', 'origin']);
 }
 
 /** The result line of Claude Code's `stream-json`, the last one in `stdout`. */
@@ -478,7 +441,7 @@ export function sandboxMissing(answer: { stdout: string; stderr: string }): stri
   return SANDBOX_MISSING.exec(`${answer.stderr}\n${plain}`)?.[0] ?? null;
 }
 
-/** Starts one review (decisions 675–678); `done` resolves with what it found, or null if stopped. */
+/** Starts one review (decisions 676–678, 1354); `done` resolves with what it found, or null if stopped. */
 export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun {
   const run = deps.run ?? runGroup;
   const spawn = deps.spawn ?? spawnGroup;
@@ -511,75 +474,101 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     return stopped ? null : result;
   }
 
-  /** The install commands in `copy`: why they failed, if they did; null when stopped. */
-  /** A command in a copy, as a step of the log. */
-  const logged = (
-    step: HiveLogStep,
-    title: string,
-    command: string,
-    cwd: string,
-    timeoutMs?: number,
-  ) => {
-    deps.steps?.step(step, title);
-    return run(command, cwd, {
-      ...(timeoutMs ? { timeoutMs } : {}),
-      onOutput: (chunk) => deps.steps?.out(chunk),
-    });
+  /** The workspace's folder at the commit, always at one path: a command may name it. */
+  const opened = (open: OpenReviewFolder) => {
+    const { repo, workspace, tip, folder } = request;
+    return open({ repo, workspace, tip, at: folder });
   };
 
-  async function install(copy: string): Promise<{ failed: string | null } | null> {
-    for (const command of request.installs) {
-      const result = await group(logged('install', command, command, copy));
-      if (!result) return null;
-      deps.steps?.end(result.code === 0);
-      if (result.code !== 0) {
-        return { failed: `\`${command}\` failed: ${wordsOf(result.output)}` };
+  /**
+   * Each finding's test once more, in the folder as it was before the reviewer worked in it: what came
+   * of each, and their files' texts; null when stopped. What Symbiote cannot run is said to be that,
+   * whatever kept it from it (decision 1357).
+   */
+  async function runAgain(
+    reported: readonly Pick<HiveFinding, 'defect' | 'test' | 'command' | 'files'>[],
+    reviewed: ReviewFolder,
+    open: OpenReviewFolder,
+  ): Promise<{ findings: HiveFinding[]; texts: Map<string, string> } | null> {
+    const results = reported.map(
+      (finding, i): (RerunVerdict & Pick<HiveFinding, 'code' | 'output'>) | null => {
+        const why = leftOut(finding, i);
+        return why === null ? null : unproven(why);
+      },
+    );
+    const left = () => reported.flatMap((finding, i) => (results[i] ? [] : [{ i, ...finding }]));
+    const texts = new Map<string, string>();
+    let problem = '';
+    try {
+      const paths = [...new Set(left().flatMap((f) => f.files))];
+      const taken = await takeFiles(reviewed, paths, MAX_FILE_BYTES);
+      for (const { i, files } of left()) {
+        for (const file of taken)
+          if ('why' in file && files.includes(file.path)) results[i] ??= unproven(file.why);
       }
+      const toRun = left();
+      const files = taken.flatMap((file) =>
+        'text' in file && toRun.some((f) => f.files.includes(file.path)) ? [file] : [],
+      );
+      for (const { path, text } of files) texts.set(path, text);
+      if (toRun.length > 0) {
+        await clearFolder(request.folder);
+        const folder = await opened(open);
+        if (stopped) return null;
+        await putFiles(folder, files);
+        for (const { i, test, command } of toRun) {
+          deps.steps?.step('rerun', test || command);
+          const { program, args, cwd } = folder.confined('sh', ['-c', command]);
+          const line = [program, ...args].map((word) => shellWord(word, 'linux')).join(' ');
+          const onOutput = (chunk: string) => deps.steps?.out(chunk);
+          const result = await group(run(line, cwd, { timeoutMs: rerunMs, onOutput }));
+          if (!result) return null;
+          deps.steps?.end(result.code === 0);
+          const { code, output } = result;
+          results[i] = { ...rerunVerdict(test, result), code, output: lastLines(output) };
+        }
+      }
+    } catch (error) {
+      problem = (error as Error).message;
     }
-    return { failed: null };
+    if (stopped) return null;
+    return {
+      findings: reported.map((f, i) => ({ ...f, ...(results[i] ?? unproven(problem)) })),
+      texts,
+    };
   }
 
   async function review(): Promise<ReviewOutcome | null> {
     if (!deps.claude) return ended('unavailable', { error: 'Claude Code is not installed' });
-    if (!deps.confine) {
-      return ended('unavailable', {
-        error:
-          "Symbiote reruns the reviewer's tests confined by bubblewrap, which it finds on Linux only: install bubblewrap (bwrap)",
-      });
-    }
-    const copy = join(request.folder, 'review');
-    await cloneAt(request.source, request.tip, copy);
+    if ('why' in deps.folders) return ended('unavailable', { error: deps.folders.why });
+    const { open } = deps.folders;
+    const folder = await opened(open);
     if (stopped) return null;
-    const installed = await install(copy);
-    if (!installed) return null;
-    if (installed.failed) {
-      return ended('failed', { error: `the install failed in the copy: ${installed.failed}` });
-    }
-    const settings = join(request.folder, 'reviewer-settings.json');
-    await writeFile(settings, reviewerSettings());
     deps.steps?.step('review', 'The reviewer');
+    if (folder.copied !== undefined)
+      deps.steps?.out(`In a copy of the workspace’s folder: ${folder.copied}\n`);
+    const { program, args, cwd } = folder.agent(
+      deps.claude,
+      reviewerArgs({
+        settings: reviewerSettings(folder),
+        instructions: request.instructions,
+        model: request.model,
+        effort: request.effort,
+      }),
+    );
     const answer = await group(
-      spawn(
-        deps.claude,
-        reviewerArgs({
-          settings,
-          instructions: request.instructions,
-          model: request.model,
-          effort: request.effort,
-        }),
-        {
-          cwd: copy,
-          input: request.prompt,
-          timeoutMs: reviewerMs,
-          ...(deps.steps
-            ? {
-                onLine: (line: string) => {
-                  for (const event of reviewerEvents(line, copy)) deps.steps?.agent(event);
-                },
-              }
-            : {}),
-        },
-      ),
+      spawn(program, args, {
+        cwd,
+        input: request.prompt,
+        timeoutMs: reviewerMs,
+        ...(deps.steps
+          ? {
+              onLine: (line: string) => {
+                for (const event of reviewerEvents(line, folder.path)) deps.steps?.agent(event);
+              },
+            }
+          : {}),
+      }),
     );
     if (!answer) return null;
     const answered = resultOf(answer.stdout);
@@ -615,90 +604,20 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     };
     if (said.findings.length === 0) return ended('approved', told);
 
-    // Its files read from its copy; a finding without them, or past the limits, is dropped.
-    const findings: HiveFinding[] = [];
-    const files = new Map<string, string>();
-    for (const [i, f] of said.findings.entries()) {
-      const finding: HiveFinding = { ...f, kept: false };
-      findings.push(finding);
-      if (i >= MAX_FINDINGS) {
-        finding.why = `past the first ${MAX_FINDINGS} findings`;
-        continue;
-      }
-      if (f.files.length === 0 || f.files.length > MAX_FILES) {
-        finding.why =
-          f.files.length === 0 ? 'it gave no test file' : `more than ${MAX_FILES} files`;
-        continue;
-      }
-      if (f.command === '') {
-        finding.why = 'it gave no command';
-        continue;
-      }
-      const problem = f.files.map((p) => fileProblem(p, copy)).find((p) => p !== null);
-      if (problem) {
-        finding.why = problem;
-        continue;
-      }
-      const sizes = await Promise.all(f.files.map((p) => stat(join(copy, p))));
-      if (sizes.some((s) => !s.isFile() || s.size > MAX_FILE_BYTES)) {
-        finding.why = `a file is not one, or is over ${MAX_FILE_BYTES / 1000} KB`;
-        continue;
-      }
-      for (const p of f.files) files.set(p, await readFile(join(copy, p), 'utf8'));
-      finding.why = 'not rerun';
-    }
-    await rm(copy, { recursive: true, force: true });
-    const toRerun = findings.filter((f) => f.why === 'not rerun');
-    if (toRerun.length > 0) {
-      // A fresh copy of the commit, with only the findings' files added (decision 678).
-      const again = join(request.folder, 'rerun');
-      await cloneAt(request.source, request.tip, again);
-      if (stopped) return null;
-      const reinstalled = await install(again);
-      if (!reinstalled) return null;
-      if (reinstalled.failed) {
-        return ended('failed', {
-          ...told,
-          error: `the install failed in the rerun's copy: ${reinstalled.failed}`,
-        });
-      }
-      for (const [path, text] of files) {
-        await mkdir(dirname(join(again, path)), { recursive: true });
-        await writeFile(join(again, path), text);
-      }
-      for (const finding of toRerun) {
-        const result = await group(
-          logged(
-            'rerun',
-            finding.test || finding.command,
-            deps.confine(finding.command, again),
-            again,
-            rerunMs,
-          ),
-        );
-        if (!result) return null;
-        deps.steps?.end(result.code === 0);
-        const verdict = rerunVerdict(finding.test, result);
-        finding.code = result.code;
-        finding.output = lastLines(result.output);
-        finding.kept = verdict.kept;
-        if (verdict.kept) delete finding.why;
-        else finding.why = verdict.why;
-      }
-    }
-    const keptFiles = new Map(
-      [...files].filter(([path]) => findings.some((f) => f.kept && f.files.includes(path))),
-    );
-    const kept = findings.some((f) => f.kept);
+    const again = await runAgain(said.findings, folder, open);
+    if (!again) return null;
+    const { findings, texts } = again;
+    // All but a dropped one, whose test passes.
+    const standing = findings.filter((f) => f.kept || f.unproven);
     return {
       review: {
         ...base,
-        verdict: kept ? 'changes' : 'approved',
+        verdict: standing.length > 0 ? 'changes' : 'approved',
         ms: Date.now() - started,
         ...told,
         findings,
       },
-      files: keptFiles,
+      files: new Map([...texts].filter(([path]) => standing.some((f) => f.files.includes(path)))),
     };
   }
 
@@ -707,7 +626,7 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
       stopped ? null : ended('failed', { error: (error as Error).message }),
     )
     .then(async (outcome) => {
-      await rm(request.folder, { recursive: true, force: true }).catch(() => undefined);
+      await clearFolder(request.folder).catch(() => undefined);
       return stopped ? null : outcome;
     });
   return {
@@ -726,10 +645,17 @@ function fenced(text: string): string {
   return `${fence}\n${text.replace(/\n+$/, '')}\n${fence}`;
 }
 
+/** What the writer does about findings that are not proven (decision 1357). */
+const UNPROVEN =
+  'Symbiote could not run the tests of these, so nothing proves them and nothing clears them. Check ' +
+  "each by hand: if the defect is real, fix it and add a test that the project's own commands run; if " +
+  'it is none, say in one line why.';
+
 /**
- * `{findings}` of `hive.review` (decision 679): each kept finding's defect, test, command, files
- * and the rerun's last lines, within `budget` characters. Over it, the files' text goes first (the
- * largest first: it is kept in `folder`), then the outputs' lines, then the end.
+ * `{findings}` of `hive.review` (decisions 679, 1357): each proven finding's defect, test, command,
+ * files and the rerun's last lines, then those not proven, with why; within `budget`
+ * characters. Over it, the files' text goes first (the largest first: it is kept in `folder`), then the
+ * outputs' lines, then the end.
  */
 export function findingsText(
   findings: readonly HiveFinding[],
@@ -737,29 +663,35 @@ export function findingsText(
   folder: string,
   budget: number,
 ): string {
-  const kept = findings.filter((f) => f.kept);
+  const { proven, unproven } = sorted(findings);
   const shownFiles = new Set(files.keys());
   let outputLines = OUTPUT_LINES;
+  const one = (f: HiveFinding, i: number) => {
+    const parts = [`${i + 1}. ${f.defect}`, `Test: ${f.test}, run with \`${f.command}\``];
+    if (f.unproven && f.why) parts.push(`Not proven: ${f.why}`);
+    for (const path of f.files) {
+      const text = files.get(path);
+      const where = `${folder}/${path}`;
+      parts.push(
+        text !== undefined && shownFiles.has(path)
+          ? `${path} (kept in ${where}):\n${fenced(text)}`
+          : files.has(path)
+            ? `${path}: its text is in ${where}`
+            : `${path}: Symbiote has no copy of it`,
+      );
+    }
+    if (f.output) {
+      const lines = f.output.split('\n').slice(-outputLines).join('\n');
+      parts.push(`Symbiote's rerun, its last lines:\n${fenced(lines)}`);
+    }
+    return parts.join('\n');
+  };
   const render = () =>
-    kept
-      .map((f, i) => {
-        const parts = [`${i + 1}. ${f.defect}`, `Test: ${f.test}, run with \`${f.command}\``];
-        for (const path of f.files) {
-          const text = files.get(path);
-          const where = `${folder}/${path}`;
-          parts.push(
-            text !== undefined && shownFiles.has(path)
-              ? `${path} (kept in ${where}):\n${fenced(text)}`
-              : `${path}: its text is in ${where}`,
-          );
-        }
-        if (f.output) {
-          const lines = f.output.split('\n').slice(-outputLines).join('\n');
-          parts.push(`Symbiote's rerun, its last lines:\n${fenced(lines)}`);
-        }
-        return parts.join('\n');
-      })
-      .join('\n\n');
+    [
+      ...proven.map(one),
+      ...(unproven.length > 0 ? [UNPROVEN] : []),
+      ...unproven.map((f, i) => one(f, proven.length + i)),
+    ].join('\n\n');
   let text = render();
   const bySize = [...shownFiles].sort(
     (a, b) => (files.get(b)?.length ?? 0) - (files.get(a)?.length ?? 0),
@@ -774,6 +706,30 @@ export function findingsText(
     text = render();
   }
   return text.length > budget ? `${text.slice(0, Math.max(0, budget - 2))}\n…` : text;
+}
+
+/** A defect in a note: its first words, without the stop at its end. */
+function inShort(defect: string): string {
+  const MOST = 120;
+  const line = (defect.split('\n')[0] ?? '').trim().replace(/\.$/, '');
+  return line.length <= MOST ? line : `${line.slice(0, MOST).replace(/\s+\S*$/, '')}…`;
+}
+
+/** Why Hive stops once its rounds are spent on a review (decision 1357): what the last one proved, and
+ * by name what it reported that is not proven. */
+export function lastRoundNote(findings: readonly HiveFinding[], rounds: number): string {
+  const { proven, unproven } = sorted(findings);
+  const NAMED = 2;
+  const named = [
+    ...unproven.slice(0, NAMED).map((f) => inShort(f.defect)),
+    ...(unproven.length > NAMED ? [`and ${unproven.length - NAMED} more`] : []),
+  ].join('; ');
+  const isOne = unproven.length === 1;
+  const [one, some] = [isOne ? 'a defect' : `${unproven.length} defects`, isOne ? 'test' : 'tests'];
+  if (proven.length === 0)
+    return `the reviewer still reports ${one} whose ${some} Symbiote could not run: ${named}`;
+  const also = `, and reports ${isOne ? 'one' : unproven.length} whose ${some} Symbiote could not run: ${named}`;
+  return `the reviewer proved defects in ${rounds} rounds${unproven.length > 0 ? also : ''}`;
 }
 
 /** The Reviewer's settings in Settings (decision 680): its levels and models, and setting them. */

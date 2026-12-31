@@ -55,7 +55,9 @@ describe("the person's other sessions are out of every agent's reach (decision 1
   });
 
   it("Hive's running reviewer", () => {
-    expect(denied(reviewerSettings())).toEqual(expect.arrayContaining(SESSION_TOOLS));
+    expect(denied(reviewerSettings({ writes: [], keeps: [] }))).toEqual(
+      expect.arrayContaining(SESSION_TOOLS),
+    );
   });
 
   it("the merger's agent", async () => {

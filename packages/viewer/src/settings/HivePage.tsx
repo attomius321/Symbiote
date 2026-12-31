@@ -430,7 +430,7 @@ function ReviewerLevels() {
         missing ? (
           <Warned>The running reviewer needs Claude Code: it is not installed here.</Warned>
         ) : (
-          'Proves defects with failing tests: a clean Claude Code, in its sandbox, in a throwaway copy of the commit.'
+          'Proves defects with failing tests: a clean Claude Code, in its sandbox, in a throwaway copy of the workspace’s folder.'
         )
       }
     >

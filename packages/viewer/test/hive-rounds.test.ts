@@ -70,6 +70,16 @@ describe("a Hive workspace's Review tab (HV3)", () => {
       text: '2 defects proven',
       tone: 'bad',
     });
+    // Neither proven nor cleared: said as that, never as "0 defects proven".
+    const unproven = { ...kept, kept: false, unproven: true as const, why: 'it gave no command' };
+    expect(verdictWords(review({ verdict: 'changes', findings: [unproven] }))).toEqual({
+      text: '1 defect not proven',
+      tone: 'warn',
+    });
+    expect(
+      verdictWords(review({ verdict: 'changes', findings: [kept, unproven, unproven] })),
+    ).toEqual({ text: '1 defect proven, 2 not', tone: 'bad' });
+    expect(findingWords(unproven)).toEqual({ text: 'Not proven', why: 'it gave no command' });
     expect(verdictWords(review({}))).toEqual({ text: 'Approved', tone: 'ok' });
     expect(verdictWords(review({ verdict: 'failed' })).text).toBe('No answer');
     expect(verdictWords(review({ verdict: 'unavailable' })).text).toBe('Not run');

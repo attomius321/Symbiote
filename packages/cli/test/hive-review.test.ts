@@ -1,17 +1,13 @@
-// HV3: the running reviewer's parts — what a rerun keeps, the files it takes, its arguments and
-// settings, the message's findings within their room, and bubblewrap's confinement of a rerun.
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+// HV3: the running reviewer's parts — what a rerun makes of a finding, its arguments and settings, the
+// message's findings within their room. Where it works: `hive-folder.test.ts`.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { HiveFinding } from '@symbiote/core';
 import { tempDir } from '../../core/test/helpers/git-repo.js';
 import {
-  bubblewrapCommand,
-  fileProblem,
   findingsText,
-  installCommands,
+  lastRoundNote,
   parseReviewAnswer,
   readReviewerConfig,
   reviewerArgs,
@@ -23,7 +19,6 @@ import {
   sandboxMissing,
 } from '../src/hive-review.js';
 import type { ClaudeCode } from '../src/claude-code.js';
-import { runGroup } from '../src/programs.js';
 import { HIVE_REVIEW_ANSWER } from '../src/prompt-text.js';
 
 const folders: string[] = [];
@@ -36,8 +31,8 @@ const folder = () => {
   return dir;
 };
 
-describe("Symbiote's rerun of a reviewer's test (decision 678)", () => {
-  it('keeps a finding only when its test failed by itself and its output names it', () => {
+describe("Symbiote's rerun of a reviewer's test (decisions 678, 1357)", () => {
+  it('proves a finding when its test failed by itself and its output names it', () => {
     expect(rerunVerdict('one says one', { code: 1, output: 'FAIL one says one\n' })).toEqual({
       kept: true,
     });
@@ -45,44 +40,33 @@ describe("Symbiote's rerun of a reviewer's test (decision 678)", () => {
     expect(rerunVerdict('a > b', { code: 1, output: '\u001b[31mFAIL\u001b[39m a > b' })).toEqual({
       kept: true,
     });
+  });
+
+  it('drops one only when its test passes: any other end proves nothing, and says why', () => {
     expect(rerunVerdict('t', { code: 0, output: 'PASS t' })).toEqual({
       kept: false,
       why: "its test passed on Symbiote's rerun",
     });
+    const unproven = (why: string) => ({ kept: false, unproven: true, why });
     expect(
       rerunVerdict('counts nested comments', { code: 1, output: 'No test files found' }),
-    ).toEqual({
-      kept: false,
-      why: 'its command failed, but its output does not name "counts nested comments"',
-    });
-    expect(rerunVerdict('t', { code: 127, output: 'sh: vitset: not found t' })).toMatchObject({
-      kept: false,
-      why: 'its command could not run (exit 127)',
-    });
-    expect(rerunVerdict('t', { code: null, output: 't' })).toMatchObject({ kept: false });
-    expect(rerunVerdict('', { code: 1, output: 'FAIL' })).toEqual({
-      kept: false,
-      why: 'it named no test',
-    });
-  });
-
-  it('takes only repo-relative files inside the copy', () => {
-    const copy = folder();
-    mkdirSync(join(copy, 'test'));
-    writeFileSync(join(copy, 'test', 'a.test.ts'), 'x');
-    symlinkSync(homedir(), join(copy, 'home'));
-    expect(fileProblem('test/a.test.ts', copy)).toBeNull();
-    expect(fileProblem('/etc/passwd', copy)).toBe('/etc/passwd is not repo-relative');
-    expect(fileProblem('test/../../x', copy)).toBe('test/../../x holds ".."');
-    expect(fileProblem('test/b.test.ts', copy)).toBe('test/b.test.ts is not in the copy');
-    expect(fileProblem('home/.bashrc', copy)).toMatch(/leads outside the copy|is not in the copy/);
+    ).toEqual(
+      unproven('its command failed, but its output does not name "counts nested comments"'),
+    );
+    expect(rerunVerdict('t', { code: 127, output: 'sh: vitset: not found t' })).toEqual(
+      unproven('its command could not run (exit 127)'),
+    );
+    expect(rerunVerdict('t', { code: null, output: 't' })).toEqual(
+      unproven('its test did not end within 10 minutes'),
+    );
+    expect(rerunVerdict('', { code: 1, output: 'FAIL' })).toEqual(unproven('it named no test'));
   });
 });
 
 describe("the reviewer's run (decisions 676, 677)", () => {
   it("is asked with Symbiote's settings only: no user, project or local settings, no MCP, no session kept", () => {
     const args = reviewerArgs({
-      settings: '/cache/s.json',
+      settings: '{"disableAllHooks":true}',
       instructions: 'Review it.\n',
       model: 'opus',
       effort: 'high',
@@ -91,7 +75,7 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(args[0]).toBe('-p');
     expect(after('--output-format')).toBe('stream-json');
     expect(after('--setting-sources')).toBe('');
-    expect(after('--settings')).toBe('/cache/s.json');
+    expect(after('--settings')).toBe('{"disableAllHooks":true}');
     expect(after('--permission-mode')).toBe('dontAsk');
     expect(after('--tools')).toBe('Bash,Read,Edit,Write,Grep,Glob');
     expect(after('--max-budget-usd')).toBe('5');
@@ -105,14 +89,20 @@ describe("the reviewer's run (decisions 676, 677)", () => {
   });
 
   it('runs every command in the sandbox, refuses to start without it, and runs no hook', () => {
-    const settings = JSON.parse(reviewerSettings()) as Record<string, Record<string, unknown>>;
+    const folder = { writes: ['/home/ada', '/tmp'], keeps: ['/home/ada/.claude'] };
+    const settings = JSON.parse(reviewerSettings(folder)) as Record<
+      string,
+      Record<string, unknown>
+    >;
     expect(settings.sandbox).toMatchObject({
       enabled: true,
       failIfUnavailable: true,
       autoAllowBashIfSandboxed: true,
       allowUnsandboxedCommands: false,
+      // What is thrown away it may write in, as the project's tools do; never in Claude Code's own.
+      filesystem: { allowWrite: folder.writes, denyWrite: folder.keeps },
     });
-    // Every command allowed, and run in the sandbox: measured, a write outside its copy fails
+    // Every command allowed, and run in the sandbox: measured, a write outside its folder fails
     // ("Read-only file system") and the network is refused. Without the rule, `dontAsk` refused a
     // whole command line that reached outside before it ran.
     expect(settings.permissions).toEqual({
@@ -121,6 +111,15 @@ describe("the reviewer's run (decisions 676, 677)", () => {
       deny: ['ListAgents', 'RemoteTrigger'],
     });
     expect(settings.disableAllHooks).toBe(true);
+    // It runs in the writer's folder: what Claude Code remembers of the project is not its to read.
+    expect(settings.autoMemoryEnabled).toBe(false);
+  });
+
+  it('may write in a copy alone', () => {
+    const settings = JSON.parse(reviewerSettings({ writes: [], keeps: [] })) as {
+      sandbox: Record<string, unknown>;
+    };
+    expect(settings.sandbox).not.toHaveProperty('filesystem');
   });
 
   it("reads the project's model and level, and leaves a word it does not take", () => {
@@ -137,15 +136,6 @@ describe("the reviewer's run (decisions 676, 677)", () => {
       JSON.stringify({ hive: { reviewer: { model: 'rm -rf /', effort: 7 } } }),
     );
     expect(readReviewerConfig(root)).toEqual({});
-  });
-
-  it("installs with the check's leading package-manager installs only", () => {
-    expect(installCommands(['pnpm install --frozen-lockfile', 'pnpm check', 'pnpm build'])).toEqual(
-      ['pnpm install --frozen-lockfile'],
-    );
-    expect(installCommands(['npm ci', 'npm test'])).toEqual(['npm ci']);
-    expect(installCommands(['make test', 'npm install'])).toEqual([]);
-    expect(installCommands(['pnpm installer'])).toEqual([]);
   });
 
   it('reads its answer, leaving out a finding without a defect', () => {
@@ -188,7 +178,6 @@ describe("the reviewer's run (decisions 676, 677)", () => {
       tip: 'b'.repeat(40),
       diff: `+${'x'.repeat(90_000)}`,
       check: { ok: true, ms: 12_400, commands: ['pnpm install', 'pnpm check'] },
-      installs: ['pnpm install'],
       before,
     });
     expect(prompt).toContain('Write one.');
@@ -198,8 +187,35 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     );
     expect(prompt).toContain('In round 1, a reviewer proved these defects');
     expect(prompt).toContain('the second test is wrong because');
-    expect(prompt).toContain('its dependencies installed (`pnpm install`)');
+    // Nothing to install: it is where the check has just run.
+    expect(prompt).toContain("a throwaway copy of the writer's folder at bbbbbbb");
+    expect(prompt).not.toContain('whose tests Symbiote could not run');
     expect(prompt.length).toBeLessThan(82_000);
+  });
+
+  it('is told what the round before reported and Symbiote could not run', () => {
+    const about = { brief: 'b', branch: 'x', base: 'a', tip: 'b', diff: '', check: null };
+    const one = { defect: 'uno', test: 't', command: 'sh t.sh', files: ['t.sh'] };
+    const unproven = {
+      ...one,
+      defect: 'due',
+      kept: false,
+      unproven: true as const,
+      why: 'exit 127',
+    };
+    const alone = reviewPrompt({ ...about, before: { round: 1, findings: [unproven] } });
+    expect(alone).toContain('In round 1, a reviewer reported these defects');
+    expect(alone).toContain('Symbiote could not run');
+    expect(alone).toContain(
+      '1. due\n   Test: t, run with `sh t.sh` (t.sh)\n   Not proven: exit 127',
+    );
+    expect(alone).not.toContain('proved these defects');
+    const both = reviewPrompt({
+      ...about,
+      before: { round: 1, findings: [{ ...one, kept: true }, unproven] },
+    });
+    expect(both).toContain('proved these defects with failing tests');
+    expect(both.indexOf('1. uno')).toBeLessThan(both.indexOf('2. due'));
   });
 });
 
@@ -229,6 +245,32 @@ describe("the writer's message (decision 679)", () => {
     expect(text).not.toContain('defect 2');
   });
 
+  it('gives what Symbiote could not run apart, with why, and what to do about it', () => {
+    const files = new Map([
+      ['t1.sh', 'exit 1\n'],
+      ['t2.sh', 'docker run x\n'],
+    ]);
+    const unproven: HiveFinding = {
+      ...finding(2),
+      ...{ kept: false, unproven: true, why: 'its command could not run (exit 127)' },
+      ...{ code: 127, output: 'docker: not found' },
+    };
+    const text = findingsText([unproven, finding(1)], files, '/k', 10_000);
+    const [proven = '', rest = ''] = text.split(/^Symbiote could not run/m);
+    expect(proven).toContain('1. defect 1');
+    expect(proven).not.toContain('defect 2');
+    expect(rest).toContain('2. defect 2');
+    expect(rest).toContain('Not proven: its command could not run (exit 127)');
+    expect(rest).toContain('t2.sh (kept in /k/t2.sh):\n```\ndocker run x\n```');
+    expect(rest).toContain('docker: not found');
+    // Alone, it is all there is to say: nothing reads as proven.
+    const alone = findingsText([unproven], files, '/k', 10_000);
+    expect(alone).toMatch(/^Symbiote could not run/);
+    expect(alone).toContain('1. defect 2');
+    // What it is to do comes first, so a cut at the end leaves it.
+    expect(findingsText([unproven], files, '/k', 420)).toContain('say in one line why');
+  });
+
   it('fits its room: the largest files leave first, named where they are kept', () => {
     const files = new Map([
       ['t1.sh', 'a'.repeat(9_000)],
@@ -246,46 +288,26 @@ describe("the writer's message (decision 679)", () => {
   });
 });
 
-const bwrap = ['/usr/bin/bwrap', '/bin/bwrap'].find((path) => existsSync(path));
+describe('why Hive stops after its last round (decision 1357)', () => {
+  const one = { test: 't', command: 'c', files: [] };
+  const proven = { ...one, defect: 'uno', kept: true };
+  const unproven = (defect: string) => ({ ...one, defect, kept: false, unproven: true as const });
 
-describe('bubblewrap confines a rerun (decision 678)', () => {
-  it('reads everything, writes only its copy, and has no network', () => {
-    const line = bubblewrapCommand('/usr/bin/bwrap', 'npx vitest run "a b"', '/c/copy');
-    expect(line).toBe(
-      "'/usr/bin/bwrap' '--ro-bind' '/' '/' '--dev' '/dev' '--proc' '/proc' '--tmpfs' '/tmp' " +
-        "'--bind' '/c/copy' '/c/copy' '--unshare-net' '--die-with-parent' '--chdir' '/c/copy' " +
-        "'--' 'sh' '-c' 'npx vitest run \"a b\"'",
+  it('says what was proven, and names what was never run', () => {
+    expect(lastRoundNote([proven], 3)).toBe('the reviewer proved defects in 3 rounds');
+    expect(lastRoundNote([unproven('size L reads M.')], 3)).toBe(
+      'the reviewer still reports a defect whose test Symbiote could not run: size L reads M',
     );
+    expect(lastRoundNote([unproven('a'), unproven('b'), unproven('c')], 3)).toBe(
+      'the reviewer still reports 3 defects whose tests Symbiote could not run: a; b; and 1 more',
+    );
+    expect(lastRoundNote([proven, unproven('due')], 3)).toBe(
+      'the reviewer proved defects in 3 rounds, and reports one whose test Symbiote could not run: due',
+    );
+    const long = lastRoundNote([unproven(`${'word '.repeat(80)}end`)], 3);
+    expect(long.length).toBeLessThan(230);
+    expect(long).toMatch(/word…$/);
   });
-
-  it.skipIf(!bwrap || process.platform !== 'linux')(
-    'a real rerun: the copy written, a file outside it and the network refused',
-    async () => {
-      const copy = folder();
-      const outside = folder();
-      // A user namespace may be refused (some containers): then there is nothing to check here.
-      try {
-        execFileSync(bwrap ?? 'bwrap', ['--ro-bind', '/', '/', 'true']);
-      } catch {
-        return;
-      }
-      const command = [
-        'echo inside > in.txt',
-        `(echo outside > ${outside}/out.txt) 2>/dev/null || echo "WRITE REFUSED"`,
-        '(exec 3<>/dev/tcp/1.1.1.1/53) 2>/dev/null || echo "NETWORK REFUSED"',
-        'exit 3',
-      ].join('; ');
-      const result = await runGroup(
-        bubblewrapCommand(bwrap ?? 'bwrap', `bash -c '${command}'`, copy),
-        copy,
-      ).done;
-      expect(result.code).toBe(3);
-      expect(result.output).toContain('WRITE REFUSED');
-      expect(result.output).toContain('NETWORK REFUSED');
-      expect(existsSync(join(copy, 'in.txt'))).toBe(true);
-      expect(existsSync(join(outside, 'out.txt'))).toBe(false);
-    },
-  );
 });
 
 describe("Settings' Reviewer (decision 680)", () => {
