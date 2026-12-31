@@ -492,10 +492,14 @@ export interface WorkspaceHive {
   /** Hive's last check. */
   check?: HiveCheck;
   /**
-   * Hive's last running review (HV3): its round, commit, verdict, how many findings it kept and how
-   * many are not proven (absent: none).
+   * Hive's last running review (HV3): its round, commit, verdict, how many findings it kept, how
+   * many are not proven, and how many small ones it named (decision 1393; each absent: none).
    */
-  review?: Pick<HiveReview, 'round' | 'at' | 'verdict'> & { kept: number; unproven?: number };
+  review?: Pick<HiveReview, 'round' | 'at' | 'verdict'> & {
+    kept: number;
+    unproven?: number;
+    minor?: number;
+  };
   /** Why it stopped for the person, or what it landed without (no check found). */
   note?: string;
   /** Stopped: the kind of stop, and when (decision 1361). */

@@ -62,7 +62,7 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
         driven('fix/b', {
           step: 'reviewing',
           check: { round: 2, at: COMMIT, ok: true, ms: 9 },
-          review: { round: 1, at: HEAD, verdict: 'changes', kept: 1, unproven: 3 },
+          review: { round: 1, at: HEAD, verdict: 'changes', kept: 1, unproven: 3, minor: 2 },
           live: { kind: 'review', started: STOPPED },
         }),
         workspace('fix/c', 'working'),
@@ -84,8 +84,9 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
       rounds: 5,
       runs: { what: 'review', since: STOPPED },
       check: { commit: COMMIT, ok: true },
-      // Not a pass: a finding proven, and three that Symbiote could prove neither way.
-      review: { commit: HEAD, verdict: 'changes', proven: 1, unproven: 3 },
+      // Not a pass: a finding proven, and three that Symbiote could prove neither way. Two small ones
+      // named, which no agent is sent (decision 1393).
+      review: { commit: HEAD, verdict: 'changes', proven: 1, unproven: 3, small: 2 },
     });
     expect(rows(value)[2]).not.toHaveProperty('hive');
   });
@@ -263,6 +264,7 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
               why: "its test passed on Symbiote's rerun",
             },
           ],
+          minor: ['save.ts: an empty name is saved as " "', 'list.ts: two of one time swap'],
         },
       ],
       tests: '/hive/fix/a',
@@ -280,7 +282,19 @@ describe("what the tools say of Hive's workspaces (decision 1371)", () => {
       open: { at: STOPPED, text: 'Fix the empty list.' },
       reviews: [
         { round: 1, commit: HEAD, verdict: 'approved', proven: 0, dropped: 1 },
-        { round: 5, commit: COMMIT, verdict: 'changes', proven: 1, unproven: 1, dropped: 1 },
+        {
+          round: 5,
+          commit: COMMIT,
+          verdict: 'changes',
+          proven: 1,
+          unproven: 1,
+          dropped: 1,
+          small: 2,
+        },
+      ],
+      small: [
+        'Round 5: save.ts: an empty name is saved as " "',
+        'Round 5: list.ts: two of one time swap',
       ],
       findings: [
         { defect: 'An empty list throws', outcome: 'proven' },

@@ -1,7 +1,8 @@
 // What Symbiote's MCP says of the workspaces Hive drives (decision 1371): Hive's step, its last
 // check and review in counts, a stop's kind, note and time; of one workspace each review's counts,
-// the last one's findings with why one is not proven, and what was open when Hive stopped. The
-// agent's state alone hid Hive's stops. Nothing while Hive is off: the tools answer as without it.
+// the last one's findings with why one is not proven, the small defects they named and left (1393),
+// and what was open when Hive stopped. The agent's state alone hid Hive's stops. Nothing while Hive
+// is off: the tools answer as without it.
 import type {
   HiveFinding,
   HiveReview,
@@ -9,6 +10,7 @@ import type {
   WorkspaceHiveDetail,
   WorkspaceSummary,
 } from '@symbiote/core';
+import { smallOnes } from './hive-request.js';
 import { cut } from './mcp-tools.js';
 
 /** Most of Hive's note, of what was open at a stop, of a finding's words and why; most findings. */
@@ -54,6 +56,7 @@ export function hiveSays(hive: WorkspaceHive) {
             verdict: review.verdict,
             proven: review.kept,
             ...(review.unproven ? { unproven: review.unproven } : {}),
+            ...(review.minor ? { small: review.minor } : {}),
           },
         }
       : {}),
@@ -146,13 +149,16 @@ function reviewSays(review: HiveReview) {
     proven: count('proven'),
     ...(unproven ? { unproven } : {}),
     ...(dropped ? { dropped } : {}),
+    ...(review.minor?.length ? { small: review.minor.length } : {}),
     ...(review.error ? { error: cut(review.error, MAX_NOTE) } : {}),
   };
 }
 
-/** What `workspace` says besides `hiveSays`: the reviews, the last findings, what was open. */
+/** What `workspace` says besides `hiveSays`: the reviews, the last findings, the small defects left,
+ * what was open. */
 export function hiveDetailSays({ open, reviews }: WorkspaceHiveDetail) {
   const findings = reviews.at(-1)?.findings ?? [];
+  const small = smallOnes({ reviews });
   return {
     ...(open ? { open: { at: open.at, text: cut(open.text, MAX_OPEN) } } : {}),
     ...(reviews.length > 0 ? { reviews: reviews.map(reviewSays) } : {}),
@@ -164,6 +170,9 @@ export function hiveDetailSays({ open, reviews }: WorkspaceHiveDetail) {
             ...(finding.why ? { why: cut(finding.why, MAX_FINDING) } : {}),
           })),
         }
+      : {}),
+    ...(small.length > 0
+      ? { small: small.slice(0, MAX_FINDINGS).map((line) => cut(line, MAX_FINDING)) }
       : {}),
   };
 }

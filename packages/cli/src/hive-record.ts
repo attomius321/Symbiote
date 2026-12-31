@@ -655,6 +655,7 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
   const check = record.checks.at(-1);
   const review = record.reviews.at(-1);
   const unproven = review?.findings.filter((f) => f.unproven).length ?? 0;
+  const minor = review?.minor?.length ?? 0;
   const waits = ['writing', 'checking', 'reviewing'].includes(record.step);
   return {
     step: record.step,
@@ -669,6 +670,7 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
             verdict: review.verdict,
             kept: review.findings.filter((f) => f.kept).length,
             ...(unproven > 0 ? { unproven } : {}),
+            ...(minor > 0 ? { minor } : {}),
           },
         }
       : {}),
