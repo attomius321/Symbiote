@@ -283,9 +283,16 @@ export function parseToCheckChange(text: string): ToCheckSettingChange {
   return change;
 }
 
-/** `{ group, on }`: one group of Alpha Ceph as orchestrator on or off (NU10, decision 1120). */
+/**
+ * `{ limits }`: limits put on Alpha Ceph or taken off (NU12, decision 1397); `{ group, on }`: one
+ * of its groups on or off (NU10, decision 1120).
+ */
 export function parseOrchestratorChange(text: string): OrchestratorChange {
   const value = JSON.parse(text) as Record<string, unknown> | null;
+  if (value?.limits !== undefined) {
+    if (typeof value.limits !== 'boolean') throw new Error('limits: true or false');
+    return { limits: value.limits };
+  }
   const group = value?.group;
   if (!ORCHESTRATOR_GROUPS.includes(group as OrchestratorGroup)) {
     throw new Error(`group: one of ${ORCHESTRATOR_GROUPS.join(', ')}`);

@@ -4167,9 +4167,18 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
   describe('/api/hive/orchestrator', () => {
     const groupsOf = () => {
       let groups = { agents: false, merges: false, verdicts: false, cleanups: false, marks: false };
+      let limits = false;
       return {
         get value() {
           return groups;
+        },
+        get limited() {
+          return limits;
+        },
+        limits: () => Promise.resolve(limits),
+        setLimits: (on: boolean) => {
+          limits = on;
+          return Promise.resolve(limits);
         },
         groups: () => Promise.resolve(groups),
         set: (group: keyof typeof groups, on: boolean) => {
@@ -4200,6 +4209,7 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
         },
       });
       expect(await (await fetch(new URL('/api/hive/orchestrator', server.url))).json()).toEqual({
+        limits: false,
         groups: { agents: false, merges: false, verdicts: false, cleanups: false, marks: false },
         hive: true,
         proof: { proven: false, why: 'Nucleus has no conversation' },
@@ -4208,6 +4218,25 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
       expect(turned.status).toBe(200);
       expect(((await turned.json()) as { groups: { merges: boolean } }).groups.merges).toBe(true);
       expect(orchestrator.value.merges).toBe(true);
+    });
+
+    it('puts limits on Alpha Ceph and takes them off (NU12, decision 1397)', async () => {
+      const orchestrator = groupsOf();
+      const server = await start({
+        repository: { ...repository, orchestrator },
+        hive: switchOf(true),
+      });
+      const on = await post(server, '{"limits":true}');
+      expect(on.status).toBe(200);
+      expect(await on.json()).toMatchObject({ limits: true, hive: true });
+      expect(orchestrator.limited).toBe(true);
+      expect(await (await post(server, '{"limits":false}')).json()).toMatchObject({
+        limits: false,
+      });
+      // The person's own brake: neither its bridge nor a word that is not a yes or a no moves it.
+      expect((await post(server, '{"limits":true}', BRIDGE)).status).toBe(403);
+      expect((await post(server, '{"limits":"no"}')).status).toBe(400);
+      expect(orchestrator.limited).toBe(false);
     });
 
     it('refuses a write without the page key, and a group that is none', async () => {

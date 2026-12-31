@@ -3,19 +3,21 @@
 // with read tools and Bash through Symbiote's gate (`nucleus-gate.ts`, decision 236); Codex in its
 // read-only sandbox on its app server. Since MC1 both have Symbiote's MCP server (`mcp-bridge.ts`),
 // its only way to act: workspaces, reviews, merges, the asked ones on the person's Confirm. Since
-// V50 its conversation starts with no question, its instructions its system prompt.
+// V50 its conversation starts with no question, its instructions its system prompt. Since NU12,
+// while Hive is on, Alpha Ceph is held by none of it on Claude Code, unless the person keeps limits
+// on it: every tool, its gate a record.
 import { fileURLToPath } from 'node:url';
 import { NUCLEUS_NAMES, type GitRepo } from '@symbiote/core';
 import { pageAgent, type PageAgent, type PageAgentOptions } from './page-agent.js';
 import { type PageAgentSpec } from './page-agent-context.js';
 import { NUCLEUS_ACTIVITY } from './nucleus-activity.js';
-import { NAME_ARG, openWorktrees } from './nucleus-gate.js';
+import { FREE_ARG, NAME_ARG, openWorktrees } from './nucleus-gate.js';
 import { readPacingConfig } from './hive-pacing.js';
 import { readPrompts } from './prompts.js';
 import { hiveNucleusText, nucleusInstructions } from './prompt-text.js';
 import { readQueueConfig } from './issue-queue.js';
 import { readWatchConfig } from './issue-watch.js';
-import { workspacesDir } from './workspace-record.js';
+import { symbioteFolder, workspacesDir } from './workspace-record.js';
 import { readWorkspaceConfig } from './workspaces.js';
 
 /**
@@ -51,14 +53,18 @@ const NUCLEUS: PageAgentSpec = {
   settings: 'nucleus-settings.json',
   tools: (root) => (webOn(root) ? [...READS, ...WEB] : READS),
   permissionMode: 'dontAsk',
+  // Alpha Ceph without limits (NU12): `dontAsk` refuses every write, whatever a hook says (V41).
+  // `AskUserQuestion` and a plan's approval would hold its turn until the person answers.
+  free: { permissionMode: 'auto', denies: ['AskUserQuestion', 'EnterPlanMode'] },
   // No `folders`, which Codex would write: its gate opens the worktrees at each call (V80); the web
-  // a flag after them (NU1),
-  // and its name when not Nucleus's (decision 686).
-  gateArgs: (root, where, name) => [
+  // a flag after them (NU1), its name when not Nucleus's (decision 686), and where the person's
+  // switches are when it started without limits (NU12).
+  gateArgs: (root, where, name, free) => [
     root,
     workspacesDir(where),
     ...(webOn(root) ? ['--web'] : []),
     ...(name === NUCLEUS_NAME ? [] : [`${NAME_ARG}${name}`]),
+    ...(free ? [`${FREE_ARG}${symbioteFolder(where)}`] : []),
   ],
   prompt: (_root, text) => text,
   // Its name filled in, or told at the end (decision 685); a project's text from before V50 may

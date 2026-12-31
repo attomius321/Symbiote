@@ -485,10 +485,12 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     if (url.pathname === '/api/diffs') return startDiff(req, res, repository);
     if (url.pathname === '/api/diffs/stop') return stopDiff(req, res, repository);
     if (mcp && url.pathname.startsWith('/api/mcp')) return mcpRoute(req, res, url, mcp);
-    // Alpha Ceph as orchestrator (NU10, decision 1120): set in Settings → Hive, never by a tool.
+    // Alpha Ceph as orchestrator (NU10, decision 1120) and its limits (NU12, 1397): set in
+    // Settings → Hive, never by a tool.
     const orchestrator = repository?.orchestrator;
     if (orchestrator && url.pathname === '/api/hive/orchestrator') {
       const state = async (): Promise<OrchestratorState> => ({
+        limits: await orchestrator.limits(),
         groups: await orchestrator.groups(),
         hive: (await options.hive?.on().catch(() => false)) ?? false,
         proof: options.nucleusProof
@@ -499,9 +501,10 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
           : { proven: false, why: 'Symbiote cannot prove a process here' },
       });
       if (req.method === 'GET') return answer(res, state);
-      return written(req, res, parseOrchestratorChange, ({ group, on }) =>
+      return written(req, res, parseOrchestratorChange, (change) =>
         answer(res, async () => {
-          await orchestrator.set(group, on);
+          if ('limits' in change) await orchestrator.setLimits(change.limits);
+          else await orchestrator.set(change.group, change.on);
           return state();
         }),
       );

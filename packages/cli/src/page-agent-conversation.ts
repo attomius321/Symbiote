@@ -92,6 +92,7 @@ export function pageAgentConversation(
     codex,
     codexAt,
     codexTools,
+    limits,
     name,
     now,
     ofRecord,
@@ -110,6 +111,7 @@ export function pageAgentConversation(
     | 'codex'
     | 'codexAt'
     | 'codexTools'
+    | 'limits'
     | 'name'
     | 'now'
     | 'ofRecord'
@@ -164,6 +166,7 @@ export function pageAgentConversation(
       ...(record.model ? { model: record.model } : {}),
       ...(record.former && spec.former ? { startedAs: spec.former.name } : {}),
       ...(record.name ? { name: record.name } : {}),
+      ...(record.free ? { free: true as const } : {}),
     };
     const unknown = (error: string): PageAgentConversation => ({
       ...head,
@@ -227,15 +230,18 @@ export function pageAgentConversation(
     };
   }
 
-  /** What Claude Code's session is started with, its files written: its gate, tools, servers. */
+  /**
+   * What Claude Code's session is started with, its files written: its gate, tools, servers;
+   * `free`, without limits (NU12, decision 1396).
+   */
   async function sessionOptions(
     where: ReviewPlace,
     as: string,
-    { effort, model }: { effort?: string; model?: string },
+    { effort, model, free = false }: { effort?: string; model?: string; free?: boolean },
   ): Promise<PageSessionOptions> {
-    const settings = await settingsFile(where, as);
-    const mcpConfig = await mcpFile(where);
-    const instructions = spec.instructions?.(root, as);
+    const settings = await settingsFile(where, as, free);
+    const mcpConfig = await mcpFile(where, free);
+    const instructions = spec.instructions?.(root, as, free);
     const addDirs = spec.folders?.(root) ?? [];
     return {
       name,
@@ -245,8 +251,8 @@ export function pageAgentConversation(
       settings,
       ...(mcpConfig ? { mcpConfig } : {}),
       ...(addDirs.length > 0 ? { addDirs } : {}),
-      tools: spec.tools(root),
-      permissionMode: spec.permissionMode,
+      tools: free ? 'all' : spec.tools(root),
+      permissionMode: (free ? spec.free?.permissionMode : undefined) ?? spec.permissionMode,
     };
   }
 
@@ -257,7 +263,7 @@ export function pageAgentConversation(
   async function claudeStart(
     where: ReviewPlace,
     agent: ClaudeCode,
-    request: { prompt?: string; effort?: string; model?: string },
+    request: { prompt?: string; effort?: string; model?: string; free?: boolean },
     as: string,
   ): Promise<AgentSession & { id: string }> {
     // Copied: what Claude Code lists after the start is told from what it listed before.
@@ -321,12 +327,13 @@ export function pageAgentConversation(
     // Its name for this conversation, kept in its record when not its own (decision 686).
     const as = await called();
     const named = as === name ? {} : { name: as };
-    const instructions = spec.instructions?.(root, as);
     const config = codexTools();
     const started = now().toISOString();
     await spec.prepare?.(root);
     if (agent.claude) {
-      const session = await claudeStart(where, agent.claude, { ...first, ...at }, as);
+      // Nothing of Symbiote's holds it back (NU12): as Alpha Ceph, unless the person keeps limits.
+      const free = spec.free !== undefined && as === spec.hiveName && !(await limits());
+      const session = await claudeStart(where, agent.claude, { ...first, ...at, free }, as);
       const record: PageAgentRecord = {
         about: spec.about,
         agent: 'claude',
@@ -335,6 +342,7 @@ export function pageAgentConversation(
         ...(session.sessionId ? { sessionId: session.sessionId } : {}),
         ...at,
         ...(text === undefined ? { fresh: true as const } : {}),
+        ...(free ? { free: true as const } : {}),
         started,
       };
       await put(where, recordPath(where), `${JSON.stringify(record, null, 2)}\n`);
@@ -347,6 +355,8 @@ export function pageAgentConversation(
       throw new PageAgentRefused('Codex is not logged in: run `codex login`, then ask again', 409);
     }
     const server = await serverOf(codexAgent);
+    // Codex's sandbox reads only, and its calls cannot be proven: always with limits (NU12, 1404).
+    const instructions = spec.instructions?.(root, as, false);
     let thread: string;
     try {
       thread = await server.start({

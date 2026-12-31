@@ -6,13 +6,15 @@
 // settings file from before V80), git's read commands only. Symbiote's own MCP tools pass (MC1: the asked
 // ones wait for the person in Symbiote); WebSearch and WebFetch pass when Symbiote gives it the web
 // (NU1, decision 592); every other tool, and every other server's, is denied. Claude Code's allow
-// rules cannot do this: `Bash(git log *)` matches `git log --output=<file>`. The hook runs once per
-// tool call in Claude Code's process tree (`nucleus-hook.ts`), so this module uses nothing but
-// Node's modules.
+// rules cannot do this: `Bash(git log *)` matches `git log --output=<file>`. Alpha Ceph without
+// limits (NU12, decision 1396) is refused nothing here: what these rules refuse is left to Claude
+// Code's own mode. The hook runs once per tool call in Claude Code's process tree
+// (`nucleus-hook.ts`), so this module uses nothing but Node's modules.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, sep } from 'node:path';
 import { gitReadProblem, realTarget, within } from './git-read.js';
+import { heldIn, type Held } from './nucleus-limits.js';
 import { shellCheck } from './nucleus-shell.js';
 
 export { gitReadProblem, realTarget } from './git-read.js';
@@ -107,22 +109,41 @@ export interface GateOptions {
   web?: boolean;
   /** The name the conversation started under when not Nucleus (Alpha Ceph, decision 686). */
   name?: string;
+  /**
+   * What holds it back now, in a conversation that started without limits (NU12, decision 1396):
+   * read for each call its rules refuse. Absent: it started with them.
+   */
+  held?: () => Held | undefined;
 }
 
 /**
  * The gate's options from its arguments: the checkout and the records folder (V80), `--web`
- * when the conversation was started with the web (NU1), and `--name=` when it was started under
- * another name than Nucleus's (Alpha Ceph, decision 686). A settings file written before NU1, or
- * with `nucleus.web` false, gives no web; one written before V80, no reach.
+ * when the conversation was started with the web (NU1), `--name=` when it was started under
+ * another name than Nucleus's (Alpha Ceph, decision 686), and `--free=` when it was started
+ * without limits (NU12). A settings file written before NU1, or with `nucleus.web` false, gives no
+ * web; one written before V80, no reach.
  */
 export function gateOptions(args: readonly string[]): GateOptions {
   const reach = nucleusReach(args);
-  const name = args.find((arg) => arg.startsWith(NAME_ARG))?.slice(NAME_ARG.length);
-  return { ...(reach ? { reach } : {}), web: args.includes('--web'), ...(name ? { name } : {}) };
+  const of = (flag: string) => args.find((arg) => arg.startsWith(flag))?.slice(flag.length);
+  const name = of(NAME_ARG);
+  const free = of(FREE_ARG);
+  return {
+    ...(reach ? { reach } : {}),
+    web: args.includes('--web'),
+    ...(name ? { name } : {}),
+    ...(free ? { held: () => heldIn(free) } : {}),
+  };
 }
 
 /** The gate's argument naming the conversation (decision 686): `--name=Alpha Ceph`. */
 export const NAME_ARG = '--name=';
+
+/**
+ * The gate's argument for a conversation that started without limits (NU12, decision 1396): the
+ * folder of the person's two switches, `--free=<…/symbiote>`.
+ */
+export const FREE_ARG = '--free=';
 
 /** Claude Code's tools on the web (NU1): a search at Anthropic, a page read by GET from here. */
 const WEB = ['WebSearch', 'WebFetch'];
@@ -152,12 +173,32 @@ function readDecision(
 }
 
 /**
- * The gate's answer to one PreToolUse hook's input (Claude Code's documented fields): `reach`, the
- * worktrees Nucleus reads besides the checkout (V80); `web`, whether it has the web (NU1).
+ * The gate's answer to one PreToolUse hook's input: its rules' (`ruled`), and for Alpha Ceph what
+ * the person's switches make of a refusal (NU12, decision 1396). Nothing holding it back, the call
+ * is left to Claude Code's own mode, never allowed here; held, the refusal says by what.
  */
-export function gateDecision(
+export function gateDecision(input: unknown, options: GateOptions = {}): GateDecision {
+  const decision = ruled(input, options);
+  const { name, held } = options;
+  if (!decision || decision.allow || !name) return decision;
+  const by = held?.();
+  if (held && !by) return null;
+  const why = !held
+    ? 'This conversation started with limits: once the person takes them off (Settings → Hive Mode), a new conversation takes the change.'
+    : by === 'hive'
+      ? `Hive mode is off: ${name} is without limits only while it is on.`
+      : `The person keeps limits on ${name}: Settings → Hive Mode, Alpha Ceph as orchestrator.`;
+  return { allow: false, reason: `${decision.reason} ${why}` };
+}
+
+/**
+ * What the gate's rules say of one PreToolUse hook's input (Claude Code's documented fields):
+ * `reach`, the worktrees Nucleus reads besides the checkout (V80); `web`, whether it has the web
+ * (NU1).
+ */
+function ruled(
   input: unknown,
-  { reach, web = false, name: who = 'Nucleus' }: GateOptions = {},
+  { reach, web = false, name: who = 'Nucleus' }: GateOptions,
 ): GateDecision {
   if (!input || typeof input !== 'object') return null;
   const v = input as { hook_event_name?: unknown; tool_name?: unknown; tool_input?: unknown };
