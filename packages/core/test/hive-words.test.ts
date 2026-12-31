@@ -55,7 +55,7 @@ describe("Hive's words", () => {
       ...{ icon: 'bug', tone: 'idle', what: '1 defect not proven: its test could not run' },
     });
     expect(said({ verdict: 'changes', kept: 0, unproven: 3 })?.what).toBe(
-      '3 defects not proven: their tests could not run',
+      '3 defects not proven: tests could not run',
     );
     expect(said({ verdict: 'approved', kept: 0 })?.what).toBe('Review passed: no defect proven');
     expect(said({ verdict: 'failed', kept: 0 })?.what).toBe('Review failed');

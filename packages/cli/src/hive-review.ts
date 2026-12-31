@@ -727,7 +727,7 @@ export function lastRoundNote(findings: readonly HiveFinding[], rounds: number):
   const isOne = unproven.length === 1;
   const [one, some] = [isOne ? 'a defect' : `${unproven.length} defects`, isOne ? 'test' : 'tests'];
   if (proven.length === 0)
-    return `after ${rounds} rounds the reviewer still reports ${one} whose ${some} Symbiote could not run: ${named}`;
+    return `the reviewer still reports ${one} whose ${some} Symbiote could not run: ${named}`;
   const also = `, and reports ${isOne ? 'one' : unproven.length} whose ${some} Symbiote could not run: ${named}`;
   return `the reviewer proved defects in ${rounds} rounds${unproven.length > 0 ? also : ''}`;
 }

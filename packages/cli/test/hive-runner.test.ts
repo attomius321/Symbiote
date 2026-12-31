@@ -1104,7 +1104,7 @@ describe("Hive's running reviewer (HV3)", () => {
     const stuck = await readHive(s.where, 'feature/unproven');
     expect(stuck).toMatchObject({ step: 'stuck', round: 3 });
     expect(stuck?.note).toBe(
-      'after 3 rounds the reviewer still reports a defect whose test Symbiote could not run: one.txt says uno, not one',
+      'the reviewer still reports a defect whose test Symbiote could not run: one.txt says uno, not one',
     );
     expect(stuck?.reviews.map((r) => r.verdict)).toEqual(['changes', 'changes', 'changes']);
   });

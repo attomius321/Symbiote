@@ -296,10 +296,10 @@ describe('why Hive stops after its last round (decision 1357)', () => {
   it('says what was proven, and names what was never run', () => {
     expect(lastRoundNote([proven], 3)).toBe('the reviewer proved defects in 3 rounds');
     expect(lastRoundNote([unproven('size L reads M.')], 3)).toBe(
-      'after 3 rounds the reviewer still reports a defect whose test Symbiote could not run: size L reads M',
+      'the reviewer still reports a defect whose test Symbiote could not run: size L reads M',
     );
     expect(lastRoundNote([unproven('a'), unproven('b'), unproven('c')], 3)).toBe(
-      'after 3 rounds the reviewer still reports 3 defects whose tests Symbiote could not run: a; b; and 1 more',
+      'the reviewer still reports 3 defects whose tests Symbiote could not run: a; b; and 1 more',
     );
     expect(lastRoundNote([proven, unproven('due')], 3)).toBe(
       'the reviewer proved defects in 3 rounds, and reports one whose test Symbiote could not run: due',

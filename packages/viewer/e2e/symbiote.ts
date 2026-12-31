@@ -804,13 +804,13 @@ export interface RunningWorkspaces extends Running, Opens {
   adviceCalls(): { args: string[]; input: string }[];
   /**
    * What the fake Claude Code answers as Hive's running reviewer (HV3), run by run: the files it
-   * writes in its copy and its answer (none left: it approves).
+   * writes in its folder and its answer (none left: it approves).
    */
   reviewAnswers(
     answers: {
       write?: Record<string, string>;
       answer?: Record<string, unknown>;
-      /** Lines of its stream it prints first; a file it waits for before it answers. */
+      /** Lines of its stream it prints first; a file in `claudeConfig` it waits for before it answers. */
       stream?: unknown[];
       gate?: string;
     }[],
@@ -996,11 +996,12 @@ const save = (all) => writeFileSync(sessions, JSON.stringify(all));
 const args = process.argv.slice(2);
 // Its models (V47): its answer to the SDK's initialize request.
 ${answersModels(dir)}
-// Hive's running reviewer (HV3): a \`-p\` run held to the review's schema in its copy; each run
-// writes the next answer's files there, then gives its findings (none left: approves).
+// Hive's running reviewer (HV3): a \`-p\` run held to the review's schema; each run writes the next
+// answer's files in its folder, then gives its findings (none left: approves). What it writes is
+// thrown away with the folder's layer, but for Claude Code's own folder, so its calls are kept there.
 if (args.includes('--json-schema') && args[args.indexOf('--json-schema') + 1].includes('"findings"')) {
   const input = readFileSync(0, 'utf8');
-  const calls = join(dir, 'review-calls.jsonl');
+  const calls = join(process.env.CLAUDE_CONFIG_DIR, 'review-calls.jsonl');
   appendFileSync(calls, JSON.stringify({ args, input, cwd: process.cwd() }) + '\\n');
   const n = readFileSync(calls, 'utf8').split('\\n').filter(Boolean).length;
   const file = join(dir, 'review-answers.json');
@@ -1503,8 +1504,8 @@ export async function serveWorkspaces({
     ...more,
   };
   let running = await startSymbiote(['view'], repo, env);
-  const lines = (file: string) =>
-    readFileSync(join(fake, file), { encoding: 'utf8', flag: 'a+' })
+  const lines = (file: string, from = fake) =>
+    readFileSync(join(from, file), { encoding: 'utf8', flag: 'a+' })
       .split('\n')
       .filter((line) => line !== '');
   const folder = (branch: string) => `${repo}.worktrees/${branch.replaceAll('/', '-')}`;
@@ -1679,7 +1680,7 @@ export async function serveWorkspaces({
       writeFileSync(join(fake, 'classify-answers.json'), JSON.stringify(answers));
     },
     reviewCalls: () =>
-      lines('review-calls.jsonl').map(
+      lines('review-calls.jsonl', claudeConfig).map(
         (line) => JSON.parse(line) as { args: string[]; input: string; cwd: string },
       ),
     calls() {
