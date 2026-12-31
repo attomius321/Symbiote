@@ -237,7 +237,9 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     };
     const alone = reviewPrompt({ ...about, before: { round: 1, findings: [unproven] } });
     expect(alone).toContain('In round 1, a reviewer reported these defects');
-    expect(alone).toContain('gave no answer when Symbiote ran them');
+    expect(alone).toContain(
+      'whose tests gave no answer. The writer was asked to check each by hand',
+    );
     expect(alone).toContain(
       '1. due\n   Test: t, run with `sh t.sh` (t.sh)\n   Not proven: exit 127',
     );
@@ -261,6 +263,7 @@ describe('what a review looks at (decisions 1391, 1392)', () => {
     const prompt = reviewPrompt(about);
     expect(prompt).toContain('This is the first review of this change');
     expect(prompt).toContain('every defect you can show, not only the first few');
+    expect(prompt).toContain('the most serious first');
     expect(prompt).toContain('look for the same mistake in the rest of the change');
     expect(prompt).toContain('You have 45 minutes');
     expect(prompt).not.toContain('An earlier review');

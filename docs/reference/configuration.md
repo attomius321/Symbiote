@@ -484,7 +484,8 @@ Symbiote's own run of the test decides what becomes of a defect:
 | Cannot run there, or its output does not name it | **Not proven** | Sends it to the agent all the same, and says that it is not proven |
 | Passes | **Dropped** | Nothing |
 
-Hive lands a commit once a review of it leaves no defect proven or not proven.
+Hive lands a commit once a review of it leaves no defect proven or not proven. Symbiote runs the
+tests of the first 20 defects of a review, the most serious ones; any past them is not proven.
 
 A branch's first review goes through all of the change and reports every defect it can show. The
 reviews after it look at less, so that a big change gets through its rounds:
@@ -496,9 +497,11 @@ reviews after it look at less, so that a big change gets through its rounds:
 | The rest of the change | Only a serious defect: data lost or corrupted, someone let in who should not be, an ordinary case that stops a person, something the brief asks for left out |
 
 A small defect that a later review sees in the rest of the change does not go to the agent. The
-review names it, and you find it under that review in the workspace's **Run** view and in the text of
-Hive's approval, or of the pull or merge request. If the branch's history was written anew since the
-last review, the next one goes through all of it again.
+review names it, and you find it under that review in the workspace's **Run** view and in the text
+of Hive's approval, or of the pull or merge request. To have it fixed, write a new goal for it.
+
+If the branch's history was written anew since the last review, the next one goes through all of it
+again.
 
 Some systems refuse such a layer, such as Linux before 5.11, or Ubuntu where its AppArmor rules hold
 bubblewrap back. There the review works in a copy: a clone at the commit, with what git ignores in

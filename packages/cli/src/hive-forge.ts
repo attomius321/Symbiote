@@ -20,7 +20,10 @@ import type { ReviewPlace } from './reviews.js';
 import type { GateSeen, HiveContext } from './hive-context.js';
 import { awaiting, type HiveRoundSteps, plural, short } from './hive-round.js';
 
-/** What Hive's approval says it rests on: the check, the review, what did not run (767), what is left. */
+/**
+ * What Hive's approval says it rests on: the check, the review, what did not run (767); and how many
+ * small defects its reviews named (1393), which may be gone since: the next review does not say.
+ */
 export function approvalOf(record: HiveFile, tip: string): string {
   const check = record.checks.findLast((c) => c.at === tip && c.ok);
   const review = record.reviews.findLast((r) => r.at === tip);
@@ -32,10 +35,7 @@ export function approvalOf(record: HiveFile, tip: string): string {
       ? `reviewed (approved, round ${review.round})`
       : `not reviewed${record.note && record.note !== 'no check is set or found' ? `: ${record.note.replace(/^not reviewed: /, '')}` : ''}`;
   const small = smallOnes(record).length;
-  const left =
-    small > 0
-      ? `; ${plural(small, 'small defect')} left as ${small === 1 ? 'it is' : 'they are'}`
-      : '';
+  const left = small > 0 ? `; ${plural(small, 'small defect')} named, not sent to the agent` : '';
   return `Approved by Hive at ${short(tip)}: ${checked}; ${reviewed}${left}.`;
 }
 

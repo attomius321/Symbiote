@@ -90,16 +90,17 @@ export function readReviewerConfig(root: string): {
 
 /**
  * How long the reviewer may work, and each rerun of its tests (decisions 676, 678). A review cut
- * off gives nothing, and after two of them Hive lands the work unreviewed. The longest of 88 first
- * reviews took 23 minutes and $4.21, and a first review is asked for more now (decision 1394).
+ * off gives nothing, and after two of them Hive lands the work unreviewed. Of 88 first reviews one
+ * took 23 minutes and one $4.21, and a first review is asked for more now (decision 1394).
  */
 export const REVIEWER_MS = 45 * 60_000;
 export const RERUN_MS = 10 * 60_000;
 /** Its spend at most, at list price, by Claude Code's own count (decision 1394). */
 export const REVIEWER_BUDGET_USD = 10;
 
-/** What one review reads of the reviewer's answer, at most. */
-const MAX_FINDINGS = 10;
+/** What one review reads of the reviewer's answer, at most: a first one reports all it can show
+ * (decision 1394), and one of the old kind reported 10. */
+const MAX_FINDINGS = 20;
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 200_000;
 /** The small defects it names beside them (decision 1393), and each one's characters, at most. */
@@ -246,7 +247,7 @@ function scopeOf(tip: string, since: ChangedSince | undefined): string[] {
   const time = `You have ${REVIEWER_MS / 60_000} minutes, and an answer after that is lost: answer before, with what you have shown by then.`;
   if (!since) {
     return [
-      'This is the first review of this change. Go through all of it, and report every defect you can show, not only the first few: the reviews after this one look mostly at what changed since. When you find a mistake, look for the same mistake in the rest of the change, and name each place in that finding.',
+      'This is the first review of this change. Go through all of it, and report every defect you can show, not only the first few, the most serious first: the reviews after this one look mostly at what changed since. When you find a mistake, look for the same mistake in the rest of the change, and name each place in that finding.',
       time,
     ];
   }
@@ -344,7 +345,7 @@ function roundBefore({
       : []),
     ...(unproven.length > 0
       ? [
-          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests gave no answer when Symbiote ran them. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${numbered(unproven, proven.length)}`,
+          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests gave no answer. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${numbered(unproven, proven.length)}`,
         ]
       : []),
     ...(report
@@ -783,8 +784,8 @@ function fenced(text: string): string {
 
 /** What the writer does about findings that are not proven (decision 1357). */
 const UNPROVEN =
-  'The tests of these gave no answer when Symbiote ran them, so nothing proves these defects and ' +
-  'nothing clears them. Check each by hand: if the defect is real, fix it and add a test that the ' +
+  'The tests of these gave no answer, for the reason that each one says, so nothing proves these ' +
+  'defects and nothing clears them. Check each by hand: if one is real, fix it and add a test that the ' +
   "project's own commands run; if it is none, say in one line why.";
 
 /**

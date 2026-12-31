@@ -175,7 +175,7 @@ describe("the request's description", () => {
   });
 });
 
-describe('the small defects that reviews named and left (decision 1393)', () => {
+describe('the small defects that reviews named (decision 1393)', () => {
   const review = (round: number, minor?: string[]) => ({
     ...{ round, at: 'a'.repeat(40), verdict: 'approved' as const, ms: 1, findings: [] },
     ...(minor ? { minor } : {}),
@@ -186,7 +186,7 @@ describe('the small defects that reviews named and left (decision 1393)', () => 
     const small = smallOnes(record);
     expect(small).toEqual(['Round 2: a', 'Round 2: b']);
     const body = requestBody(record, { brief: 'B', approval: 'A', small, kind: 'github' });
-    expect(body).toContain('named and left as they are:\n\n- Round 2: a\n- Round 2: b\n\n**A**');
+    expect(body).toContain('named, not sent to the agent:\n\n- Round 2: a\n- Round 2: b\n\n**A**');
   });
 });
 

@@ -251,7 +251,7 @@ export const smallOnesText = (small: readonly string[]): string[] =>
   small.length === 0
     ? []
     : [
-        'Small defects its reviews named and left as they are:',
+        'Small defects its reviews named, not sent to the agent:',
         small.map((line) => `- ${line}`).join('\n'),
       ];
 

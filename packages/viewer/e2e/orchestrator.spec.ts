@@ -406,12 +406,11 @@ test('a stop nobody waited for reaches Alpha Ceph: its turn does not end before 
 }) => {
   test.setTimeout(120_000);
   symbiote = await serveWorkspaces();
-  setChecks(['test -f fixed.txt']);
+  // One round (decision 1358): the first failed check stops it.
+  setChecks(['test -f fixed.txt'], { rounds: 1 });
   await page.goto(`${symbiote.url}git`);
   await hive(page, true);
   await startHive(page);
-  // From here on Claude Code takes every message into a copy, whose hooks record nothing.
-  symbiote.copies();
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
@@ -424,7 +423,7 @@ test('a stop nobody waited for reaches Alpha Ceph: its turn does not end before 
 
   const heard = await own.call('wait');
   expect(heard.value).toMatchObject({
-    changed: [{ workspace: BRANCH, hive: { step: 'stuck', stop: 'unseen' } }],
+    changed: [{ workspace: BRANCH, hive: { step: 'stuck', stop: 'rounds' } }],
   });
   // Told, and Hive works on nothing: the turn ends.
   expect(turnEnds(true)).toBeNull();
