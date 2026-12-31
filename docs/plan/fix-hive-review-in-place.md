@@ -103,6 +103,7 @@ check alone.
 | A test needs Docker, a database or the network | Not proven, as said to the reviewer in its instructions |
 | A tool's cache outside the home folder | Read-only there: not proven |
 | A test needs a file that the reviewer left in `/tmp` | Not in the rerun: not proven |
+| A program renames a whole folder that was there before the layer | Linux refuses that (`EXDEV`), as in a container. `mv` copies instead, and Vite makes its cache anew. None of the 171 replays met it |
 | Somebody changes the home folder during a review | A file may be seen as it was or as it is; the kernel promises no more, and no crash |
 | macOS and Windows | No review, as before |
 | What has landed already | Not reviewed again |
@@ -145,3 +146,5 @@ the hosts and caches of a writer started from an issue, and To Check's installs.
 - One real review (Sonnet, medium effort) of a small Python and JavaScript project whose check is
   `make check`, with 2 mistakes planted: 18 s, $0.11, 4 defects, all 4 proven. It ran `make check`,
   pytest and Vitest in place.
+- `pnpm check` (5,426 unit tests; 14 of To Check's skipped, their browser is not on this machine),
+  `pnpm build`, and the browser tests: 727 of the viewer's, 41 of the nexus's.

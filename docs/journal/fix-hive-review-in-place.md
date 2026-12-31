@@ -49,3 +49,13 @@ now, through a layer that is thrown away. Decisions 1354–1357.
   the home folder and `/tmp` was gone after it; `~/.claude`, the network and Docker were refused.
 - The Run view, the Thread, the Overview and Live were looked at in dark and light, at 1,440 and
   1,100 px, with a defect that is not proven.
+- `pnpm check`, 5,426 unit tests among them, and `pnpm build`. The browser tests, the viewer's 727 and
+  the nexus's 41, on the Chromium this machine has (1248, not Playwright's own 1255). One run of them
+  ended in failures as the machine ran out of memory beside another program; they pass since.
+
+**Not verified**:
+- A whole Hive loop with a real writer: the loop ran with the tests' stand-in agent, and the real
+  reviewer by itself.
+- The copy on a machine whose AppArmor refuses the layer. The tests take the layer away instead.
+- To Check's 14 browser tests, which use the deletion that changed here: they need Chromium 1255.
+- The findings that landed without a word before this fix. Nothing here looks at them again.
