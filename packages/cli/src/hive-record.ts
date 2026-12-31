@@ -554,6 +554,25 @@ export function parseHive(value: unknown): HiveFile | null {
 const stopOf = (value: unknown): HiveStopKind | null =>
   HIVE_STOPS.find((stop) => stop === value) ?? null;
 
+/** Hive's messages that start a round, or a run (a landing sent back). */
+export const ROUND_KEYS: ReadonlySet<HiveMessageKey> = new Set<HiveMessageKey>([
+  'hive.check',
+  'hive.review',
+  'hive.commit',
+  'hive.land',
+]);
+
+/**
+ * What the writer still has to do (decision 1366): what Hive last asked of it, until a turn of its
+ * ends; else what was open before. An answer in the person's place, or a resume, asks no work.
+ */
+export function openIn(record: HiveFile): HiveOpen | undefined {
+  const { message } = record;
+  return message && ROUND_KEYS.has(message.key)
+    ? { key: message.key, text: message.text, at: message.at }
+    : record.open;
+}
+
 /** What was open at a stop, as the record keeps it (decision 1366); null when it is not one. */
 function openOf(value: unknown): HiveOpen | null {
   if (!value || typeof value !== 'object') return null;

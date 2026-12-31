@@ -15,7 +15,7 @@ import {
   type WorkKind,
   type WorkspaceRequest,
 } from '@symbiote/core';
-import { DEFAULT_PROMPTS, fillPrompt } from './prompt-text.js';
+import { DEFAULT_PROMPTS, fillPrompt, withoutLine } from './prompt-text.js';
 import { briefOf, HEADINGS, KINDS, MAX_BRIEF, MAX_TITLE, partsOf } from './workspace-brief.js';
 import { WorkspaceRefused, type WorkspaceFile } from './workspace-record.js';
 
@@ -149,6 +149,8 @@ export function workspacePrompt(
     documents?: string;
     /** For a workspace Hive drives (HV2): what `{hive}` becomes, filled. */
     hive?: string;
+    /** Its agent is started again: what it is told of the work there, last (decision 1390). */
+    again?: string;
   },
   prompts: Readonly<Record<PromptKey, string>> = DEFAULT_PROMPTS,
 ): string {
@@ -166,8 +168,8 @@ export function workspacePrompt(
   const start = prompts[`start.${kind}`];
   // Hive's text (HV2): `{hive}` for a workspace Hive drives, else its line goes as the documents'.
   const hive = (workspace.hive && where.hive?.trim()) || '';
-  let template = documents ? start : start.replace(/^\{documents\}(?:\n\n?|$)/m, '');
-  if (!hive) template = template.replace(/^\{hive\}(?:\n\n?|$)/m, '');
+  let template = documents ? start : withoutLine(start, 'documents');
+  if (!hive) template = withoutLine(template, 'hive');
   const filled = fillPrompt(template, {
     documents,
     hive,
@@ -188,6 +190,7 @@ export function workspacePrompt(
   let text =
     documents && !template.includes('{documents}') ? `${filled.trimEnd()}\n\n${documents}` : filled;
   if (hive && !template.includes('{hive}')) text = `${text.trimEnd()}\n\n${hive}`;
+  if (where.again) text = `${text.trimEnd()}\n\n${where.again}`;
   return `${text.trimEnd()}\n`;
 }
 

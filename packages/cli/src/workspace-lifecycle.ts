@@ -278,7 +278,8 @@ export function workspaceLifecycle(
       }
       const mode = workspace.agent?.permissionMode ?? config().permissionMode;
       // The level and the model it was started on: the person chose them for this work (V30b, V47).
-      const prompt = await launch(where, workspace, agent, mode, startedAs(workspace.agent ?? {}));
+      const how = startedAs(workspace.agent ?? {});
+      const prompt = await launch(where, workspace, agent, mode, how, { again: true });
       return started(where, workspace, prompt);
     },
 

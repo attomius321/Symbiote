@@ -15,7 +15,9 @@ import {
 import {
   HIVE_MERGES,
   hiveEvent,
+  openIn,
   readHive,
+  ROUND_KEYS,
   writeHive,
   type HiveFile,
   type HiveMessage,
@@ -79,25 +81,6 @@ const ANSWERED: ReadonlySet<string> = new Set([
   'stuck',
   'rounds-again',
 ]);
-
-/** Hive's messages that start a round, or a run (a landing sent back). */
-const ROUND_KEYS: ReadonlySet<HiveMessageKey> = new Set<HiveMessageKey>([
-  'hive.check',
-  'hive.review',
-  'hive.commit',
-  'hive.land',
-]);
-
-/**
- * What the writer still has to do (decision 1366): what Hive last asked of it, until a turn of its
- * ends; else what was open before. An answer in the person's place, or a resume, asks no work.
- */
-export function openIn(record: HiveFile): HiveOpen | undefined {
-  const { message } = record;
-  return message && ROUND_KEYS.has(message.key)
-    ? { key: message.key, text: message.text, at: message.at }
-    : record.open;
-}
 
 /** The same pause as the record's: its reason, window and reset (HV5): an event once a pause. */
 function samePause(recorded: HivePause | undefined, pause: HivePause): boolean {

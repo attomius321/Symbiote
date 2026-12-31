@@ -131,6 +131,7 @@ and leaves any other brace as text:
 | `hive.classify` | [The classifier's](#classifying-an-issue) instructions, its system prompt: how it takes, asks or refuses an issue and writes the brief. The project's card and the issue are its message; the answer's shape and Symbiote's rules around it are Symbiote's | none |
 | `hive.start` | What `{hive}` becomes in the first prompt of a workspace [Hive](#hive-mode) drives. Without Hive, the line that holds `{hive}` is left out; a start prompt without `{hive}` gets it at its end | `{check}`, `{rounds}` |
 | `hive.issue` | Added after `hive.start` for a workspace [started from an issue](#starting-work-from-an-issue): where the brief came from, that the issue is anyone's text, what the sandbox reaches, and what never goes into code or messages | `{number}`, `{url}` |
+| `hive.again` | Added at the end of the start prompt when a Hive workspace's agent is started again: what its branch holds, why Hive stopped it, and what the agent before it was asked and had not done. The line that holds `{why}` or `{open}` is left out when there is nothing to say | `{work}`, `{why}`, `{open}` |
 | `hive.check` | What Hive sends the agent when the check fails | `{output}` (required), `{command}`, `{failed}`, `{branch}`, `{at}`, `{round}`, `{rounds}` |
 | `hive.review` | What Hive sends the agent when the [running reviewer](#the-running-reviewer) reported defects: each defect, whether Symbiote's rerun proved it, its test's command and files, and the last lines of that rerun | `{findings}` (required), `{count}`, `{branch}`, `{at}`, `{round}`, `{rounds}`, `{folder}` |
 | `hive.commit` | What Hive sends the agent when it ended a turn with files not committed, or no commit | `{what}`, `{branch}` |
@@ -271,7 +272,10 @@ other agent, no permission choice and no **Plan first**, and Nucleus's starts ar
    before it ends a turn. A plan the agent writes first gets Hive's OK (`hive.plan`). A question,
    or a permission it asks for, gets "no one answers in Hive mode: decide yourself"
    (`hive.decide`); after 3 such answers, Hive stops, and a message you send the agent then
-   counts them again. An agent that failed or never started is started again once.
+   counts them again. An agent that failed or never started is started again once. Whoever starts
+   an agent again (Hive, you or Alpha Ceph), its prompt has the brief and, at its end, the work its
+   branch holds, why Hive stopped, and what was still open, such as the review's defects
+   (`hive.again`).
 2. **Symbiote runs the check** when the agent ends a turn with commits and nothing left
    uncommitted. The check is `merge.checks`, else the one Symbiote finds (see
    [the settings file](#the-settings-file-symbioteconfigjson)). It runs in the workspace's

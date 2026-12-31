@@ -272,6 +272,28 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     ],
     max: MAX_LINE,
   },
+  'hive.again': {
+    group: 'Hive',
+    title: 'Start again',
+    about:
+      'Added at the end of the start prompt when a Hive workspace’s agent is started again: the work its branch holds, and what was still open.',
+    placeholders: [
+      {
+        name: 'work',
+        about: 'what the branch holds: its commits, its last one, and the files not committed',
+      },
+      {
+        name: 'why',
+        about: 'why Hive stopped the workspace; without a stop, its line is left out',
+      },
+      {
+        name: 'open',
+        about:
+          'what the agent was last asked and had not done, such as the review’s defects; with nothing open, its line is left out',
+      },
+    ],
+    max: MAX_LINE,
+  },
   'hive.check': {
     group: 'Hive',
     title: 'Check failed',

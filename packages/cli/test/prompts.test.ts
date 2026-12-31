@@ -726,6 +726,7 @@ describe("Nucleus's prompt (V35, NU1)", () => {
       'hive.classify',
       'hive.start',
       'hive.issue',
+      'hive.again',
       'hive.check',
       'hive.review',
       'hive.commit',
@@ -888,6 +889,8 @@ describe("Hive's prompts (HV2, decision 657)", () => {
       ['hive.start', 'Start'],
       // HV10: added after Start for a workspace from an issue.
       ['hive.issue', 'Start from an issue'],
+      // Decision 1390: at the end of the start prompt of a writer started again.
+      ['hive.again', 'Start again'],
       ['hive.check', 'Check failed'],
       ['hive.review', 'Defects proven'],
       ['hive.commit', 'Not committed'],
@@ -909,6 +912,7 @@ describe("Hive's prompts (HV2, decision 657)", () => {
     expect(readPrompts(without).text['hive.review']).toBe(DEFAULT_PROMPTS['hive.review']);
     expect(of('hive.start')?.placeholders.map((p) => p.name)).toEqual(['check', 'rounds']);
     expect(of('hive.issue')?.placeholders.map((p) => p.name)).toEqual(['number', 'url']);
+    expect(of('hive.again')?.placeholders.map((p) => p.name)).toEqual(['work', 'why', 'open']);
     // V86: what Alpha Ceph is told of Hive, in a project's config as `prompts.hive.nucleus`.
     expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual(['rounds', 'queue']);
     expect(

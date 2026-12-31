@@ -5,10 +5,10 @@ import {
   worktreeStatus,
   type WorkspaceSummary,
 } from '@symbiote/core';
-import { HIVE_DECIDES, type HiveFile } from './hive-record.js';
+import { HIVE_DECIDES, openIn, type HiveFile } from './hive-record.js';
 import type { ReviewPlace } from './reviews.js';
 import type { HiveContext } from './hive-context.js';
-import { type HiveRoundSteps, plural, arrived, openIn } from './hive-round.js';
+import { type HiveRoundSteps, plural, arrived } from './hive-round.js';
 import type { HiveCheckSteps } from './hive-checking.js';
 import { readActivityEnd } from './thread.js';
 import { symbioteFolder } from './workspace-record.js';

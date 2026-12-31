@@ -244,6 +244,19 @@ const HIVE_ISSUE =
   'into code, commits or messages.';
 
 /**
+ * What a writer started again is told, after its brief (decision 1390): the work its branch holds,
+ * why Hive stopped and what was still open. With the brief alone it reads as a start from nothing.
+ */
+const HIVE_AGAIN = [
+  'This workspace had an agent before you. On its branch: {work}. Do not start over, and write no ' +
+    'new plan: read what is there first (`git log`, `git diff`, `git status`), then finish it.',
+  '',
+  '{why}',
+  '',
+  '{open}',
+].join('\n');
+
+/**
  * What Alpha Ceph is told of Hive (V86, decision 751): what Hive does with the workspaces it
  * starts, and what is Hive's to send them. At its instructions' end while Hive mode is on.
  */
@@ -540,6 +553,7 @@ export const DEFAULT_PROMPTS: Readonly<Record<PromptKey, string>> = {
   'hive.classify': HIVE_CLASSIFY,
   'hive.start': HIVE_START,
   'hive.issue': HIVE_ISSUE,
+  'hive.again': HIVE_AGAIN,
   'hive.check': HIVE_CHECK,
   'hive.commit':
     'You ended your turn with {what}. Commit your work on {branch}, or remove what does not ' +
@@ -603,6 +617,10 @@ export function hiveNucleusText(
   const filled = fillPrompt(text, { rounds: String(rounds), queue: paragraph }).trimEnd();
   return text.includes('{queue}') ? filled : `${filled}\n\n${paragraph}`;
 }
+
+/** `template` without the line that holds `{name}` alone, and the blank line after it. */
+export const withoutLine = (template: string, name: string) =>
+  template.replace(new RegExp(`^\\{${name}\\}(?:\\n\\n?|$)`, 'm'), '');
 
 /** `text` with each `{name}` of `values` replaced in one pass: a value's own braces stay text. */
 export function fillPrompt(text: string, values: Readonly<Record<string, string>>): string {
