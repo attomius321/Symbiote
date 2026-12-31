@@ -152,9 +152,10 @@ describe('what the words typed find', () => {
     ]);
     expect(said('git', { list: listOf(git) })[0]).toEqual(['Pages', 'Git', 'Issues']);
     expect(said('commits')).toEqual([['Pages', 'Git']]);
-    // Nucleus by its name in the mode.
+    // Nucleus by its name in the mode, and where its limits are set (NU12).
     expect(said('alpha', { nucleusName: 'Alpha Ceph', hive: true })).toEqual([
       ['Pages', 'Alpha Ceph'],
+      ['Settings', 'Hive Mode'],
     ]);
   });
 

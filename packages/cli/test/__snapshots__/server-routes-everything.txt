@@ -80,7 +80,7 @@ GET /api/mcp/asks → 403 {"error":"Open from Symbiote to write or answer: its w
 GET /api/mcp/answer → 405 method not allowed
 GET /api/mcp/watch?session=s1 → 403 forbidden
 GET /api/mcp/nope → 404 not found
-GET /api/nucleus/start-confirm → 200 {"withoutConfirm":false,"own":false,"hive":false}
+GET /api/nucleus/start-confirm → 200 {"withoutConfirm":false,"own":false,"hive":false,"limits":true}
 GET /workspaces → 200 <!doctype html><title>viewer</title>
 GET /features → 200 <!doctype html><title>viewer</title>
 GET /start → 200 <!doctype html><title>viewer</title>
