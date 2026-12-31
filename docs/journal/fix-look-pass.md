@@ -51,6 +51,13 @@ different distances, signs off their line, and names cut beside free room.
   now) and "0:12 ago" ("Just now"); a brief's list read as one run-on sentence; `/home/<name>/…` in a
   notice (`~/…`); "added in this branch" and "your ChatGPT account" as lines of their own without a
   capital; straight quotes among curly ones.
+- **A check reads a page at rest, with each of its requests answered.** Two of this branch's own read
+  too early, and failed only beside another session's browsers: Hive's two tables come from two
+  requests, and what unfolds springs 0.08 px past its size for 8 frames. With the day's answer 1.5 s
+  late the first failed every time; both wait now.
+- **An export under `/tmp` cannot run To Check's tests.** Its sandbox lays a folder of its own over
+  `/tmp`, so the repository's `node_modules` are not in it: five unit tests and the loop's browser test
+  failed there, and pass from a folder elsewhere.
 
 **Verification**:
 - Text at Large, 1,440 × 900, `main`'s build and this one: rows drawn a pixel apart 20 → 0, texts with
@@ -63,11 +70,13 @@ different distances, signs off their line, and names cut beside free room.
   the scale's sizes and to even lines; `test/tokens.test.ts` to three weights and to where digits
   have one width.
 - `pnpm check`'s parts on the last state: 5,403 unit tests, format, lint, types. The build passes.
-- The viewer's browser tests, whole: 724 of 725. The one was a new check read at 800 px, a page that is
-  narrow only until its list hides; at 700 px it passed 8 of 8. After that run Hive's two tables
-  changed: 84 tests on the pages that show them, or share their styles, passed. The projects window's
-  41 passed.
+- Both browser suites whole on the last state: the viewer's 726 and the projects window's 41 pass. Two
+  runs before it, beside another session's browsers (load 22 to 34), had seven failures each, none in
+  both: the two early checks, `/tmp`, the folded question (below), and ten waits that ran out. Those
+  ten pass alone, five times each.
 
 **Not done**: the pictures in the README and the guides are of before. In Compact, 12 px words stand a
 pixel above 14 px ones in one row (their lines round differently in 18 px), as they did. Playwright's own
 Chromium is not installed here: every browser run used the older headless build on this machine (1248).
+The folded question's test in `hive-pages.spec.ts` fails now and then under load, on `main`'s build too (2
+of 48 runs, 1 of 48 here): four pixels at the corner of the sidebar's search field, by 4 of 255 at most.

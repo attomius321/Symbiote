@@ -424,6 +424,7 @@ test("Hive's tables: each column as wide as its words, a name cut only where non
   await page.goto(`${symbiote.url}overview`);
   const flight = part(page, 'In flight').locator('tbody tr');
   await expect(flight.filter({ hasText: /1:02:\d\d/ })).toHaveCount(1);
+  await expect(page.locator('.overview-table')).toHaveCount(2);
   for (const [width, size] of [
     [1440, 'default'],
     [1440, 'large'],
@@ -474,6 +475,9 @@ test('the page fits its window: each pane scrolls, what waits under the toolbar;
       await page.setViewportSize({ width, height });
       await page.goto(`${symbiote.url}overview`);
       await expect(page.locator(`${scroller} ${row}`).nth(5)).toBeVisible(POLL);
+      // What landed is the day's, a request of its own: under load it came after what flies.
+      if (mode !== 'normal mode')
+        await expect(page.locator(`${scroller} table`)).toHaveCount(2, POLL);
       await page.evaluate(() => document.fonts.ready);
       const read = await page.evaluate(
         ([scroller, row]) => {

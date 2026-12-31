@@ -89,11 +89,9 @@ test('an agent’s ask grows from its line on the toolbar, inside the page at an
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`${symbiote.url}git`);
     await expect(opened).toBeVisible();
-    const [box, from, own] = await Promise.all([
-      line.boundingBox(),
-      growsFrom(opened),
-      opened.boundingBox(),
-    ]);
+    // At rest: as it unfolds it springs a little past its size.
+    const from = await growsFrom(opened);
+    const [box, own] = await Promise.all([line.boundingBox(), opened.boundingBox()]);
     const { x, width: wide } = (await page.locator('.page-head').boundingBox())!;
     expect(Math.abs(from.x - (box!.x + box!.width / 2)), `from its line, ${width}`).toBeLessThan(2);
     expect(own!.x, `its left, ${width}`).toBeGreaterThanOrEqual(x + 12);
