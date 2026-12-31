@@ -6,6 +6,7 @@ import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
 import type { McpLookup } from './mcp-lookup.js';
 import { via, ToolProblem, short, plural, words, branchOf, idOf, count } from './mcp-tools.js';
 import { hiveOf, landingLimit, type AtOnce } from './mcp-limits.js';
+import { mergeNews } from './mcp-watch.js';
 
 /** An approval's answer: its queue entry as a row (MC3). */
 export const approvedRow = (approved: Approved) =>
@@ -69,7 +70,7 @@ export function mergeRow(e: MergeEntry) {
 
 /** The merges tools: those that run at once, and those that ask. */
 export function mcpMerges(
-  { services }: Pick<McpContext, 'services'>,
+  { services, watch }: Pick<McpContext, 'services' | 'watch'>,
   { service, entryOf }: Pick<McpLookup, 'service' | 'entryOf'>,
 ) {
   /** Rechecks and retries Alpha Ceph made at once, by tool, entry and commit (decision 1124). */
@@ -127,13 +128,14 @@ export function mcpMerges(
   }
 
   const reads: Record<string, McpRead> = {
-    async merges(args) {
+    async merges(args, caller) {
       const merger = service('merges');
       const branch = args.branch === undefined ? undefined : branchOf(args);
       const [{ merges }, targets] = await Promise.all([
         merger.list(),
         branch ? merger.targets(branch) : Promise.resolve(undefined),
       ]);
+      await watch.tell(caller, merges.flatMap(mergeNews));
       return {
         merges: merges.map(mergeRow),
         ...(targets

@@ -13,6 +13,13 @@ import {
 /** Most `wait` waits, in minutes. */
 export const MAX_WAIT = 10;
 
+/**
+ * Most minutes of Alpha Ceph's `wait` on Claude Code, while Hive is on (decision 1373). Each `wait`
+ * that ends with nothing costs it a turn, so a long one; but under the 30 minutes after which Claude
+ * Code gives up on a silent call, and the hour after which it may stop an idle session.
+ */
+export const MAX_WATCH = 25;
+
 /** Most starts and clean-ups one Confirm holds (MC3, decision 987). */
 export const MAX_STARTS = 10;
 export const MAX_CLEANS = 20;
@@ -107,10 +114,15 @@ export const GROUP_NAMES: Record<OrchestratorGroup, string> = {
   marks: 'Marking merged',
 };
 
-/** What each orchestrated tool does at once, its limit (decision 1124), as its description says. */
+/** Where the person sets how many restarts go without a Confirm (decisions 1359, 1370). */
+export const RESTARTS_SETTING = 'Settings → Hive Mode → Limits, Restarts without you';
+
+/**
+ * What each orchestrated tool does at once, its limit (decision 1124), as its description says;
+ * `{times}`: the person's restarts for each kind of stop (1370).
+ */
 const AT_ONCE_LIMITS: Record<string, string> = {
-  restart_agent:
-    "on a workspace Hive stopped, once for each kind of stop, never past a budget, sandbox, landing or closed-request stop, nor while Hive's usage pause holds",
+  restart_agent: `on a workspace Hive stopped, {times} for each kind of stop, never past a budget, sandbox, landing or closed-request stop, nor while Hive's usage pause holds`,
   queue_merge:
     "for a workspace Hive stopped, at the commit its check passed on and its running reviewer did not ask to change, queued as Hive's",
   finish_review:
@@ -125,12 +137,14 @@ const AT_ONCE_LIMITS: Record<string, string> = {
   mark_merged: 'as described',
 };
 
+const timesWords = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `up to ${n} times`);
+
 /**
  * What an orchestrated tool says in ASKS's place for a proven Alpha Ceph call with its group on
- * while Hive is on (NU10, decision 1127).
+ * while Hive is on (NU10, decision 1127); `restarts`, the person's for each kind of stop.
  */
-export const actsAtOnce = (name: string, group: OrchestratorGroup) =>
-  ` Acts at once, without the person's Confirm, ${AT_ONCE_LIMITS[name] ?? 'as described'}: Hive mode is on and they turned on Alpha Ceph as orchestrator → ${GROUP_NAMES[group]}. Otherwise it waits for the person's Confirm in Symbiote, 10 minutes at most, and its answer says why. Say first in one line what you do.`;
+export const actsAtOnce = (name: string, group: OrchestratorGroup, restarts: number) =>
+  ` Acts at once, without the person's Confirm, ${(AT_ONCE_LIMITS[name] ?? 'as described').replace('{times}', timesWords(restarts))}: Hive mode is on and they turned on Alpha Ceph as orchestrator → ${GROUP_NAMES[group]}. Otherwise it waits for the person's Confirm in Symbiote, 10 minutes at most, and its answer says why. Say first in one line what you do.`;
 
 const branch = { type: 'string', description: "A workspace's branch, as feature/x" };
 
@@ -166,6 +180,10 @@ const object = (
   ...(required.length > 0 ? { required } : {}),
   additionalProperties: false,
 });
+
+/** `wait`'s arguments: 1 to `most` minutes. */
+const waitMinutes = (most: number) =>
+  object({ minutes: { type: 'integer', minimum: 1, maximum: most } });
 
 /** One start's fields (start_workspace's, alone or each of its `workspaces`). */
 const startFields = {
@@ -566,14 +584,46 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     annotations: READS,
     description:
       "Waits until a workspace's agent or a merge changes state, or the minutes pass (10 at most), and says what changed. Only when the person asked to watch.",
-    inputSchema: object({ minutes: { type: 'integer', minimum: 1, maximum: MAX_WAIT } }),
+    inputSchema: waitMinutes(MAX_WAIT),
     needs: [],
   },
 ];
 
+/**
+ * `wait` as it is listed while Hive is on (decisions 1372, 1373), for a caller that may wait `most`
+ * minutes: Nucleus's conversation is told what it missed; Alpha Ceph as orchestrator keeps one.
+ */
+export function waitWithHive({
+  most,
+  nucleus,
+  keeps,
+}: {
+  most: number;
+  nucleus: boolean;
+  keeps: boolean;
+}): Pick<ToolSpec, 'description' | 'inputSchema'> {
+  return {
+    description: [
+      "Waits until something is someone's turn, and says what: Hive stopped a workspace, landed it,",
+      'has its answer or waits for the person; a merge Hive did not queue landed, failed, is ready',
+      'or needs someone; the agent of a workspace Hive does not drive changed state. Or until the',
+      `minutes pass (${most} at most).`,
+      ...(nucleus ? ['It answers at once with what this conversation was not told of yet.'] : []),
+      keeps
+        ? 'While Hive works on a workspace, keep one running: call it, without minutes, before you end a turn. It goes on in the background, and its answer starts your next turn.'
+        : 'Only when the person asked to watch.',
+    ].join(' '),
+    inputSchema: waitMinutes(most),
+  };
+}
+
 export type Args = Record<string, unknown>;
 
 export const short = (sha: string) => sha.slice(0, 7);
+
+/** At most `most` characters of `text`, and a mark where it was cut. */
+export const cut = (text: string, most: number) =>
+  text.length > most ? `${text.slice(0, most)} […]` : text;
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 

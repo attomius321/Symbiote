@@ -1,12 +1,41 @@
 // Symbiote's MCP: the tools over everything (MC1): the overview, usage, the code map, a wait.
+import type { WorkspaceSummary } from '@symbiote/core';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
-import { sleep, type McpLookup } from './mcp-lookup.js';
-import { MAX_WAIT, words, count } from './mcp-tools.js';
+import { drivenBy, hiveNeeds } from './mcp-hive.js';
+import { sleep, type McpLookup, type States } from './mcp-lookup.js';
+import { words, count } from './mcp-tools.js';
+import { mergeNews, workspaceNews, type News } from './mcp-watch.js';
 
 /** Workspace states that wait on the person, and merge states. */
 const WORKSPACE_NEEDS = new Set(['plan-ready', 'needs-you', 'ready', 'failed', 'not-started']);
 
 const MERGE_NEEDS = new Set(['needs-you', 'ready', 'failed']);
+
+/** What changed in the agents' and the merges' states from `before` to `after`. */
+function changes(before: States, after: States): Record<string, unknown>[] {
+  const changed: Record<string, unknown>[] = [];
+  for (const [branch, state] of after.workspaces) {
+    const was = before.workspaces.get(branch) ?? null;
+    // One Hive drove at the start and does no more is not a new one.
+    if (was === null && before.branches.has(branch)) continue;
+    if (was !== state) changed.push({ workspace: branch, was, now: state });
+  }
+  for (const [branch, was] of before.workspaces) {
+    if (!after.branches.has(branch)) changed.push({ workspace: branch, was, now: null });
+  }
+  for (const [id, entry] of after.merges) {
+    const was = before.merges.get(id)?.state ?? null;
+    if (was !== entry.state) {
+      changed.push({ merge: id, branch: entry.branch, was, now: entry.state });
+    }
+  }
+  for (const [id, entry] of before.merges) {
+    if (!after.merges.has(id)) {
+      changed.push({ merge: id, branch: entry.branch, was: entry.state, now: null });
+    }
+  }
+  return changed;
+}
 
 /** The overview tools: those that run at once, and those that ask. */
 export function mcpOverview(
@@ -17,11 +46,22 @@ export function mcpOverview(
     now,
     minuteMs,
     pollMs,
-  }: Pick<McpContext, 'services' | 'held' | 'lapsed' | 'now' | 'minuteMs' | 'pollMs'>,
+    hiveOn,
+    watch,
+  }: Pick<
+    McpContext,
+    'services' | 'held' | 'lapsed' | 'now' | 'minuteMs' | 'pollMs' | 'hiveOn' | 'watch'
+  >,
   { service, states }: Pick<McpLookup, 'service' | 'states'>,
 ) {
+  /** What someone must do about a workspace Hive drives, if anything (decision 1371). */
+  const needsOf = (w: WorkspaceSummary) => {
+    const hive = drivenBy(w);
+    return hive && hiveNeeds(w, hive);
+  };
+
   const reads: Record<string, McpRead> = {
-    async overview() {
+    async overview(_args, caller) {
       const [status, list, queue, issues, missing] = await Promise.all([
         services.status(),
         services.workspaces?.list(),
@@ -37,7 +77,7 @@ export function mcpOverview(
       // merged, never among what needs the person.
       const counts: Record<string, number> = {};
       for (const w of workspaces) {
-        const state = w.merged ? 'merged' : w.agent.state;
+        const state = w.merged ? 'merged' : (drivenBy(w)?.step ?? w.agent.state);
         counts[state] = (counts[state] ?? 0) + 1;
       }
       // The asks that wait; lapsed ones, kept for a late yes, with what became of them (MC3).
@@ -51,6 +91,11 @@ export function mcpOverview(
           now: l.now,
           ...(l.results ? { results: l.results } : {}),
         }));
+      // What it names below, Nucleus's conversation was told (decision 1372).
+      await watch.tell(caller, [
+        ...workspaces.filter((w) => needsOf(w) !== undefined).flatMap(workspaceNews),
+        ...merges.flatMap(mergeNews),
+      ]);
       return {
         ...(services.name ? { repository: services.name } : {}),
         checkout: {
@@ -68,14 +113,20 @@ export function mcpOverview(
             }
           : {}),
         needsYou: [
-          ...workspaces
-            .filter((w) => !w.merged && WORKSPACE_NEEDS.has(w.agent.state))
-            .map((w) => ({
-              workspace: w.branch,
-              state: w.agent.state,
-              ...(w.agent.waitingFor ? { waitingFor: w.agent.waitingFor } : {}),
-              ...(w.agent.error ? { error: w.agent.error } : {}),
-            })),
+          // One Hive drives needs someone when Hive stopped it or waits for the person, whatever its
+          // agent's state between turns (decision 1371).
+          ...workspaces.flatMap((w): Record<string, unknown>[] => {
+            if (drivenBy(w)) return [needsOf(w)].filter((needs) => needs !== undefined);
+            if (w.merged || !WORKSPACE_NEEDS.has(w.agent.state)) return [];
+            return [
+              {
+                workspace: w.branch,
+                state: w.agent.state,
+                ...(w.agent.waitingFor ? { waitingFor: w.agent.waitingFor } : {}),
+                ...(w.agent.error ? { error: w.agent.error } : {}),
+              },
+            ];
+          }),
           ...merges
             .filter((e) => MERGE_NEEDS.has(e.state))
             .map((e) => ({
@@ -138,36 +189,30 @@ export function mcpOverview(
       };
     },
 
-    async wait(args, _caller, signal) {
-      const minutes = count(args, 'minutes', MAX_WAIT, MAX_WAIT, `from 1 to ${MAX_WAIT}`);
-      const before = await states();
-      const until = Date.now() + minutes * minuteMs;
-      while (Date.now() < until && !signal.aborted) {
-        await sleep(Math.min(pollMs, Math.max(0, until - Date.now())), signal);
-        if (signal.aborted) break;
-        const after = await states();
-        const changed: Record<string, unknown>[] = [];
-        for (const [branch, state] of after.workspaces) {
-          const was = before.workspaces.get(branch) ?? null;
-          if (was !== state) changed.push({ workspace: branch, was, now: state });
+    async wait(args, caller, signal) {
+      const most = await watch.most(caller);
+      const minutes = count(args, 'minutes', most, most, `from 1 to ${most}`);
+      return watch.during(caller, async () => {
+        const hive = await hiveOn();
+        const before = await states(hive);
+        const ear = await watch.ear(caller, before.news);
+        const said = (news: News[]) => {
+          ear.tell(news);
+          return news.map((n) => n.said);
+        };
+        // What came between two waits ends this one at once (decision 1372).
+        const missed = ear.unheard(before.news);
+        if (missed.length > 0) return { changed: said(missed) };
+        const until = Date.now() + minutes * minuteMs;
+        while (Date.now() < until && !signal.aborted) {
+          await sleep(Math.min(pollMs, Math.max(0, until - Date.now())), signal);
+          if (signal.aborted) break;
+          const after = await states(hive);
+          const changed = [...changes(before, after), ...said(ear.unheard(after.news))];
+          if (changed.length > 0) return { changed };
         }
-        for (const [branch, was] of before.workspaces) {
-          if (!after.workspaces.has(branch)) changed.push({ workspace: branch, was, now: null });
-        }
-        for (const [id, entry] of after.merges) {
-          const was = before.merges.get(id)?.state ?? null;
-          if (was !== entry.state) {
-            changed.push({ merge: id, branch: entry.branch, was, now: entry.state });
-          }
-        }
-        for (const [id, entry] of before.merges) {
-          if (!after.merges.has(id)) {
-            changed.push({ merge: id, branch: entry.branch, was: entry.state, now: null });
-          }
-        }
-        if (changed.length > 0) return { changed };
-      }
-      return { changed: [], waited: minutes };
+        return { changed: [], waited: minutes };
+      });
     },
   };
   const asking: Record<string, McpAsking> = {};

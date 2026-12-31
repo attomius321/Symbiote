@@ -16,7 +16,7 @@ export const NUCLEUS_HEADER = 'x-symbiote-nucleus';
 export interface ServerKeys {
   /** The page key (decision 930). */
   readonly page: string;
-  /** The bridge key: `/api/mcp` only, and a page's open token for the nexus. */
+  /** The bridge key: `/api/mcp` and its watch only, and a page's open token for the nexus. */
   readonly bridge: string;
   /** Nucleus's key (decision 931). */
   readonly nucleus: string;

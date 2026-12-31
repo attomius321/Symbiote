@@ -149,9 +149,15 @@ export function gateLine(
   };
 }
 
+/** The value of the hook's argument `--<name>=<value>`. */
+const argOf = (args: readonly string[], name: string) =>
+  args.find((arg) => arg.startsWith(`--${name}=`))?.slice(`--${name}=`.length) || undefined;
+
 /** The activity file named by the hook's `--activity=<file>` argument (decision 605). */
-export const activityArg = (args: readonly string[]) =>
-  args.find((arg) => arg.startsWith('--activity='))?.slice('--activity='.length) || undefined;
+export const activityArg = (args: readonly string[]) => argOf(args, 'activity');
+
+/** The `symbiote view`'s record named by `--watch=<file>`: Alpha Ceph's Stop hook (1373). */
+export const watchArg = (args: readonly string[]) => argOf(args, 'watch');
 
 /**
  * The gate's part of the hook (`nucleus-hook.ts`): for PreToolUse, or without `--activity`, the

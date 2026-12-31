@@ -98,7 +98,7 @@ export interface BridgeOptions {
 
 type Id = string | number;
 
-/** Forwards `input`'s messages until it ends and every answer is written. */
+/** Forwards `input`'s messages until it ends and every answer is written, but a `wait`'s. */
 export async function runBridge({
   view,
   as,
@@ -110,6 +110,8 @@ export async function runBridge({
   let client: string | undefined;
   /** Calls under way, by ID: what cancels one. */
   const inflight = new Map<Id, () => void>();
+  /** Those that are a `wait`: news for this client alone. */
+  const waits = new Set<Id>();
   const pending = new Set<Promise<void>>();
   const write = (message: unknown) => output.write(`${JSON.stringify(message)}\n`);
   const fail = (id: Id | null, code: number, message: string) =>
@@ -168,9 +170,13 @@ export async function runBridge({
           cancelled = true;
           req.destroy();
         });
+        if (message.method === 'tools/call' && params.name === 'wait') waits.add(id);
       }
       const done = () => {
-        if (id !== null) inflight.delete(id);
+        if (id !== null) {
+          inflight.delete(id);
+          waits.delete(id);
+        }
         resolve();
       };
       req.on('response', (res) => {
@@ -208,5 +214,7 @@ export async function runBridge({
     void task.finally(() => pending.delete(task));
   });
   await new Promise<void>((resolve) => lines.once('close', resolve));
+  // Its client is gone: a `wait` left running would hear of a stop and tell nobody (1372, 1373).
+  for (const id of waits) inflight.get(id)?.();
   while (pending.size > 0) await Promise.all([...pending]);
 }

@@ -141,7 +141,7 @@ and leaves any other brace as text:
 | `hive.plan` | Hive's OK to a plan the agent wrote first, in place of yours | none |
 | `hive.decide` | What Hive sends an agent that asks you a question or for a permission: no one answers in Hive mode, so it decides | none |
 | `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, and to the message with the change [what the reviewer reaches](#what-the-reviewer-reaches): you cannot change these. In Settings it is the **Reviewer** page; its model and effort are on the **Hive Mode** page | none |
-| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{queue}` |
+| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{restarts}` (as "1 restart"), `{queue}` |
 | `hive.queue` | What `{queue}` in `hive.nucleus` becomes while the [label watch](#watching-a-label) is on: that the issue queue starts workspaces itself, that they are Hive's, and that a queued issue is the queue's to start. With the watch off, the line holding `{queue}` goes. A `hive.nucleus` of your own without `{queue}` gets it at its end | `{label}`, `{atOnce}` (as "1 workspace") |
 
 Settings lists Hive's prompts, in a group of their own, only while Hive is on. Settings lists what
@@ -1040,7 +1040,7 @@ A call acts at once only when all of these hold. Otherwise it waits for your **C
 
 | Tool | Acts at once only when |
 |---|---|
-| `restart_agent` | Hive stopped the workspace: once for each kind of stop. Never past a stop for its budget, a host the sandbox refused, a landing Hive gave up or a closed request. Refused while Hive's usage pause holds. |
+| `restart_agent` | Hive stopped the workspace: as many times for each kind of stop as **Restarts without you** says, in **Settings** → **Hive Mode** → **Limits** (`hive.restarts`, 0 to 20, 1 unless set; with 0 every restart asks). Never past a stop for its budget, a host the sandbox refused, a landing Hive gave up or a closed request. Refused while Hive's usage pause holds. |
 | `finish_review` (approve), `queue_merge` | Hive stopped the workspace, at the commit its check passed on, which its running reviewer did not ask to change. The merge is queued as Hive's, so Hive's landing rules hold. Not when Hive lands through a pull or merge request. A request for changes or a comment acts at once. |
 | `land_merge` | The merge is ready. |
 | `merge_resolution` | An approve: the resolution's check passed. Asking the merger again acts at once. |
@@ -1054,6 +1054,9 @@ Symbiote never force-pushes, and a clean-up never deletes a branch that is not m
 - **Alpha Ceph knows.** Each tool's description, Symbiote's instructions and Alpha Ceph's own
   prompt (`prompts.hive.nucleus`) say what acts at once, within which limit, and when to stop and
   leave it to you. Each answer says `withoutConfirm` when it acted at once.
+- **Alpha Ceph watches.** While Hive works on a workspace, it keeps a `wait` running, so that each
+  stop reaches it. A hook in its settings (`symbiote/nucleus-settings.json`) asks for one that is
+  missing. See [Waiting for Hive](commands.md#waiting-for-hive).
 - **Each action is recorded.** Nucleus's **Activity** view shows "Done without a Confirm", with
   its group and what became of it. A Confirm asked although its group was on says why.
 - **Only you change it.** No MCP tool reads or changes it. Symbiote keeps it in
@@ -1075,7 +1078,7 @@ agents run as you and can run `curl`. Three keys, made at each start, keep its w
 | Key | Who has it | What it lets through |
 |---|---|---|
 | The page key | The page Symbiote opened: its window, the tab it opened, the address it printed, a tab of the projects window. Traded once for the `#k=` at the address's end, then kept in that browser. | Every change the page makes, the list of what waits for your **Confirm**, and your answer to it. |
-| The bridge key | `symbiote mcp` and Nucleus's bridge, from the server's record in the cache. | Symbiote's tools (`/api/mcp`) only: no change of the page's, no answer to a **Confirm**. |
+| The bridge key | `symbiote mcp`, Nucleus's bridge and Alpha Ceph's hook, from the server's record in the cache. | Symbiote's tools (`/api/mcp`), and whether Alpha Ceph is to [wait for Hive](commands.md#waiting-for-hive) (`/api/mcp/watch`): no change of the page's, no answer to a **Confirm**. |
 | Nucleus's key | Nucleus's bridge alone, in its environment, from its MCP file in the cache. | A tool call counted as Nucleus's, which **Start workspaces without a Confirm** lets start at once with Hive off. While Hive is on, the key is not enough: see [Alpha Ceph's own process](#alpha-cephs-own-process). |
 
 A request without the right key is refused (403). An agent's hooks tell `symbiote view` that they

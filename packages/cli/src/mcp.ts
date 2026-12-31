@@ -35,6 +35,7 @@ import {
   actsAtOnce,
   type Args,
   type StartWithoutConfirm,
+  waitWithHive,
 } from './mcp-tools.js';
 import { ORCHESTRATED } from './orchestrator.js';
 import type { Peer, Proof } from './nucleus-proof.js';
@@ -44,6 +45,7 @@ import { mcpReviews } from './mcp-reviews.js';
 import { mcpMerges } from './mcp-merges.js';
 import { mcpIssues } from './mcp-issues.js';
 import { mcpSetup } from './mcp-setup.js';
+import { mcpWatch } from './mcp-watch.js';
 
 /** The protocol version answered to a client that names none. */
 const LATEST_PROTOCOL = '2025-06-18';
@@ -86,6 +88,11 @@ export interface SymbioteMcp {
     signal?: AbortSignal,
     peer?: Peer,
   ): Promise<McpResponse | null>;
+  /**
+   * What Alpha Ceph's Stop hook tells it before a turn of `session`'s ends (decision 1373): to call
+   * `wait`; without `ask` the turn ends. `again`: a Stop hook has kept the turn going already.
+   */
+  watch(session: string, again: boolean): Promise<{ ask?: string }>;
   /** The asks waiting for the person, oldest first. */
   asks(): McpAsks;
   /**
@@ -133,6 +140,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   const missingNow = () =>
     services.setup?.missing().catch(() => undefined) ?? Promise.resolve(undefined);
   const tools = MCP_TOOLS.filter(available);
+  /** Whether Hive mode is on now; a read that fails is off. */
+  const hiveOn = () => options.hive?.().catch(() => false) ?? Promise.resolve(false);
   const ctx: McpContext = {
     services,
     options,
@@ -146,6 +155,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     held,
     lapsed,
     exclusive,
+    hiveOn,
+    watch: mcpWatch({ services, hiveOn, now }),
   };
   const confirm = mcpConfirm(ctx);
   const { ask, recorder } = confirm;
@@ -189,12 +200,12 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     return name === 'start_from_issue' && why !== 'hive' ? undefined : why;
   }
 
-  /** Whether Hive mode is on now; a read that fails is off. */
-  const hiveOn = () => options.hive?.().catch(() => false) ?? Promise.resolve(false);
-
   /** The person's groups now (NU10); none when there is no orchestrator or its read fails. */
   const groupsNow = (): Promise<OrchestratorGroups | undefined> =>
     services.orchestrator?.groups().catch(() => undefined) ?? Promise.resolve(undefined);
+
+  /** Restarts that go without a Confirm for each kind of stop now (decision 1370). */
+  const restartsNow = () => services.orchestrator?.restarts() ?? 0;
 
   /** Why a call is not proven Alpha Ceph's own, in the Confirm's words; undefined once proven. */
   const unproven = async (proof: () => Promise<Proof>) => {
@@ -352,6 +363,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       const groups = await groupsNow();
       for (const tool of tools.filter(listedNow)) {
         const group = ORCHESTRATED[tool.name];
+        // No restart set to go without a Confirm: it asks, as it says (decision 1370).
+        if (tool.name === 'restart_agent' && restartsNow() === 0) continue;
         if (group && groups?.[group]) orchestrated.set(tool.name, group);
       }
     }
@@ -412,12 +425,16 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         // NU10 (decision 1127): what acts at once as orchestrator, each within its limit.
         const acts =
           orchestrated.size > 0
-            ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why. `
+            ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why: go on with the other workspaces meanwhile. `
             : '';
+        // Its Stop hook asks for a `wait` that is missing (decision 1373).
+        const watches = (await ctx.watch.keeps(caller))
+          ? "While Hive works on a workspace, keep one wait running, so that each stop of Hive's reaches you. "
+          : '';
         const waits =
           why || acts
-            ? `${starts}${acts}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
-            : `The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
+            ? `${starts}${acts}${watches}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
+            : `${watches}The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
         return reply(id, {
           protocolVersion:
             typeof p.protocolVersion === 'string' ? p.protocolVersion : LATEST_PROTOCOL,
@@ -438,6 +455,14 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         const fromIssue = why === 'hive' ? why : undefined;
         // Listed while there is something to set up; called later, it says there is nothing (NU11).
         const missing = await missingNow();
+        // What ends a `wait` while Hive is on, and how long it may take (decisions 1372, 1373).
+        const waiting = (await hiveOn())
+          ? waitWithHive({
+              most: await ctx.watch.most(caller),
+              nucleus: caller.via === 'nucleus',
+              keeps: await ctx.watch.keeps(caller),
+            })
+          : undefined;
         const offered = (tool: ToolSpec) =>
           listedNow(tool) &&
           (tool.name !== 'set_up_repository' ||
@@ -457,10 +482,11 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
               description: at
                 ? description.replace(ASKS, STARTS_AT_ONCE[at])
                 : group
-                  ? description.replace(ASKS, actsAtOnce(name, group))
+                  ? description.replace(ASKS, actsAtOnce(name, group, restartsNow()))
                   : description,
               inputSchema,
               annotations,
+              ...(name === 'wait' ? waiting : {}),
             };
           }),
         });
@@ -481,6 +507,12 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         content: [{ type: 'text', text: done.text }],
         ...(done.isError ? { isError: true } : {}),
       });
+    },
+
+    async watch(session, again) {
+      // Whatever goes wrong lets the turn end.
+      const ask = await ctx.watch.ask(session, again).catch(() => undefined);
+      return ask ? { ask } : {};
     },
 
     asks: () => ({ asks: [...held.values()].map((h) => h.ask) }),

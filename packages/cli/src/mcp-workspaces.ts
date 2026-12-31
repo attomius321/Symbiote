@@ -15,7 +15,9 @@ import {
 import { AGENT_NAMES, PERMISSION_NAMES } from './agent-levels.js';
 import { parseSuggestRequest, parseWorkspaceRequest } from './server-requests.js';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
+import { drivenBy, hiveDetailSays, hiveSays } from './mcp-hive.js';
 import type { McpLookup } from './mcp-lookup.js';
+import { workspaceNews } from './mcp-watch.js';
 import { hiveOf, pauseWords, restartLimit, type AtOnce } from './mcp-limits.js';
 import {
   via,
@@ -24,6 +26,7 @@ import {
   branchOf,
   flag,
   count,
+  cut,
   plural,
   MAX_STARTS,
   MAX_CLEANS,
@@ -37,10 +40,13 @@ import {
  */
 const MAX_ACTIVITY = 60 * 1024;
 
-/** A workspace as a list gives it: no brief, no paths. */
-/** A workspace as the tools answer it. */
+/** Most of an entry's text `thread` gives. */
+const MAX_ENTRY = 4000;
+
+/** A workspace as the tools' lists answer it: no brief, no paths. */
 export function row(w: WorkspaceSummary) {
   const { state, kind, waitingFor, interrupted, error } = w.agent;
+  const hive = drivenBy(w);
   return {
     branch: w.branch,
     ...(w.kind ? { kind: w.kind } : {}),
@@ -55,6 +61,8 @@ export function row(w: WorkspaceSummary) {
     planFirst: w.planFirst,
     ahead: w.ahead,
     merged: w.merged,
+    // Hive's word on a workspace it drives, while Hive is on (decision 1371).
+    ...(hive ? { hive: hiveSays(hive) } : {}),
     created: w.created,
     ...(w.lastAction ? { lastAction: w.lastAction } : {}),
     ...(w.worktree.exists ? {} : { worktree: 'gone' }),
@@ -91,27 +99,33 @@ export function mcpWorkspaces(
     services,
     exclusive,
     options: mcpOptions,
-  }: Pick<McpContext, 'services' | 'exclusive' | 'options'>,
+    watch,
+  }: Pick<McpContext, 'services' | 'exclusive' | 'options' | 'watch'>,
   { service, workspaceOf }: Pick<McpLookup, 'service' | 'workspaceOf'>,
 ) {
   const reads: Record<string, McpRead> = {
-    async workspaces() {
+    async workspaces(_args, caller) {
       const { workspaces } = await service('workspaces').list();
+      await watch.tell(caller, workspaces.flatMap(workspaceNews));
       return { workspaces: workspaces.map(row) };
     },
 
-    async workspace(args) {
+    async workspace(args, caller) {
       const branch = branchOf(args);
       const w = await workspaceOf(branch);
       const ws = service('workspaces');
-      const [changes, merge, reviews] = await Promise.all([
+      const hive = drivenBy(w);
+      const [changes, merge, reviews, detail] = await Promise.all([
         ws.changes(branch),
         ws.merge(branch).catch((error: Error) => ({ error: error.message })),
         services.reviews?.list().catch(() => null),
+        hive ? services.hiveWorkspace?.detail(branch).catch(() => null) : null,
       ]);
       const review = reviews?.reviews.find((r) => r.branch === branch);
+      await watch.tell(caller, workspaceNews(w));
       return {
         ...row(w),
+        ...(hive && detail ? { hive: { ...hiveSays(hive), ...hiveDetailSays(detail) } } : {}),
         // Where Nucleus reads its files and uncommitted changes (V80).
         ...(w.worktree.exists ? { worktree: w.worktree.path } : {}),
         ...(w.from ? { from: w.from } : {}),
@@ -138,12 +152,11 @@ export function mcpWorkspaces(
       const branch = branchOf(args);
       const last = count(args, 'last', 20, 100, 'a count from 1 to 100');
       const thread = await service('workspaces').thread(branch);
-      const cut = (text: string) => (text.length > 4000 ? `${text.slice(0, 4000)} […]` : text);
       return {
         recorded: thread.recorded,
         entries: thread.entries
           .slice(-last)
-          .map((e) => ('text' in e ? { ...e, text: cut(e.text) } : e)),
+          .map((e) => ('text' in e ? { ...e, text: cut(e.text, MAX_ENTRY) } : e)),
         ...(thread.verdict ? { verdict: thread.verdict } : {}),
       };
     },
@@ -203,6 +216,7 @@ export function mcpWorkspaces(
           ...(stop ? { stop: true } : {}),
         }),
       );
+      watch.resumed(branch);
       return { workspace: row(replied.workspace), ...(replied.copy ? { copy: replied.copy } : {}) };
     },
 
@@ -343,12 +357,16 @@ export function mcpWorkspaces(
         act: () =>
           exclusive('a workspace is being started', () =>
             service('workspaces').startAgent(branch),
-          ).then((started) => ({ workspace: row(started.workspace) })),
-        // NU10 (decision 1124): a workspace Hive stopped, once a kind of stop, through Hive's gate.
+          ).then((started) => {
+            watch.resumed(branch);
+            return { workspace: row(started.workspace) };
+          }),
+        // NU10 (decision 1124): a workspace Hive stopped, as often a kind of stop as the person
+        // set (1370), through Hive's gate.
         async atOnce(): Promise<AtOnce> {
           const facts = await hiveOf(services.orchestrator, branch);
           if (typeof facts === 'string') return { limit: facts };
-          const limit = restartLimit(branch, facts);
+          const limit = restartLimit(branch, facts, services.orchestrator?.restarts() ?? 0);
           if (limit) return { limit };
           const pause = await services.orchestrator?.paused();
           if (pause) throw new ToolProblem(pauseWords(pause));

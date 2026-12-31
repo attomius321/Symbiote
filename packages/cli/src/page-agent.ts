@@ -100,10 +100,14 @@ export interface PageAgent {
   /** Records a line of Symbiote's own (its tools, a Confirm), redacted; Nucleus's only. */
   record?: (line: NucleusActivityLine) => void;
   /**
-   * Its conversation as its record names it: the agent and Claude Code's session ID (NU10: what
-   * proves a call Alpha Ceph's own); null for none.
+   * Its conversation as its record names it: the agent, Claude Code's session ID (NU10: what
+   * proves a call Alpha Ceph's own) and when it started, which no other did (1372); null for none.
    */
-  conversation?: () => Promise<{ agent: 'claude' | 'codex'; sessionId?: string } | null>;
+  conversation?: () => Promise<{
+    agent: 'claude' | 'codex';
+    sessionId?: string;
+    started?: string;
+  } | null>;
   /**
    * Stops reading Codex's thread for the activity and waits for what is being written: the server
    * closing, a test before it removes the repository (fix/git-page-feature-extend).
@@ -263,10 +267,13 @@ export function pageAgent(
   const files = pageAgentFiles(ctx);
   const { readRecord, dropFormer, settingsFile, mcpFile } = files;
   // Its conversation watches a Codex thread with this closure's loop (`watchCodex`).
+  /** Its calls of Symbiote's tools that run now, by ID (`record`). */
+  const calls = new Set<string>();
   const { serverOf, conversationOf, state, readsOf, start, reply } = pageAgentConversation(ctx, {
     ...levels,
     ...files,
     watchCodex,
+    calling: () => calls.size > 0,
   });
 
   /** What of each Codex thread the activity holds (decision 606): read from the file at first. */
@@ -333,6 +340,13 @@ export function pageAgent(
     })();
   }
 
+  /** A line of Symbiote's own, written; a call's start and end kept for the state's sake. */
+  function record(line: NucleusActivityLine): void {
+    if ('phase' in line && line.phase === 'start') calls.add(line.id);
+    else if ('phase' in line) calls.delete(line.id);
+    void write([line]);
+  }
+
   /** The activity's read (NU2): the file moved to its older one past 4 MB first. */
   async function activity(): Promise<NucleusActivity> {
     const where = await place();
@@ -362,7 +376,7 @@ export function pageAgent(
       ? {
           activity,
           exportActivity: exportOwn,
-          record: (line: NucleusActivityLine) => void write([line]),
+          record,
         }
       : {}),
 
@@ -372,6 +386,7 @@ export function pageAgent(
       return {
         agent: record.agent,
         ...(record.agent === 'claude' && record.sessionId ? { sessionId: record.sessionId } : {}),
+        ...(record.started ? { started: record.started } : {}),
       };
     },
 

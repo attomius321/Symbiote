@@ -4,6 +4,7 @@
 import type { McpAsk, McpCaller, NucleusActivityLine, RepoStatus } from '@symbiote/core';
 import type { CodeMap } from '@symbiote/monitor';
 import type { DiffStatus, Pair } from './diffs.js';
+import type { HiveWorkspace } from './hive-workspace.js';
 import type { IssueStarter } from './issue-start.js';
 import type { IssueClassifier } from './issue-classifier.js';
 import type { IssueQueueService } from './issue-queue.js';
@@ -17,6 +18,7 @@ import type { Workspaces } from './workspace-context.js';
 import type { Args } from './mcp-tools.js';
 import type { Recording } from './mcp-confirm.js';
 import type { AtOnce } from './mcp-limits.js';
+import type { McpWatch } from './mcp-watch.js';
 import type { Orchestrator } from './orchestrator.js';
 import type { Peer, Proof } from './nucleus-proof.js';
 
@@ -69,10 +71,12 @@ export interface McpServices {
   /** A new project's first commit and GitHub repository (NU11): `set_up_repository`. */
   setup?: RepoSetup;
   monitor?: { map(): Promise<CodeMap> };
-  /** Nucleus (NU2): its activity, taken out (V84). */
-  nucleus?: Pick<PageAgent, 'exportActivity'>;
+  /** Nucleus (NU2): its activity, taken out (V84); its conversation, for what it was told (1372). */
+  nucleus?: Pick<PageAgent, 'exportActivity' | 'conversation'>;
+  /** What Hive did with a workspace it drives, as its Review tab reads it (decision 1371). */
+  hiveWorkspace?: Pick<HiveWorkspace, 'detail'>;
   /** Alpha Ceph as orchestrator (NU10): the person's groups, and what the limits read. */
-  orchestrator?: Pick<Orchestrator, 'groups' | 'hive' | 'paused' | 'lands'>;
+  orchestrator?: Pick<Orchestrator, 'groups' | 'hive' | 'paused' | 'lands' | 'restarts'>;
 }
 
 export interface McpOptions {
@@ -186,6 +190,10 @@ export interface McpContext {
   lapsed: Map<string, Lapsed>;
   keepMs: number;
   exclusive: <T>(words: string, task: () => Promise<T>) => Promise<T>;
+  /** Whether Hive mode is on now; a read that fails is off. */
+  hiveOn: () => Promise<boolean>;
+  /** What each caller was told of Hive's work (decision 1372). */
+  watch: McpWatch;
 }
 
 /** A tool that runs at once: its value. */

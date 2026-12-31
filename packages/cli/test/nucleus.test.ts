@@ -473,6 +473,36 @@ describe('pageAgentSettings with an activity file (NU2, decision 605)', () => {
   });
 });
 
+describe('pageAgentSettings with a view to watch for (decision 1373)', () => {
+  it("adds a hook at the turn's end that Claude Code waits for, beside the one that records it", () => {
+    const given = { node: '/usr/bin/node', gate: GATE, args: ['--web'] };
+    const parse = (watch?: string, activity?: string) =>
+      JSON.parse(
+        pageAgentSettings(
+          { ...given, ...(watch ? { watch } : {}), ...(activity ? { activity } : {}) },
+          'linux',
+        ),
+      ) as { hooks: Record<string, { hooks: unknown[] }[]> };
+    const watch = {
+      hooks: [
+        {
+          type: 'command',
+          command: `'/usr/bin/node' '${GATE}' '--watch=/cache/views/1.json'`,
+          timeout: 10,
+        },
+      ],
+    };
+    const view = '/cache/views/1.json';
+    expect(parse(view).hooks.Stop).toEqual([watch]);
+    const [recorded] = parse(undefined, '/a.jsonl').hooks.Stop ?? [];
+    expect(parse(view, '/a.jsonl').hooks.Stop).toEqual([recorded, watch]);
+    // Nothing else of the file changes, and without a view nothing does.
+    const [watched, plain] = [parse(view, '/a.jsonl').hooks, parse(undefined, '/a.jsonl').hooks];
+    expect({ ...watched, Stop: plain.Stop }).toEqual(plain);
+    expect(parse().hooks).not.toHaveProperty('Stop');
+  });
+});
+
 describe("finding Nucleus's session (decision 239)", () => {
   const root = '/repo';
   const real = (path: string) => path;
@@ -598,6 +628,12 @@ describe('nucleus (V35)', () => {
       started: NOW.toISOString(),
       state: 'working',
       id: 's9',
+    });
+    // Which conversation it is: its session proves a call (NU10), its start what it was told (1372).
+    expect(await s.conversation?.()).toEqual({
+      agent: 'claude',
+      sessionId: 'session-9',
+      started: NOW.toISOString(),
     });
     // Its files are out of git: the checkout stays clean.
     expect(repo.git('status', '--porcelain')).toBe('');
@@ -817,6 +853,7 @@ describe('nucleus (V35)', () => {
       thread: 'thread-1',
     });
     expect(state.conversation).toMatchObject({ kind: 'codex', state: 'working', id: 'thread-1' });
+    expect(await s.conversation?.()).toEqual({ agent: 'codex', started: NOW.toISOString() });
     await s.terminal({ cols: 100, rows: 30 });
     expect(opening[0]).toMatchObject({
       command: '/usr/bin/codex',
@@ -835,6 +872,8 @@ describe('nucleus (V35)', () => {
 describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => {
   const settingsArgs = (repo: TestRepo, name?: string) =>
     pageAgentSettings({
+      // Alpha Ceph's alone: its Stop hook asks this repository's `symbiote view` (decision 1373).
+      ...(name ? { watch: viewFile(cache, join(repo.root, '.git')) } : {}),
       node: '/usr/bin/node',
       gate: GATE,
       args: [
@@ -861,7 +900,7 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
       nucleusInstructions(
         DEFAULT_PROMPTS.nucleus,
         'Alpha Ceph',
-        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 5 }),
+        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 5, restarts: 1 }),
       ),
     );
     // The label watch off (the default): not a word of the issue queue (decision 1154).
@@ -891,7 +930,11 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
       nucleusInstructions(
         DEFAULT_PROMPTS.nucleus,
         'Alpha Ceph',
-        hiveNucleusText(DEFAULT_PROMPTS, { rounds: 5, queue: { label: 'fix-me', atOnce: 2 } }),
+        hiveNucleusText(DEFAULT_PROMPTS, {
+          rounds: 5,
+          restarts: 1,
+          queue: { label: 'fix-me', atOnce: 2 },
+        }),
       ),
     );
     expect(instructions).toContain('labelled fix-me');
@@ -2263,6 +2306,33 @@ describe("Nucleus's activity (NU2, decisions 604, 606)", () => {
     });
     await expect.poll(() => existsSync(activityFile(repo))).toBe(true);
     expect(linesOf(repo)).toEqual([{ at: NOW.toISOString(), kind: 'prompt', text: '[redacted]' }]);
+  });
+
+  it('a turn that ended while a call of its runs in the background was not interrupted (1373)', async () => {
+    // Claude Code lists it `working` and idle, as it lists a turn ended by Esc.
+    const repo = fresh();
+    const { claude, set } = fakeClaude(repo.root);
+    const s = await service(repo, { claude });
+    await s.ask({ text: 'Drive the night.' });
+    const call = (id: string, phase: 'start' | 'end') =>
+      s.record?.({
+        at: NOW.toISOString(),
+        session: 'symbiote',
+        id,
+        tool: 'wait',
+        source: 'symbiote',
+        phase,
+      });
+    const state = async () => (await s.state()).conversation?.state;
+    call('m1', 'start');
+    expect(await state()).toBe('working');
+    set('s9', { state: 'working', status: 'idle' });
+    expect(await state()).toBe('answered');
+    // Another call's end is not its: an Esc cancels the call it stops, whose end is recorded.
+    call('m2', 'end');
+    expect(await state()).toBe('answered');
+    call('m1', 'end');
+    expect(await state()).toBe('interrupted');
   });
 
   it("close stops reading Codex's thread and waits for the activity being written", async () => {

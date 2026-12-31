@@ -78,6 +78,7 @@ GET /api/diffs/stop → 404 not found
 GET /api/mcp → 404 not found
 GET /api/mcp/asks → 404 not found
 GET /api/mcp/answer → 404 not found
+GET /api/mcp/watch?session=s1 → 404 not found
 GET /api/mcp/nope → 404 not found
 GET /api/nucleus/start-confirm → 404 not found
 GET /workspaces → 404 not found
@@ -272,6 +273,7 @@ POST /api/diffs/stop → 405 method not allowed
 POST /api/mcp → 405 method not allowed
 POST /api/mcp/asks → 405 method not allowed
 POST /api/mcp/answer → 405 method not allowed
+POST /api/mcp/watch?session=s1 → 405 method not allowed
 POST /api/mcp/nope → 405 method not allowed
 POST /api/nucleus/start-confirm → 405 method not allowed
 POST /workspaces → 405 method not allowed
