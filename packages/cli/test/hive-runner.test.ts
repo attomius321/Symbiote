@@ -673,7 +673,9 @@ describe("Hive's running reviewer (HV3)", () => {
     folders.push(home);
     // Of the fake reviewer's folder it can write in Claude Code's own alone: there it keeps its calls.
     const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: join(cache, 'fake-reviewer') };
-    const s = await setup(repo, { folders: await findReviewFolders(env) });
+    const found = await findReviewFolders(env);
+    if ('why' in found) skip(found.why);
+    const s = await setup(repo, { folders: found });
     await s.turn(true);
     const worktree = await s.start('feature/in-place');
     // The writer installed a program, with no tool that Symbiote knows of.
