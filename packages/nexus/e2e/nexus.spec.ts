@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { squareCorners } from '../../viewer/e2e/corners.js';
 import {
   cacheFolder,
+  cleanUp,
   homeFolder,
   repository,
   startNexus,
@@ -32,7 +33,7 @@ import {
 test.describe('Symbiote nexus', () => {
   const cleanup: (() => unknown)[] = [];
   test.afterEach(async () => {
-    for (const step of cleanup.splice(0).reverse()) await step();
+    await cleanUp(cleanup);
   });
 
   /** A repository served by `symbiote view` on the spec's cache, stopped and removed after. */

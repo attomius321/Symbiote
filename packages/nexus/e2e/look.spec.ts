@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import {
   cacheFolder,
+  cleanUp,
   repository,
   settingsFolder,
   startNexus,
@@ -84,7 +85,7 @@ async function edge(page: Page, x: number): Promise<{ y: number; by: number }> {
 test.describe('The projects window: one look with its Symbiotes', () => {
   const cleanup: (() => unknown)[] = [];
   test.afterEach(async () => {
-    for (const step of cleanup.splice(0).reverse()) await step();
+    await cleanUp(cleanup);
   });
 
   /** One settings folder and one cache for the nexus and every Symbiote, as on one machine. */

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import {
   cacheFolder,
+  cleanUp,
   homeFolder,
   recorded,
   runNexus,
@@ -22,7 +23,7 @@ import { field, inspector, overviewOf, pageErrors, picked, rowNames, tab } from 
 test.describe('The projects window: selecting a folder (NX6)', () => {
   const cleanup: (() => unknown)[] = [];
   test.afterEach(async () => {
-    for (const step of cleanup.splice(0).reverse()) await step();
+    await cleanUp(cleanup);
   });
 
   function setUp(pinned: (home: string) => string[] = () => []) {

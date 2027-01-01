@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
   cacheFolder,
+  cleanUp,
   homeFolder,
   recorded,
   startNexus,
@@ -39,7 +40,7 @@ const namesIn = (page: Page, group: string) => rowsIn(page, group).locator('.nex
 test.describe('The projects window: pins', () => {
   const cleanup: (() => unknown)[] = [];
   test.afterEach(async () => {
-    for (const step of cleanup.splice(0).reverse()) await step();
+    await cleanUp(cleanup);
   });
 
   /** A home with `projects/` (alpha and beta, repositories; notes, a folder), a cache, settings. */

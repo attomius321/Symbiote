@@ -55,6 +55,25 @@ export interface Served {
   stop(): Promise<void>;
 }
 
+/**
+ * Runs a test's clean-up steps, the last one first. One that fails does not keep the others from
+ * running, or their servers would be left on the machine; the first failure is thrown at the end.
+ */
+export async function cleanUp(steps: (() => unknown)[]): Promise<void> {
+  const failures: unknown[] = [];
+  for (const step of steps.splice(0).reverse()) {
+    try {
+      await step();
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) throw failures[0];
+}
+
+/** How long a server may take to end after Ctrl+C. */
+const STOP_MS = 10_000;
+
 /** Runs `command` until its line names its address. */
 function serve(
   command: string[],
@@ -62,6 +81,7 @@ function serve(
   extraEnv: Record<string, string>,
   line: RegExp,
 ): Promise<Served> {
+  let output = '';
   const child: ChildProcess = spawn(process.execPath, command, {
     cwd,
     env: {
@@ -71,20 +91,26 @@ function serve(
     },
   });
   const ended = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+  /** Ends it as Ctrl+C does; one that does not end is killed, and named. */
+  const stop = async () => {
+    let late = false;
+    const limit = setTimeout(() => {
+      late = true;
+      child.kill('SIGKILL');
+    }, STOP_MS);
+    child.kill('SIGINT');
+    await ended;
+    clearTimeout(limit);
+    if (late) {
+      const waited = `${STOP_MS / 1000} s after Ctrl+C`;
+      throw new Error(`${command.join(' ')} in ${cwd} still ran ${waited}:\n${output}`);
+    }
+  };
   return new Promise((resolve, reject) => {
-    let output = '';
     child.stdout?.on('data', (data: Buffer) => {
       output += data.toString();
       const url = line.exec(output)?.[1];
-      if (url) {
-        resolve({
-          url,
-          stop: () => {
-            child.kill('SIGINT');
-            return ended;
-          },
-        });
-      }
+      if (url) resolve({ url, stop });
     });
     child.stderr?.on('data', (data: Buffer) => (output += data.toString()));
     child.once('exit', (code) =>
