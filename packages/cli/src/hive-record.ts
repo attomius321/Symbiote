@@ -149,7 +149,10 @@ export interface HiveFile {
   open?: HiveOpen;
   /** Each landing Hive tried (HV4, decision 767), the last in flight while it has no outcome. */
   landings?: HiveLanding[];
-  /** Merges of the start branch Hive asked the writer for after a landing failed (769). */
+  /**
+   * Merges of the start branch Hive asked the writer for after a landing failed (769); past
+   * `HIVE_MERGES`, landings that failed with none left to ask for (1405).
+   */
   merges?: number;
   /** The branch's last push to `origin` (768). */
   pushed?: HivePush;
@@ -165,7 +168,7 @@ export interface HiveFile {
   /**
    * Hive holds its next start of an agent for usage (HV5, decision 800): a window at or over the
    * threshold until it resets, or usage unknown. Removed once the gate lets it start. Or its next
-   * check, or landing, where the last ones failed with nothing changed (`check`, 1365, 1368).
+   * check, or landing, where the last ones failed with nothing changed (`check`, 1365, 1368, 1405).
    */
   paused?: HivePause;
   /** Its writer was never started: the gate held it at the workspace's start (HV5). */

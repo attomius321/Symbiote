@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import type { MergeState, HiveLanding, MergeEntry, WorkspaceSummary } from '@symbiote/core';
 import type { ChangeRequest, Forge } from '@symbiote/forge';
 import { failedLandings } from './hive-check-again.js';
-import { readHive, type HiveFile, type HiveStopKind } from './hive-record.js';
+import { HIVE_MERGES, readHive, type HiveFile, type HiveStopKind } from './hive-record.js';
 import { hiveLogId, hiveLogPath } from './hive-live.js';
 import type { ReviewPlace } from './reviews.js';
 import type { HiveContext } from './hive-context.js';
@@ -135,8 +135,10 @@ export function hiveLand(
       return checking(where, next, summary);
     }
     if (!summary.tip || summary.tip !== record.checked) return;
-    // Its merge's check failed twice where the writer changed nothing: not yet again (1368).
-    if (!(await heldCheck(where, record, failedLandings(record, summary.tip)))) return;
+    // Its merge's check failed twice where the writer changed nothing, or once where no merge was
+    // left to ask it for: not yet again (1368, 1405).
+    const unasked = (record.merges ?? 0) > HIVE_MERGES;
+    if (!(await heldCheck(where, record, failedLandings(record, summary.tip), unasked))) return;
     return act(record.branch, land(where, record.branch, summary));
   }
 

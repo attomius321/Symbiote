@@ -2,7 +2,8 @@
 // failure may be the machine's: a database that did not answer, a port still taken. Of 22 failed
 // checks in this machine's Hive records 8 passed later on the same commit. So a commit's first
 // failure goes to the writer, who may say its change is not the cause; from the second on, with
-// nothing changed, the next check waits, longer each time, and then Hive stops as what it is.
+// nothing changed, the next check waits, longer each time, and then Hive stops as what it is. Where
+// no round is left to ask the writer in, the first failure waits, once (decision 1405).
 import type { HiveCheck, HiveLanding } from '@symbiote/core';
 import type { HiveFile } from './hive-record.js';
 
@@ -51,12 +52,20 @@ export function failedLandings(record: HiveFile, tip: string): Failure[] {
     }));
 }
 
-/** Until when a commit's next check waits, given its failures: not at all before the second. */
-export function waitsUntil(failures: readonly Failure[]): number | undefined {
-  const wait = CHECK_WAITS_MS[failures.length - 2];
+/**
+ * Until when a commit's next check waits, given its failures: not at all after the first, which the
+ * writer is asked about. `unasked`: it cannot be (decision 1405), and the first waits too. On record
+ * what passed later did so within 3 to 8 minutes, so one wait is what such a failure gets.
+ */
+export function waitsUntil(failures: readonly Failure[], unasked = false): number | undefined {
+  const wait = CHECK_WAITS_MS[failures.length - (unasked ? 1 : 2)];
   const ended = failures.at(-1)?.ended;
   return wait === undefined || ended === undefined ? undefined : ended + wait;
 }
+
+/** Whether the writer was asked about a commit's failures: the first of them started a round. */
+export const wasAsked = (failures: readonly HiveCheck[], round: number): boolean =>
+  failures[0] !== undefined && failures[0].round < round;
 
 /** Whether a commit's check failed as often as Hive tries it. */
 export const triedOut = (failures: readonly Failure[]): boolean =>

@@ -154,9 +154,13 @@ describe('Hive, on', () => {
         expect(text).toContain(`round ${round} of 3`);
       }
     }
+    // The last round's check runs once more before the stop (decision 1405).
+    s.skip(10 * 60_000);
+    await runner.tick();
+    await runner.idle();
     const stuck = await readHive(s.where, 'feature/cap');
     expect(stuck).toMatchObject({ step: 'stuck', round: 3 });
-    expect(stuck?.note).toMatch(/failed 3 times/);
+    expect(stuck?.note).toMatch(/failed in round 3 of 3, and once more after a wait/);
     expect(s.fake.resume).toHaveBeenCalledTimes(2);
 
     // Each check says its run and when its writer started (decisions 1141, 1143).
@@ -164,6 +168,7 @@ describe('Hive, on', () => {
     expect(stuck?.checks.map((c) => [c.round, c.run])).toEqual([
       [1, 1],
       [2, 1],
+      [3, 1],
       [3, 1],
     ]);
     for (const c of stuck?.checks ?? []) expect(c.wrote! <= c.started!).toBe(true);

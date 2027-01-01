@@ -364,19 +364,27 @@ test('Alpha Ceph cleans up at once what landed in the branch it started from, an
   expect(said).not.toMatch(/\d\dZ"/);
 });
 
+/**
+ * A workspace that Hive stopped after its one round (decision 1358): its turn left a file that is not
+ * committed. A failed check would run once more first, 10 minutes later (1405).
+ */
+async function stoppedAfterItsRounds(page: Page) {
+  setChecks(['true'], { rounds: 1 });
+  await page.goto(`${symbiote.url}git`);
+  await hive(page, true);
+  await startHive(page);
+  const half = 'export const half = (a: number) => a / 2;\n';
+  writeFileSync(join(symbiote.folder(BRANCH), 'half.ts'), half);
+  symbiote.report(BRANCH, 'Done: half.ts.');
+  await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
+}
+
 test("a writer whose rounds ran out: Alpha Ceph starts it again at once; the program's call asks", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   symbiote = await serveWorkspaces();
-  // One round (decision 1358): the first failed check stops it.
-  setChecks(['test -f fixed.txt'], { rounds: 1 });
-  await page.goto(`${symbiote.url}git`);
-  await hive(page, true);
-  await startHive(page);
-  symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
-  symbiote.report(BRANCH, 'Done: half.ts.');
-  await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
+  await stoppedAfterItsRounds(page);
   await limits(page, true);
   await post(page, '/api/hive/orchestrator', { group: 'agents', on: true });
   const own = await alphaCeph(page);
@@ -433,14 +441,7 @@ test('a stop nobody waited for reaches Alpha Ceph: its turn does not end before 
 }) => {
   test.setTimeout(120_000);
   symbiote = await serveWorkspaces();
-  // One round (decision 1358): the first failed check stops it.
-  setChecks(['test -f fixed.txt'], { rounds: 1 });
-  await page.goto(`${symbiote.url}git`);
-  await hive(page, true);
-  await startHive(page);
-  symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
-  symbiote.report(BRANCH, 'Done: half.ts.');
-  await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
+  await stoppedAfterItsRounds(page);
   const own = await alphaCeph(page);
   await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
   const news = `Hive has news you were not told of: ${BRANCH}.`;

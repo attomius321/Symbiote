@@ -232,8 +232,9 @@ export interface HiveReachSetting {
 export interface HivePause {
   /**
    * `trust` (HV7a, decision 1098): Claude Code does not trust `folder`; a writer's start waits.
-   * `check` (1365, 1368): the check failed again where nothing changed, `why` its command; this
-   * workspace's next check, or landing, waits `until` then.
+   * `check` (1365, 1368): the check failed again where nothing changed, or once where no round or
+   * merge is left to ask the writer in (1405); `why` its command; this workspace's next check, or
+   * landing, waits `until` then.
    */
   reason: 'usage' | 'unknown' | 'trust' | 'check';
   /** The window over the threshold: its length (300: 5 hours, 10,080: a week), a model's scope. */

@@ -1,7 +1,7 @@
 // Hive's checking step (HV2): the project's check on the branch's tip, run, watched and its
 // failures sent back.
 import type { HiveCheck, HiveCheckStep, WorkspaceSummary } from '@symbiote/core';
-import { failedChecks, sameFailure, triedOut } from './hive-check-again.js';
+import { failedChecks, sameFailure, triedOut, wasAsked } from './hive-check-again.js';
 import { readHive, type HiveFile } from './hive-record.js';
 import { hiveLogId, hiveLogs } from './hive-live.js';
 import { projectCheck } from './merge-config.js';
@@ -10,7 +10,7 @@ import type { ReviewPlace } from './reviews.js';
 import { readThreadEnd } from './thread.js';
 import { symbioteFolder } from './workspace-record.js';
 import type { Stop, Running, HiveContext } from './hive-context.js';
-import { awaiting, type HiveRoundSteps, lastLines, plural } from './hive-round.js';
+import { awaiting, type HiveRoundSteps, lastLines } from './hive-round.js';
 import type { HiveReviewSteps } from './hive-reviewing.js';
 
 /** The same commands, in the same order: a check's result holds only for the commands it ran. */
@@ -24,6 +24,7 @@ export function hiveChecking(
     act,
     event,
     heldCheck,
+    isLastRound,
     landingOf,
     leaveTo,
     moveTo,
@@ -42,6 +43,7 @@ export function hiveChecking(
     | 'act'
     | 'event'
     | 'heldCheck'
+    | 'isLastRound'
     | 'landingOf'
     | 'leaveTo'
     | 'moveTo'
@@ -61,7 +63,8 @@ export function hiveChecking(
   /**
    * Runs the project's check on the branch's tip (decision 654), unless a check of the same
    * commands passed on that commit already: then its review (decision 716). One that failed there
-   * twice, with nothing changed, waits first (decision 1365).
+   * twice, with nothing changed, waits first (decision 1365), and so does one that failed there in
+   * the last round (1405).
    */
   async function checking(
     where: ReviewPlace,
@@ -102,7 +105,9 @@ export function hiveChecking(
       );
       return reviewing(where, next);
     }
-    const due = await heldCheck(where, record, failedChecks(record, tip));
+    const failures = failedChecks(record, tip);
+    const unasked = isLastRound(record) && !wasAsked(failures, record.round);
+    const due = await heldCheck(where, record, failures, unasked);
     if (!due) return;
     record = due;
     // HV8: with a request open, a push would put an unchecked commit on it; the landing pushes
@@ -276,14 +281,18 @@ export function hiveChecking(
       rounds: String(after.rounds),
     };
     const last = before.at(-1);
-    if (!last) {
+    if (!last || !wasAsked(before, after.round)) {
+      // No round is left to ask the writer in, whose change may not be the cause: the next look
+      // holds the check, which runs once more before Hive says that the rounds are spent (1405).
+      if (!last && isLastRound(after)) return;
       return nextRound(
         where,
         after,
         'hive.check',
         values,
         // The card's words: plain text, no Markdown.
-        (rounds) => `the check failed ${plural(rounds, 'time')}: ${command}`,
+        (round, rounds) =>
+          `the check failed in round ${round} of ${rounds}, and once more after a wait: ${command}`,
       );
     }
     // The commit it failed on before, with nothing changed since: no round (decision 1365).
