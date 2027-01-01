@@ -421,7 +421,7 @@ describe("A landing's check that fails is treated alike (decision 1368)", () => 
       await settle(runner, s, failed, `landing ${merges + 1} failed`);
       await look(runner);
     }
-    return { s, runner, read, flag, runs: () => runsOf(runs) };
+    return { s, runner, worktree, read, flag, runs: () => runsOf(runs) };
   }
 
   it("failed once on Hive's merge, then passed: it lands, and the writer is not asked", async () => {
@@ -517,6 +517,22 @@ describe("A landing's check that fails is treated alike (decision 1368)", () => 
     );
     expect(stuck?.landings).toHaveLength(4);
     expect(s.fake.resume).toHaveBeenCalledTimes(2);
+  });
+
+  it("failing after the person's message as well: no merge is counted past the last one", async () => {
+    const { s, runner, worktree, read } = await lastMerge('feature/fifth');
+    const stopped = async () => (await read())?.step === 'stuck';
+    s.skip(10 * MINUTE);
+    await settle(runner, s, stopped, 'stopped');
+    await s.service.reply({ branch: 'feature/fifth', text: 'Try once more.' });
+    await s.fake.endTurn(worktree, { files: { 'again.txt': 'a\n' } });
+    const held = async () => (await read())?.paused !== undefined;
+    await settle(runner, s, held, 'the new commit failed there, and waits');
+    s.skip(10 * MINUTE);
+    await settle(runner, s, stopped, 'stopped again');
+    const stuck = await read();
+    expect(stuck?.landings).toHaveLength(6);
+    expect(stuck?.open?.text).toContain('Hive asks this 2 times at most; this is time 3.');
   });
 });
 

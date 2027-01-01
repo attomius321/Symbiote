@@ -730,10 +730,10 @@ export function hiveRound(
     await save(where, after);
     await event(where, record.branch, 'land-failed', { outcome, into: done.into });
     // The merge's check, failing on a commit it failed on before (decision 1368): no merge of the
-    // start branch is asked for, so none is counted.
+    // start branch is asked for, so none is counted. Nor is one past the first with none left.
     const failures = outcome === 'check-failed' ? failedLandings(after, done.at) : [];
     const before = failures.at(-2);
-    const merges = (record.merges ?? 0) + (before ? 0 : 1);
+    const merges = Math.min((record.merges ?? 0) + (before ? 0 : 1), HIVE_MERGES + 1);
     const isSpent = merges > HIVE_MERGES;
     const values = {
       why,
