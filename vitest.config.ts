@@ -28,10 +28,10 @@ export default defineConfig({
   },
   test: {
     include: ['packages/*/test/**/*.test.ts'],
-    // macOS spawns processes several times slower, and these tests spawn git by the hundred: its
-    // runner took 479 s for the suite (Ubuntu's 248 s), and Hive's runner tests passed 5 s there,
-    // a different few each run (fix-ci-green).
-    ...(process.platform === 'darwin' ? { testTimeout: 20_000 } : {}),
+    // These tests spawn git by the hundred, so how long one takes is the machine's speed: on GitHub
+    // the same test took 2.8 s in one Ubuntu job and over 5 s, Vitest's own limit, in the other.
+    // macOS is slower still. The limit is there for a test that hangs.
+    testTimeout: 20_000,
     // Fixtures are code under analysis, test files included.
     exclude: [...configDefaults.exclude, 'packages/*/test/fixtures/**'],
     env: {

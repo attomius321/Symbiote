@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getHeapStatistics } from 'node:v8';
@@ -527,8 +528,10 @@ it('adds the prices', () => {
     await tests.breaks(some);
     const [whole = 0, ...broke] = heaps().map(Number);
     expect(whole).toBe(Math.round(getHeapStatistics().heap_size_limit / 2 ** 20));
-    expect(broke.length).toBe(some.length);
-    for (const heap of broke) expect(heap).toBeLessThan(2_200);
+    // Node adds room for new objects to what it is asked for: 192 MB in Node 24, 96 in Node 26.
+    const size = 'Math.round(v8.getHeapStatistics().heap_size_limit / 2 ** 20)';
+    const given = execFileSync(process.execPath, ['--max-old-space-size=2048', '-p', size]);
+    expect(broke).toEqual(some.map(() => Number(given)));
 
     const env = { NODE_OPTIONS: '--max-old-space-size=3000' };
     const asked = await broken(files, undefined, { workers: 1 }, env);
