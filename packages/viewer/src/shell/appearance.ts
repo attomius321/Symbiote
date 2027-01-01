@@ -63,6 +63,11 @@ declare global {
 
 const DEFAULTS: Appearance = { background: 'hills', glass: 30, accent: 'blue', buttons: 'left' };
 
+/** Where a tab's next page finds what was picked a moment ago (`public/look.js` reads the same key). */
+export const PICKED_KEY = 'symbiote-look-picked';
+/** How long it finds a pick there: a page asked for right after it has come by then. */
+const PICKED_MS = 10_000;
+
 const listeners = new Set<() => void>();
 /** What is kept, while another look is only tried (`tryAppearance`). */
 let kept: Appearance | null = null;
@@ -85,6 +90,29 @@ export function tryAppearance(change: Partial<Appearance> | null): void {
   }
 }
 
+/** A change made here: the look before it, and until when the tab's next page may lack it. */
+interface Picked {
+  until: number;
+  from: Appearance;
+  to: Partial<Appearance>;
+}
+
+/** The changes made here a moment ago, oldest first. */
+let picked: Picked[] = [];
+
+/**
+ * Leaves `picks` for the tab's next page. One opened right after a pick can reach the server before
+ * the pick does, and comes written with the look before it: `public/look.js` makes the pick again.
+ */
+function leavePicked(picks: Picked[]): void {
+  picked = picks.filter(({ until }) => until > Date.now());
+  try {
+    window.sessionStorage.setItem(PICKED_KEY, JSON.stringify(picked));
+  } catch {
+    // Storage blocked: the next page shows what the server wrote into it.
+  }
+}
+
 /**
  * Shows a change now and keeps it for every window on this machine; refused, the look before it
  * comes back, and the refusal is thrown.
@@ -93,9 +121,15 @@ export async function setAppearance(change: Partial<Appearance>): Promise<void> 
   const before = kept ?? current();
   kept = null;
   show({ ...before, ...change });
+  const pick = { until: Date.now() + PICKED_MS, from: before, to: change };
+  leavePicked([...picked, pick]);
   try {
     await postJson('/api/appearance', change);
   } catch (error) {
+    // A page that is left hears its requests fail, though the server has them. It never gets to its
+    // next task, so it takes nothing back.
+    await new Promise((resolve) => setTimeout(resolve));
+    leavePicked(picked.filter((one) => one !== pick));
     show(before);
     throw error;
   }

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { ACCENTS as KEPT_ACCENTS, BACKGROUNDS as KEPT } from '../../nexus/src/appearance.js';
 import { describe, expect, it } from 'vitest';
-import { ACCENTS, BACKGROUNDS } from '../src/shell/appearance.js';
+import { ACCENTS, BACKGROUNDS, PICKED_KEY } from '../src/shell/appearance.js';
 import { runLook, type PageGiven } from './look-page.js';
 
 const HILLS = { background: 'hills', glass: 30, accent: 'blue', buttons: 'left' } as const;
@@ -40,6 +40,25 @@ describe('the look before the first paint (V119, decisions 1253, 1259)', () => {
   it("shows the person's own picture by its count, so a new one is never an old one's", () => {
     const { style } = runLook({ appearance: served({ background: 'own', own: 4 }) });
     expect(style['--wall']).toContain('/backgrounds/own-dark.webp?v=4");'.slice(0, -1));
+  });
+
+  // The server may have written this page before it had a pick made on the page before.
+  it('is what was picked in this tab a moment ago, from the first picture on', () => {
+    const appearance = served({ accent: 'purple' });
+    const picked = (until: number) => ({
+      [PICKED_KEY]: JSON.stringify([{ until, from: HILLS, to: { background: 'dunes' } }]),
+    });
+    const page = runLook({ appearance, session: picked(Date.now() + 1000) });
+    expect(page.look.appearance).toEqual({ ...HILLS, accent: 'purple', background: 'dunes' });
+    expect(new Set(page.images)).toEqual(
+      new Set(['http://127.0.0.1:4100/backgrounds/dunes-dark.webp']),
+    );
+    // Picked a while ago: what the server wrote is right, even the background from before.
+    const late = runLook({ appearance, session: picked(Date.now() - 1) });
+    expect(late.look.appearance.background).toBe('hills');
+    for (const session of [{ [PICKED_KEY]: '{broken' }, new Error('SecurityError')]) {
+      expect(runLook({ appearance, session }).look.appearance.background).toBe('hills');
+    }
   });
 
   it('is solid without a background, and where the system asks for less transparency', () => {

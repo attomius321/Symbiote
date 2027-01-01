@@ -307,6 +307,13 @@ test('every page’s toolbar has the picture’s colour, the pages that scroll u
   }
 });
 
+/** The picture behind the page, by its name; `none` without one. */
+const wallOf = (page: Page) =>
+  page.evaluate(() => {
+    const wall = document.documentElement.style.getPropertyValue('--wall');
+    return /backgrounds\/([a-z]+)-/.exec(wall)?.[1] ?? 'none';
+  });
+
 // The next page was sent before the pick was written: it came with the picture before.
 test('a background picked as the page is left is on the next page', async ({ page }) => {
   symbiote = await serveWorkspaces();
@@ -326,17 +333,45 @@ test('a background picked as the page is left is on the next page', async ({ pag
       window.location.assign(to);
     }, `${symbiote.url}git`);
     await page.waitForURL('**/git');
-    const shown = () =>
-      page.evaluate(
-        () =>
-          JSON.parse(document.documentElement.dataset.appearance ?? '{}') as { background: string },
-      );
-    expect.soft((await shown()).background, `the page after ${name}`).toBe(id);
+    expect.soft(await wallOf(page), `the page after ${name}`).toBe(id);
     const kept = await page.request.get(`${symbiote.url}api/appearance`);
     expect
       .soft(((await kept.json()) as { background: string }).background, `${name} kept`)
       .toBe(id);
   }
+});
+
+// The pick and the next page leave the browser together, and the page can reach the server first.
+// Here it always does: the next page is the one the server wrote before the pick.
+test('a page written before the pick reached the server shows the pick from its first paint', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await keepPageKey(page);
+  const next = `${symbiote.url}git`;
+  const early = await page.request.get(next);
+  expect(await early.text()).toContain('hills');
+  await page.route(next, (route) => route.fulfill({ response: early }));
+  await page.goto(`${symbiote.url}settings?prompt=appearance`);
+  const pick = page.getByRole('button', { name: 'Dunes', exact: true });
+  await expect(pick).toBeVisible();
+  // Every picture the next page has behind it, from before its first script.
+  await page.addInitScript(() => {
+    const walls: string[] = [];
+    Object.assign(window, { walls });
+    new MutationObserver(() =>
+      walls.push(document.documentElement?.style.getPropertyValue('--wall') ?? ''),
+    ).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+  });
+  await pick.evaluate((button: HTMLElement, to) => {
+    button.click();
+    window.location.assign(to);
+  }, next);
+  await page.waitForURL(next);
+  await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible();
+  expect(await wallOf(page)).toBe('dunes');
+  const walls = await page.evaluate(() => (window as unknown as { walls: string[] }).walls);
+  expect(walls.filter((wall) => !wall.includes('/dunes-'))).toEqual([]);
 });
 
 test("History in Symbiote's style: names in the text's font, HEAD a tint, menus and dialogs that float", async ({
