@@ -350,13 +350,14 @@ component that uses it, and each component's CSS beside it (`HistoryPage.tsx`, `
   draws its frame and `Reading`, one that cannot read it `Unread`, and one that found nothing
   `Nothing` (`ui/Nothing.tsx`; `e2e/unread.spec.ts`). `e2e/page-frame.spec.ts` measures every page:
   a new one joins it. How to build with these parts: the `symbiote-style` skill.
-- **Glass** (V119, decision 1253; `ui/glass.css`) lies over the solid tokens under
-  `:root[data-glass]`, set by `public/look.js` before the first paint with the background, the accent
-  and the window's side for buttons (`appearance.ts` shows and keeps a change). The picture behind the
-  window is soft already, so only a toolbar over a page that scrolls and what opens (`.over`) blur
-  live; `test/tokens.test.ts` refuses another `backdrop-filter`. A `backdrop-filter`, an opacity under 1
-  or a transform on an ancestor of what opens takes the blur's backdrop away. `Capsule`, `MoreActions`,
-  `Help` and the dialogs take the rim from `glass-rim.ts`.
+- **Glass** (V119, decision 1253; `ui/glass.css`) lies over the solid tokens under `:root[data-glass]`,
+  set by `public/look.js` before the first paint with the background, the accent and the window's side
+  for buttons (`appearance.ts` shows and keeps a change, and leaves it for a page opened right after it,
+  which can reach the server first). The picture behind the window is soft already, so only a toolbar
+  over a page that scrolls and what opens (`.over`) blur live; `test/tokens.test.ts` refuses another
+  `backdrop-filter`. A `backdrop-filter`, an opacity under 1 or a transform on an ancestor of what opens
+  takes the blur's backdrop away. `Capsule`, `MoreActions`, `Help` and the dialogs take the rim from
+  `glass-rim.ts`.
 - **What a state looks like** (V88, V119, decision 1257): `ui/StatusLabel.tsx`, a sign of its own shape
   and a word, never a pill, never colour alone; a workspace's steps `ui/StepList.tsx`, on a Hive table's
   row `ui/StageTrack.tsx`. `--you` is the person's turn, work in progress is grey (`--run`), `--warning` a
@@ -401,6 +402,9 @@ Bitwarden's graph after any font change.
   its storage starts empty, and the app puts back only the keys in `CHOICES`
   (`packages/desktop/src/state.ts`): what a page shows, not a list's folds or Focus (decision 941).
   `packages/desktop/test/state.test.ts` reads this package for a key that is in neither list.
+- **A page that is left hears its requests fail, though the server has them** (fix/random-browser-tests).
+  What a failed save takes back waits for the next task, which such a page never gets to
+  (`setAppearance`).
 - **Every page fills the main area** (V72, decision 507): no `max-width` or centring of a page,
   nothing added above it on a tall window. A text that would read too wide fills its pane.
 - **A page in parts** (refactor/viewer-pages, decisions 955–957): the page's component keeps the

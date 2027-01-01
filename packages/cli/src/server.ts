@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 import { join } from 'node:path';
 import {
   NUCLEUS_NAMES,
@@ -89,6 +89,9 @@ const GUARD_HEADERS = {
   'content-security-policy': "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*",
   'x-content-type-options': 'nosniff',
 };
+
+/** How long a closing server waits for the answers under way; one that never ends is cut. */
+const LAST_ANSWERS_MS = 2000;
 
 /** `/diff/<base>..<head>` and what follows: the viewer's own files and API, for that diff. */
 const DIFF_PATH = new RegExp(`^/diff/(${SHA})\\.\\.(${SHA})(/.*)?$`);
@@ -256,7 +259,14 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   const { sessionRoute } = serverSession(ctx, http);
   /** Set once `close` starts: from then on the server answers nothing more (fix-ci-green). */
   let closing = false;
+  /**
+   * The connections without a whole request on them yet: a browser opens spare ones ahead of what
+   * it will ask for. Node 22 and 24 take those for busy, and a `close` waited for them for as long
+   * as the browser held them (fix/random-browser-tests).
+   */
+  const unasked = new Set<Socket>();
   const server = createServer((req, res) => {
+    unasked.delete(req.socket);
     for (const [name, value] of Object.entries(GUARD_HEADERS)) res.setHeader(name, value);
     // Node keeps serving a connection that was busy when the server stopped listening, for as long
     // as it asks: the page's stream, answered and ended, asked again on it every second, and
@@ -283,6 +293,11 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       failure = error;
       send(res, 500, String(error));
     });
+  });
+
+  server.on('connection', (socket) => {
+    unasked.add(socket);
+    socket.once('close', () => unasked.delete(socket));
   });
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -744,7 +759,14 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       for (const stream of streams) stream.end();
       // Nucleus's and Scribe's reads of Codex stop, and what they write finishes.
       await Promise.all([repository?.nucleus?.close?.(), repository?.scribe?.close?.()]);
-      return new Promise<void>((resolve) => server.close(() => resolve()));
+      return new Promise<void>((resolve) => {
+        const cut = setTimeout(() => server.closeAllConnections(), LAST_ANSWERS_MS);
+        server.close(() => {
+          clearTimeout(cut);
+          resolve();
+        });
+        for (const socket of unasked) socket.destroy();
+      });
     },
   };
 }

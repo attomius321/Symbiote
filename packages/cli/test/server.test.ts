@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { Agent, request, request as httpRequest } from 'node:http';
+import { connect } from 'node:net';
 import { join } from 'node:path';
 import {
   CheckoutRefused,
@@ -297,9 +298,12 @@ describe('the viewer it started with (fix/suggest-settings-models)', () => {
 });
 
 describe('close (fix-ci-green)', () => {
+  const viewer = tempDir();
+  writeFileSync(join(viewer, 'index.html'), '<html>viewer</html>');
+
+  afterAll(() => rmSync(viewer, { recursive: true, force: true }));
+
   it('ends while a page keeps asking on a kept-alive connection that was busy at close', async () => {
-    const viewer = tempDir();
-    writeFileSync(join(viewer, 'index.html'), '<html>viewer</html>');
     let answer: (text: string) => void = () => undefined;
     const held = new Promise<string>((resolve) => {
       answer = resolve;
@@ -332,7 +336,38 @@ describe('close (fix-ci-green)', () => {
     expect(closed).toBe(true);
     await closing;
     agent.destroy();
-    rmSync(viewer, { recursive: true, force: true });
+  });
+
+  // A browser opens connections ahead of what it will ask for. Node 22 and 24 count one that asked
+  // nothing yet as busy, and every Node one with half a request on it.
+  it.each([
+    ['asked nothing yet', ''],
+    ['sent half a request', 'GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n'],
+  ])('ends while a browser holds a connection that %s', async (_, sent) => {
+    const server = await startTestServer({ graph, viewerDir: viewer });
+    const spare = connect(Number(new URL(server.url).port), '127.0.0.1');
+    const dropped = new Promise((resolve) => spare.once('close', () => resolve('closed')));
+    await new Promise<void>((resolve) => spare.once('connect', () => resolve()));
+    spare.on('error', () => undefined);
+    if (sent) spare.write(sent);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const late = new Promise((resolve) => setTimeout(() => resolve('still open'), 1000));
+    const closing = server.close().then(() => 'closed');
+    expect(await Promise.race([closing, late])).toBe('closed');
+    expect(await Promise.race([dropped, late])).toBe('closed');
+  });
+
+  it('gives an answer that never comes a moment, then ends without it', async () => {
+    const readSource = () => new Promise<never>(() => undefined);
+    const server = await startTestServer({ graph, viewerDir: viewer, readSource });
+    const asked = fetch(new URL('/api/source?side=head&file=src/math.ts', server.url)).then(
+      () => 'answered',
+      () => 'cut',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const late = new Promise((resolve) => setTimeout(() => resolve('still open'), 4000));
+    expect(await Promise.race([server.close().then(() => 'closed'), late])).toBe('closed');
+    expect(await asked).toBe('cut');
   });
 });
 

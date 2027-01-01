@@ -564,3 +564,4 @@ merge commit.
 - 2026-12-31 [NU12 — Alpha Ceph without limits](journal/nu12-no-limits.md)
 - 2027-01-01 [Fix — four tests that failed on GitHub and passed here](journal/fix-github-checks.md)
 - 2027-01-01 [Fix — a failed check gets its second try in the last round too, and four gaps in the tests](journal/fix-hive-night-gaps.md)
+- 2027-01-01 [Fix — two browser tests that failed at random on GitHub](journal/fix-random-browser-tests.md)

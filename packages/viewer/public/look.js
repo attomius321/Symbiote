@@ -57,6 +57,18 @@
   } catch {
     // Not JSON: the defaults.
   }
+  // What was picked in this tab a moment ago (`setAppearance`): the server may have written this page
+  // before it had the pick. Made again where the page still has what the pick replaced; anything
+  // else was chosen since.
+  try {
+    const picks = JSON.parse(sessionStorage.getItem('symbiote-look-picked') || '[]');
+    for (const { until, from, to } of picks) {
+      if (Date.now() > until) continue;
+      for (const key of Object.keys(to)) if (shown[key] === from[key]) shown[key] = to[key];
+    }
+  } catch {
+    // Storage blocked, or not ours: the server's.
+  }
   /** What the person chose: dark, light or the system's (decision 179). */
   let choice = 'dark';
 

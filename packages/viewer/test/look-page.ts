@@ -8,6 +8,8 @@ const script = readFileSync(new URL('../public/look.js', import.meta.url), 'utf8
 export interface PageGiven {
   /** The browser's storage; an error: it is blocked. */
   stored?: Record<string, string> | Error;
+  /** This tab's storage, as the page before this one left it; an error: it is blocked. */
+  session?: Record<string, string> | Error;
   /** `<html data-appearance>`, as the server wrote it. */
   appearance?: string;
   /** The preload's `window.symbioteApp`. */
@@ -115,6 +117,12 @@ export function runLook(given: PageGiven = {}): Page {
       getItem: (key: string) => {
         if (given.stored instanceof Error) throw given.stored;
         return given.stored?.[key] ?? null;
+      },
+    },
+    sessionStorage: {
+      getItem: (key: string) => {
+        if (given.session instanceof Error) throw given.session;
+        return given.session?.[key] ?? null;
       },
     },
     Image: class {
