@@ -110,6 +110,47 @@ test('Hive on: Alpha Ceph in the sidebar, its page, the title and Settings', asy
   );
   await expect(page.getByText('Alpha Ceph’s system prompt')).toBeVisible();
   await expect(page.getByText('Nucleus’s system prompt')).toHaveCount(0);
+  // Without limits (NU12), nothing it does waits.
+  await expect(page.locator('.settings-start-confirm')).toContainText(
+    'nothing Alpha Ceph does waits for your Confirm',
+  );
+});
+
+test('a conversation Alpha Ceph started with limits says so once they are taken off; New Conversation has every tool', async ({
+  page,
+}) => {
+  symbiote = await serveWorkspaces();
+  await page.goto(`${symbiote.url}git`);
+  const limits = async (on: boolean) => {
+    const answer = await page.request.post(`${symbiote.url}api/hive/orchestrator`, {
+      data: { limits: on },
+      headers: { 'content-type': 'application/json', 'x-symbiote': '1' },
+    });
+    expect(answer.ok()).toBe(true);
+  };
+  await limits(true);
+  await hive(page, true);
+  await link(page, 'Alpha Ceph').click();
+  await expect.poll(() => starts().length, POLL).toBe(1);
+  await expect.poll(recorded, POLL).toMatchObject({ name: 'Alpha Ceph' });
+  expect(starts()[0]?.args).toEqual(expect.arrayContaining(['--permission-mode', 'dontAsk']));
+  expect(instructions(0)).toContain('You never edit');
+  const own = region(page, 'Alpha Ceph');
+  const says = own.locator('.agent-capsule .capsule-says > b');
+  await expect(own.locator('.agent-terminal .xterm-rows')).toContainText('Fake Claude Code', POLL);
+  await expect(own.locator('.agent-capsule')).toHaveCount(0);
+
+  await limits(false);
+  await page.reload();
+  await expect(says).toHaveText('Started with limits', POLL);
+  await own.getByRole('button', { name: 'New Conversation' }).click();
+  await expect.poll(() => starts().length, POLL).toBe(2);
+  await expect.poll(recorded, POLL).toMatchObject({ name: 'Alpha Ceph', free: true });
+  await expect(own.locator('.agent-capsule')).toHaveCount(0, POLL);
+  expect(starts()[1]?.args).toEqual(expect.arrayContaining(['--permission-mode', 'auto']));
+  expect(instructions(1)).not.toContain('You never edit');
+  await own.getByRole('button', { name: 'About Alpha Ceph' }).click();
+  await expect(page.getByText('Alpha Ceph stands in for you while Hive mode is on')).toBeVisible();
 });
 
 test('Alpha Ceph answering keeps Hive on, the dialog says why; a switch made elsewhere leaves the note; its activity still opens', async ({
@@ -216,7 +257,7 @@ test('turning Hive on, a conversation at rest ends and Alpha Ceph starts, told w
     .click();
   const question = page.getByRole('alertdialog', { name: 'Turn on Hive mode' });
   await expect(question).toContainText(
-    'Nucleus becomes Alpha Ceph and is told what Hive does: its conversation starts again. Hive waits to turn on while Nucleus is answering or waiting on you.',
+    'Nucleus becomes Alpha Ceph, in a new conversation. Alpha Ceph can do on this machine what you can, with no Confirm, unless you keep limits on it in Settings → Hive Mode. Hive waits to turn on while Nucleus is answering or waiting on you.',
   );
   await question.getByRole('button', { name: 'Turn On Hive', exact: true }).click();
   await expect.poll(() => starts().length, POLL).toBe(2);

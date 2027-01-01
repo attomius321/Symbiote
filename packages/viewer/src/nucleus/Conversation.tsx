@@ -158,6 +158,7 @@ export function PageAgentCapsule({
   conversation,
   name,
   live,
+  limits,
   starting = false,
   onTerminal,
   onRenew,
@@ -165,6 +166,8 @@ export function PageAgentCapsule({
   conversation: PageAgentConversation | null;
   name: string;
   live?: LiveActivity | null;
+  /** Whether the person keeps limits on Alpha Ceph (NU12); null while it is not known. */
+  limits?: boolean | null;
   /** New Conversation was pressed: the next one is on its way. */
   starting?: boolean;
   /** Shows its terminal, where something else is shown. */
@@ -174,7 +177,7 @@ export function PageAgentCapsule({
   // Its age moves with the page's clock, a clock of seconds each second.
   useNow();
   const now = Date.now();
-  const words = pageAgentCapsule(conversation, name, live);
+  const words = pageAgentCapsule(conversation, name, live, limits);
   useSecondsWhile(
     !starting && words !== null && capsuleTicks({ ...words, title: '', keys: [] }, now),
   );

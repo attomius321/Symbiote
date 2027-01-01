@@ -10,6 +10,7 @@ import type { IssueClassifier } from './issue-classifier.js';
 import type { IssueQueueService } from './issue-queue.js';
 import type { MarkMerged } from './mark-merged.js';
 import type { Merger } from './merges.js';
+import type { SymbioteSettings } from './symbiote-settings.js';
 import type { RepoSetup } from './repo-setup.js';
 import type { BranchReviews } from './reviews.js';
 import type { UsageService } from './usage.js';
@@ -64,20 +65,22 @@ export interface McpServices {
   /** The classifier (HV9b): `classify_issue` (HV9c), with Hive on. */
   issueClassifier?: Pick<IssueClassifier, 'classify'>;
   /** A Hive workspace from an issue (HV10b): `start_from_issue`. */
-  issueStart?: Pick<IssueStarter, 'start'>;
+  issueStart?: Pick<IssueStarter, 'start' | 'kept'>;
   /** Hive's issue queue (HV13b), as the Issues page reads it: `overview` (decision 1155). */
   issueQueue?: Pick<IssueQueueService, 'answer'>;
   /** Merged work marked in the docs (MC3, decision 990), where the repository sets `merged`. */
   marks?: Pick<MarkMerged, 'configured' | 'preview' | 'mark'>;
   /** A new project's first commit and GitHub repository (NU11): `set_up_repository`. */
   setup?: RepoSetup;
+  /** The project's settings (NU12, decision 1401): `settings`, `change_setting`, Alpha Ceph's. */
+  symbioteSettings?: SymbioteSettings;
   monitor?: { map(): Promise<CodeMap> };
   /** Nucleus (NU2): its activity, taken out (V84); its conversation, for what it was told (1372). */
   nucleus?: Pick<PageAgent, 'exportActivity' | 'conversation'>;
   /** What Hive did with a workspace it drives, as its Review tab reads it (decision 1371). */
   hiveWorkspace?: Pick<HiveWorkspace, 'detail'>;
-  /** Alpha Ceph as orchestrator (NU10): the person's groups, and what the limits read. */
-  orchestrator?: Pick<Orchestrator, 'groups' | 'hive' | 'paused' | 'lands' | 'restarts'>;
+  /** Alpha Ceph as orchestrator (NU10): the person's limits (NU12), groups, what the limits read. */
+  orchestrator?: Pick<Orchestrator, 'limits' | 'groups' | 'hive' | 'paused' | 'lands' | 'restarts'>;
 }
 
 export interface McpOptions {
@@ -138,9 +141,10 @@ export type Prepared = (
 ) & {
   /**
    * What lets Alpha Ceph's call go at once (NU10, decision 1124): read only when its group is on
-   * and the call is proven; a tool without one always asks.
+   * and the call is proven; a tool without one always asks. `free`: the person keeps no limits on
+   * it (NU12, decision 1400), so a limit is what the call goes past, and none refuses it.
    */
-  atOnce?: () => Promise<AtOnce>;
+  atOnce?: (free: boolean) => Promise<AtOnce>;
   /**
    * The state its words were made from (NU11, decision 1344): a late yes does nothing once the
    * call, prepared again, holds another. Absent: checked again and done as it is then (994).

@@ -6,8 +6,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { E2E_NUCLEUS_KEY } from './page-key.js';
 import { serveWorkspaces, type RunningWorkspaces } from './symbiote.js';
 
-// Alpha Ceph as orchestrator (NU10, decisions 1118–1128): Settings → Hive sets what it does without
-// the person's Confirm while Hive is on; a call goes at once only when the kernel proves it comes
+// Alpha Ceph as orchestrator: while Hive is on nothing it does waits for the person's Confirm (NU12,
+// decisions 1395–1401), unless Settings → Hive keeps limits on it, and then what goes at once is set
+// there by group (NU10, decisions 1118–1128). Either way only a call that the kernel proves comes
 // from the bridge of Alpha Ceph's own Claude Code process. Here that process is a stand-in that
 // registers itself in Claude Code's registry, as Claude Code does, and starts the real bridge as
 // its child; the spec's own bridge, holding the same key, is "another program".
@@ -134,9 +135,14 @@ const post = (page: Page, path: string, body: unknown) =>
   );
 
 const hive = (page: Page, on: boolean) => post(page, '/api/hive', { on });
+/** The person's limits on Alpha Ceph (NU12), as Settings → Hive's No limits puts them on. */
+const limits = (page: Page, on: boolean) => post(page, '/api/hive/orchestrator', { limits: on });
 const ask = (page: Page) => page.locator('section.asks');
 const POLL = { timeout: 20_000 };
 const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
+
+const git = (...args: string[]) =>
+  execFileSync('git', args, { cwd: symbiote.repo, encoding: 'utf8' }).trim();
 
 /** Hive's record of the workspace. */
 const record = () =>
@@ -163,19 +169,34 @@ const setChecks = (checks: string[], hive?: Record<string, unknown>) => {
   );
 };
 
-test('Settings → Hive sets each group of Alpha Ceph as orchestrator, kept out of git, and says whether its calls are proven', async ({
+test('Settings → Hive: Alpha Ceph has no limits until the person keeps them on it; then each group is set, kept out of git, and it says whether its calls are proven', async ({
   page,
 }) => {
   symbiote = await serveWorkspaces();
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
   const group = page.getByRole('group', { name: /Alpha Ceph as orchestrator/ });
   await expect(group).toBeVisible();
+  const free = group.getByRole('switch', { name: 'No limits', exact: true });
+  const restarts = group.getByRole('combobox', { name: 'Restarts without you' });
+  await expect(free).toBeChecked();
+  await expect(group).toContainText('It can do here what you can: any file and command');
+  await expect(group.getByRole('switch')).toHaveCount(1);
+  await expect(restarts).toHaveCount(0);
   // No conversation yet: its calls cannot be proven, and the row says what holds meanwhile.
   await expect(group.getByRole('group', { name: 'Alpha Ceph’s calls' })).toContainText(
     'Not proven now: Nucleus has no conversation. Its actions ask for your Confirm until they are.',
   );
   const file = join(symbiote.repo, 'symbiote', 'orchestrator.json');
   const kept = () => JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  // Turned off, what it does without a Confirm is set by group, and how often it restarts an agent.
+  await free.click();
+  await expect(free).not.toBeChecked();
+  await expect(page.locator('.settings-notice')).toContainText(
+    'Saved. Alpha Ceph has these limits once Hive mode is on.',
+  );
+  expect(kept().limits).toBe(true);
+  await expect(group.getByRole('switch')).toHaveCount(6);
+  await expect(restarts).toHaveValue('1');
   for (const [name, key] of [
     ['Agents', 'agents'],
     ['Merges', 'merges'],
@@ -200,6 +221,11 @@ test('Settings → Hive sets each group of Alpha Ceph as orchestrator, kept out 
   await page.reload();
   await expect(merges).not.toBeChecked();
   await expect(group.getByRole('switch', { name: 'Clean-ups', exact: true })).toBeChecked();
+  // No limits again: the groups go from sight, and are kept for the next time.
+  await free.click();
+  await expect(merges).toHaveCount(0);
+  expect(kept()).toMatchObject({ limits: false, cleanups: true, merges: false });
+  expect(git('status', '--porcelain', '--untracked-files=all')).not.toContain('orchestrator.json');
 });
 
 test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from another program, or with Hive off, waits for a Confirm", async ({
@@ -215,6 +241,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   symbiote.report(BRANCH, 'Done: half.ts.');
   // Hive lands it: the check passes, the running reviewer finds nothing, the queue merges it.
   await expect.poll(() => record().step, { timeout: 60_000 }).toBe('landed');
+  await limits(page, true);
   await post(page, '/api/hive/orchestrator', { group: 'cleanups', on: true });
 
   const own = await alphaCeph(page);
@@ -265,8 +292,6 @@ test('Alpha Ceph cleans up at once what landed in the branch it started from, an
   test.setTimeout(150_000);
   symbiote = await serveWorkspaces();
   setChecks(['true']);
-  const git = (...args: string[]) =>
-    execFileSync('git', args, { cwd: symbiote.repo, encoding: 'utf8' }).trim();
   const branches = () => git('for-each-ref', '--format=%(refname:short)', 'refs/heads').split('\n');
   // A branch that is not the default one, with a commit the default one does not have.
   git('branch', 'release', git('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'Release'));
@@ -277,6 +302,7 @@ test('Alpha Ceph cleans up at once what landed in the branch it started from, an
   symbiote.commit(mine, 'mine.ts', 'export const mine = 1;\n', 'Mine');
   git('merge', '-q', '--no-ff', '-m', 'Merge fix/mine', mine);
   await hive(page, true);
+  await limits(page, true);
   await post(page, '/api/hive/orchestrator', { group: 'cleanups', on: true });
   const own = await alphaCeph(page);
   await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
@@ -351,6 +377,7 @@ test("a writer whose rounds ran out: Alpha Ceph starts it again at once; the pro
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
+  await limits(page, true);
   await post(page, '/api/hive/orchestrator', { group: 'agents', on: true });
   const own = await alphaCeph(page);
   await own.request('initialize', {});
@@ -416,10 +443,13 @@ test('a stop nobody waited for reaches Alpha Ceph: its turn does not end before 
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
   const own = await alphaCeph(page);
   await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
-  // No group on: it acts on nothing by itself, and its turns end as before.
+  const news = `Hive has news you were not told of: ${BRANCH}.`;
+  expect(turnEnds()).toContain(news);
+  // With limits and no group on it acts on nothing by itself, and its turns end as before.
+  await limits(page, true);
   expect(turnEnds()).toBeNull();
   await post(page, '/api/hive/orchestrator', { group: 'agents', on: true });
-  expect(turnEnds()).toContain(`Hive has news you were not told of: ${BRANCH}.`);
+  expect(turnEnds()).toContain(news);
 
   const heard = await own.call('wait');
   expect(heard.value).toMatchObject({
@@ -482,4 +512,105 @@ test("a call of Alpha Ceph's own process while its conversation follows Hive goe
   ]);
   expect(first).toBe('went at once');
   expect((await call).value).toMatchObject({ withoutConfirm: 'hive' });
+});
+
+/** What Alpha Ceph's gate answers Claude Code before a tool runs: a refusal's words, or null. */
+function gate(tool: string, input: Record<string, unknown>): string | null {
+  const settings = JSON.parse(
+    readFileSync(join(symbiote.repo, 'symbiote', 'nucleus-settings.json'), 'utf8'),
+  ) as { hooks: { PreToolUse: { hooks: { command: string }[] }[] } };
+  const [hook] = settings.hooks.PreToolUse.flatMap((entry) => entry.hooks);
+  const said = execSync(hook?.command ?? 'false', {
+    input: JSON.stringify({
+      hook_event_name: 'PreToolUse',
+      session_id: 's',
+      cwd: symbiote.repo,
+      tool_name: tool,
+      tool_input: input,
+    }),
+    encoding: 'utf8',
+  });
+  if (said === '') return null;
+  const { hookSpecificOutput: out } = JSON.parse(said) as {
+    hookSpecificOutput: { permissionDecision: string; permissionDecisionReason?: string };
+  };
+  return out.permissionDecision === 'deny' ? (out.permissionDecisionReason ?? '') : null;
+}
+
+test('without limits Alpha Ceph does at once what the person could Confirm, settings too, and each limit it went past is said; its limits put on hold from the next call', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  symbiote = await serveWorkspaces();
+  setChecks(['true']);
+  await page.goto(`${symbiote.url}git`);
+  // The person's own workspace, from normal mode: Hive does not drive it.
+  const mine = 'fix/mine';
+  await post(page, '/api/workspaces', { branch: mine, brief: 'Mine.', planFirst: false });
+  symbiote.commit(mine, 'mine.ts', 'export const mine = 1;\n', 'Mine');
+  git('merge', '-q', '--no-ff', '-m', 'Merge fix/mine', mine);
+  await hive(page, true);
+  const own = await alphaCeph(page);
+  await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  const forged = forger();
+  await forged.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+
+  // Its session: every tool of Claude Code's, in auto mode; Symbiote's loaded with them.
+  const started = symbiote
+    .calls()
+    .filter((c) => c.args.includes('Nucleus'))
+    .at(-1)?.args;
+  expect(started).toEqual(expect.arrayContaining(['--permission-mode', 'auto']));
+  expect(started).not.toContain('--tools');
+  expect(gate('Write', { file_path: join(symbiote.repo, 'a.txt'), content: 'a' })).toBeNull();
+  expect(gate('Bash', { command: 'docker start db' })).toBeNull();
+
+  // Another program with its key gets none of it.
+  expect(await own.description('change_setting')).toContain("without the person's Confirm");
+  expect(await forged.description('change_setting')).toContain("Waits for the person's Confirm");
+  const refused = forged.call('change_setting', { key: 'hive.rounds', value: 20 });
+  await expect(ask(page)).toContainText("Not from Alpha Ceph's own process", POLL);
+  await ask(page).getByRole('button', { name: 'Decline' }).click();
+  expect((await refused).text).toContain('The person declined');
+
+  // A setting, read back by the page that shows it.
+  const set = await own.call('change_setting', { key: 'hive.rounds', value: 8 });
+  expect(set.value, set.text).toMatchObject({ withoutConfirm: 'no-limits' });
+  expect(
+    JSON.parse(readFileSync(join(symbiote.repo, 'symbiote', 'config.json'), 'utf8')),
+  ).toMatchObject({ hive: { rounds: 8 }, merge: { checks: ['true'] } });
+
+  // Past a limit: a workspace Hive does not drive. Done, and its Activity says what it went past.
+  const cleaned = await own.call('clean_workspace', { branch: mine });
+  expect(cleaned.isError, cleaned.text).toBe(false);
+  expect(cleaned.text).toContain(`${mine} is not a workspace Hive drives`);
+  await expect(ask(page)).toHaveCount(0);
+  expect(existsSync(symbiote.folder(mine))).toBe(false);
+  await page.goto(`${symbiote.url}nucleus?activity`);
+  const done = page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' });
+  await expect(done.filter({ hasText: 'Set hive.rounds to 8' })).toContainText('No limits', POLL);
+  await expect(done.filter({ hasText: `Clean up ${mine}` })).toContainText('Past a limit');
+  // Its sign stands whole in a narrow window: the words give way to it.
+  await page.setViewportSize({ width: 1000, height: 800 });
+  const past = done.filter({ hasText: `Clean up ${mine}` });
+  const over = () =>
+    past.evaluate((row) => {
+      const sign = row.querySelector('.activity-status')?.getBoundingClientRect();
+      return sign ? Math.round(sign.right - row.getBoundingClientRect().right) : null;
+    });
+  await expect.poll(over).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // The person's brake, on Settings → Hive: from the next call everything asks, its gate refuses.
+  await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
+  await page.getByRole('switch', { name: 'No limits', exact: true }).click();
+  await expect(page.locator('.settings-notice')).toContainText(
+    'Saved. The limits hold from Alpha Ceph’s next call.',
+  );
+  expect(gate('Write', { file_path: join(symbiote.repo, 'a.txt'), content: 'a' })).not.toBeNull();
+  expect(gate('Bash', { command: 'docker start db' })).not.toBeNull();
+  const held = own.call('change_setting', { key: 'hive.rounds', value: 9 });
+  await expect(ask(page).locator('.ask-words')).toContainText('Set hive.rounds to 9 (now 8)', POLL);
+  await ask(page).getByRole('button', { name: 'Decline' }).click();
+  expect((await held).text).toContain('The person declined');
 });

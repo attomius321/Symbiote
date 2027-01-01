@@ -2,9 +2,10 @@
 // every service and with none, for Nucleus and for an agent through `symbiote mcp`, with and
 // without Nucleus's start that needs no Confirm. Kept in a file snapshot: a tool lost, or its words
 // or schema changed, in a refactor changes it.
-import type { McpCaller, WithoutConfirm } from '@symbiote/core';
+import type { McpCaller } from '@symbiote/core';
 import { describe, expect, it } from 'vitest';
 import type { McpServices } from '../src/mcp-context.js';
+import type { StartWithoutConfirm } from '../src/mcp-tools.js';
 import { symbioteMcp } from '../src/mcp.js';
 import { PEER, PROVEN } from './mcp-fakes.js';
 
@@ -52,7 +53,7 @@ const CALLERS: Record<string, McpCaller> = {
 async function listed(
   services: McpServices,
   caller: McpCaller,
-  withoutConfirm?: Exclude<WithoutConfirm, 'orchestrator'>,
+  withoutConfirm?: StartWithoutConfirm,
 ): Promise<unknown> {
   const mcp = symbioteMcp(services, {
     version: '0.0.0-tools',

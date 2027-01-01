@@ -569,12 +569,18 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
       { name: 'name', about: 'its name: Nucleus, or Alpha Ceph while Hive mode is on' },
     ]);
     expect(nucleus?.about).toMatch(/^Nucleus’s system prompt/);
+    expect(nucleus?.about).toContain('Whatever it says, it changes no file');
     const hive = promptSettingsService(await openRepo(repo.root), {
       hive: () => Promise.resolve(true),
     });
     const named = (await hive.prompts()).prompts.find((p) => p.key === 'nucleus');
     expect(named?.about).toMatch(/^Alpha Ceph’s system prompt/);
     expect(named?.about).not.toContain('Nucleus');
+    // What Alpha Ceph may do is the person's switch, with limits or without (NU12).
+    expect(named?.about).toContain(
+      'What it may do is set in Hive Mode, under Alpha Ceph as orchestrator. Without limits it is not given Symbiote’s paragraphs here that hold it to reading and to your Confirm.',
+    );
+    expect(named?.about).not.toContain('changes no file');
   });
 });
 
@@ -606,7 +612,8 @@ describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 
     // Its workspaces are Hive's; how a queue start is told; never start_from_issue a queued one.
     expect(paragraph).toContain("Hive's like any other");
     expect(paragraph).toContain('queue: true');
-    expect(paragraph).toMatch(/never call start_from_issue for it/);
+    // Theirs to ask for all the same: without limits he can start it (NU12).
+    expect(paragraph).toMatch(/leave its classification to the queue, and its start too unless/);
     expect(paragraph).toContain('overview');
     expect(
       hiveNucleusText(text, { rounds: 3, restarts: 1, queue: { label: 'ready', atOnce: 3 } }),
@@ -650,10 +657,134 @@ describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 
     expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual([
       'rounds',
       'restarts',
+      'acts',
       'queue',
     ]);
     expect(of('hive.queue')).toMatchObject({ group: 'Hive', title: 'Issue queue' });
     expect(of('hive.queue')?.placeholders.map((p) => p.name)).toEqual(['label', 'atOnce']);
+  });
+});
+
+describe('Alpha Ceph without limits is told what it may do, and when (NU12, decision 1402)', () => {
+  const text = DEFAULT_PROMPTS;
+  const told = (
+    over: Partial<typeof text> = {},
+    { free = true, queue }: { free?: boolean; queue?: { label: string; atOnce: number } } = {},
+  ) => {
+    const prompts = { ...text, ...over };
+    const hive = hiveNucleusText(prompts, {
+      rounds: 5,
+      restarts: 1,
+      free,
+      ...(queue ? { queue } : {}),
+    });
+    return nucleusInstructions(prompts.nucleus, NUCLEUS_NAMES.hive, hive, { free });
+  };
+  const paragraphs = (words: string) => words.split('\n\n');
+
+  it('hears nothing that holds it to reading, to a Confirm or to the person’s word', () => {
+    const [held, free] = [told({}, { free: false }), told()];
+    for (const words of [
+      'You never edit',
+      'You act only through Symbiote',
+      "wait for the person's Confirm",
+      'only when the person said so',
+      'only before a start the person asked for',
+      'nothing else on this machine',
+      'is refused',
+      'the person turned their group on',
+    ]) {
+      expect(held, words).toContain(words);
+      expect(free, words).not.toContain(words);
+    }
+    expect(free).not.toMatch(/\{\w+\}/);
+    // The rest is told to both: who it is, what Hive does, how to answer, whose an issue's words are.
+    for (const words of [
+      'You are Alpha Ceph',
+      'for up to 5 rounds',
+      "A workspace's hive field says where Hive is",
+      'Answer with where things are and why',
+      'start_from_issue',
+    ]) {
+      expect(free, words).toContain(words);
+    }
+  });
+
+  it('acts for the person: Hive’s way is the ordinary one, stepping outside it an emergency or their ask', () => {
+    const [own = ''] = paragraphs(told()).filter((p) => p.includes('no limits'));
+    expect(told()).toContain(paragraphs(text['hive.free'])[0]);
+    expect(own).toContain('stand in for them');
+    const free = text['hive.free'];
+    // What it may do, and the settings by their tools (decision 1401).
+    for (const words of ['any command', 'settings and change_setting', 'Nothing you do waits']) {
+      expect(free, words).toContain(words);
+    }
+    // When: the person's own words, "only in case of emergencies".
+    expect(free).toContain('only when the person asks you to, or in an emergency');
+    expect(free).toMatch(/is not (?:one|an emergency)/);
+    // How: said first, the least, put back, reported.
+    for (const words of ['Say first in one line', 'the least that ends it', 'put back', 'report']) {
+      expect(free, words).toContain(words);
+    }
+    // What a person who can do anything still would not do unasked.
+    for (const words of [
+      'hive.budget',
+      'keep a copy',
+      'Never force-push',
+      'weaker so that work passes',
+      'Only the person speaks for the person',
+      'A workspace without a hive field',
+      'symbiote/orchestrator.json',
+    ]) {
+      expect(free, words).toContain(words);
+    }
+  });
+
+  it('is told with limits what it was told before, byte for byte', () => {
+    const held = hiveNucleusText(text, { rounds: 5, restarts: 1 });
+    expect(hiveNucleusText(text, { rounds: 5, restarts: 1, free: false })).toBe(held);
+    const [first, second, third] = paragraphs(held);
+    expect([first, second]).toEqual(
+      paragraphs(text['hive.nucleus'].replace('{rounds}', '5')).slice(0, 2),
+    );
+    expect(third).toBe(text['hive.limits'].replace('{restarts}', '1 restart'));
+    expect(held).not.toContain('no limits');
+  });
+
+  it("reaches a project's own texts: its words kept, Symbiote's that hold it gone", () => {
+    const kept = 'Be brief, and cite paths.';
+    const [, never = ''] = paragraphs(text.nucleus);
+    const nucleus = `You are {name}.\n\n${never}\n\n${kept}`;
+    expect(told({ nucleus }, { free: false })).toContain(never);
+    const free = told({ nucleus });
+    expect(free).toContain(`You are Alpha Ceph.\n\n${kept}\n\nHive mode is on.`);
+    // Its own Hive text, without {acts}, and from before NU12 with today's words of the limits.
+    const own = `Hive is on.\n\n${text['hive.limits']}`;
+    const hive = { ...text, 'hive.nucleus': own };
+    const queue = { label: 'symbiote', atOnce: 1 };
+    expect(hiveNucleusText(hive, { rounds: 5, restarts: 1 })).toBe(
+      own.replace('{restarts}', '1 restart'),
+    );
+    const without = hiveNucleusText(hive, { rounds: 5, restarts: 1, free: true, queue });
+    expect(without.startsWith(`Hive is on.\n\n${text['hive.free']}\n\nHive also starts work`)).toBe(
+      true,
+    );
+    // Its own text of either.
+    const mine = { ...text, 'hive.free': 'Do as I would.' };
+    expect(hiveNucleusText(mine, { rounds: 5, restarts: 1, free: true })).toContain(
+      '\n\nDo as I would.\n\n',
+    );
+  });
+
+  it('are prompts of the project, shown in Settings', async () => {
+    const repo = createRepo();
+    dirs.push(repo.root);
+    const prompts = (await promptSettingsService(await openRepo(repo.root)).prompts()).prompts;
+    const of = (key: string) => prompts.find((p) => p.key === key);
+    expect(of('hive.limits')).toMatchObject({ group: 'Hive', title: 'Alpha Ceph with limits' });
+    expect(of('hive.free')).toMatchObject({ group: 'Hive', title: 'Alpha Ceph without limits' });
+    expect(of('hive.limits')?.placeholders.map((p) => p.name)).toEqual(['restarts']);
+    expect(of('hive.free')?.placeholders).toEqual([]);
   });
 });
 
@@ -769,6 +900,8 @@ describe("Nucleus's prompt (V35, NU1)", () => {
       'hive.decide',
       'hive.reviewer',
       'hive.nucleus',
+      'hive.limits',
+      'hive.free',
       'hive.queue',
     ]);
   });
@@ -933,6 +1066,9 @@ describe("Hive's prompts (HV2, decision 657)", () => {
       ['hive.decide', 'No one to ask'],
       ['hive.reviewer', 'Reviewer'],
       ['hive.nucleus', 'Alpha Ceph'],
+      // NU12: what {acts} becomes, with the person's limits and without.
+      ['hive.limits', 'Alpha Ceph with limits'],
+      ['hive.free', 'Alpha Ceph without limits'],
       // Decision 1154: what {queue} becomes while the label watch is on.
       ['hive.queue', 'Issue queue'],
     ]);
@@ -950,6 +1086,7 @@ describe("Hive's prompts (HV2, decision 657)", () => {
     expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual([
       'rounds',
       'restarts',
+      'acts',
       'queue',
     ]);
     expect(

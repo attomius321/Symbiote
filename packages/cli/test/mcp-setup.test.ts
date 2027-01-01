@@ -194,6 +194,7 @@ describe('set_up_repository (NU11)', () => {
         ...fakes().services,
         setup,
         orchestrator: {
+          limits: () => Promise.resolve(true),
           groups: () => Promise.resolve(groups),
           hive: () => Promise.reject(new Error('not asked')),
           paused: () => Promise.resolve(null),

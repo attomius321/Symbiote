@@ -428,6 +428,38 @@ describe("Nucleus's start without a Confirm (NU8, decision 785)", () => {
     });
   });
 
+  it('says what Alpha Ceph did without limits, and stands out where it went past one of Hive’s (NU12, decision 1400)', () => {
+    const past = 'Hive stopped fix/a for its budget ran out';
+    const did = (more: { past?: string }) => {
+      const lines: NucleusActivityLine[] = [
+        {
+          at: at(1),
+          kind: 'confirm',
+          ask: 's1',
+          tool: 'restart_agent',
+          words: "Start fix/a's agent again (Claude Code)",
+          stage: 'skipped',
+          why: 'no-limits',
+          ...more,
+        },
+      ];
+      return activityGroups(nucleusEvents(lines), {
+        agent: working,
+        worktree: ROOT,
+        nucleus: true,
+      }).find((g) => g.kind === 'confirm');
+    };
+    const [within, beyond] = [did({}), did({ past })];
+    for (const group of [within, beyond]) {
+      expect(group?.title).toBe("Done without a Confirm: Start fix/a's agent again (Claude Code)");
+      expect(group?.status).toBe('done');
+    }
+    expect(within && statusWords(within)).toEqual({ text: 'No limits', tone: 'muted' });
+    expect(within).not.toHaveProperty('detail');
+    expect(beyond && statusWords(beyond)).toEqual({ text: 'Past a limit', tone: 'warning' });
+    expect(beyond?.detail).toBe(`Past Hive’s own limit: ${past}`);
+  });
+
   it('says why a Confirm was asked although its group goes without one', () => {
     const lines: NucleusActivityLine[] = [
       {

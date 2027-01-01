@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { OrchestratorState } from '@symbiote/core';
+import { useHive } from '../shell/hive.js';
 import { useNucleusName } from '../shell/names.js';
 import { useShell } from '../shell/shell-context.js';
 import { Help } from '../ui/Help.js';
+import { getJson } from '../ui/http.js';
 import { ActivityIcon, CopyIcon, DownloadIcon } from '../ui/icons.js';
 import { MoreActions } from '../ui/MoreActions.js';
 import { PageHead } from '../ui/PageHead.js';
@@ -18,6 +21,7 @@ import {
   usePageAgent,
 } from './Conversation.js';
 import { NucleusActivity, useNucleusWork } from './NucleusActivity.js';
+import { nucleusMay } from './page-agent.js';
 
 /** Nucleus's two views (NU2): its terminal, and what it did. */
 type View = 'terminal' | 'activity';
@@ -29,6 +33,22 @@ const viewOfUrl = (): View =>
 
 const API = '/api/nucleus';
 const EXPORT = `${API}/activity/export`;
+
+/** Whether the person keeps limits on Alpha Ceph (NU12), Hive on; null while it is not known. */
+function useLimits(hive: boolean): boolean | null {
+  const [limits, setLimits] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!hive) return;
+    let live = true;
+    getJson<OrchestratorState>('/api/hive/orchestrator')
+      .then((read) => live && setLimits(read.limits))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [hive]);
+  return hive ? limits : null;
+}
 
 /**
  * Nucleus (V35; Scout until NU1): an agent in the checkout; since MC1 it carries workspaces from a
@@ -43,6 +63,8 @@ export function NucleusPage() {
   const { nucleus: read } = useWorkspaces();
   const shell = useShell();
   const name = useNucleusName();
+  const hive = useHive();
+  const limits = useLimits(hive);
   const [view, setView] = useState<View>(viewOfUrl);
   const [shows, setShows] = useState<Mode>('timeline');
   const show = (next: View) => {
@@ -71,9 +93,11 @@ export function NucleusPage() {
             <p>
               Where something is decided, why it works this way, what touches it; and your
               workspaces from a start to a merge: what waits for you, a plan to answer, a branch’s
-              review, its merge. {name} reads this checkout’s files and history, searches the web
-              and reads pages, and changes no file; it acts through Symbiote, and asks you to
-              confirm a start, a verdict, a merge or a clean-up first.
+              review, its merge.{' '}
+              {nucleusMay(name, {
+                hive,
+                free: limits === false && agent.conversation?.free === true,
+              })}
             </p>
             <p>
               Ask in its terminal. Settings sets the model and effort each conversation starts on: a
@@ -94,6 +118,7 @@ export function NucleusPage() {
             conversation={agent.conversation}
             name={name}
             live={work.live}
+            limits={limits}
             starting={agent.busy && agent.live}
             {...(view === 'activity' ? { onTerminal: () => show('terminal') } : {})}
             onRenew={agent.renew}

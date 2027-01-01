@@ -218,12 +218,14 @@ const service = async (
     codex = null,
     terminals,
     hive,
+    limits,
     trust,
   }: {
     claude?: ClaudeCode | null;
     codex?: Codex | null;
     terminals?: Terminals;
     hive?: () => Promise<boolean>;
+    limits?: () => Promise<boolean>;
     trust?: () => Promise<string | null>;
   } = {},
 ) =>
@@ -239,6 +241,7 @@ const service = async (
     nucleusKey: NUCLEUS_KEY,
     ...(terminals ? { terminals } : {}),
     ...(hive ? { hive } : {}),
+    ...(limits ? { limits } : {}),
     ...(trust ? { trust } : {}),
   });
 
@@ -999,6 +1002,133 @@ describe('Alpha Ceph: Nucleus while Hive mode is on (decisions 682-687)', () => 
       agent: 'codex',
       name: 'Alpha Ceph',
     });
+  });
+});
+
+describe('Alpha Ceph without limits (NU12, decisions 1395-1399)', () => {
+  const yes = () => Promise.resolve(true);
+  const no = () => Promise.resolve(false);
+  const symbiote = (repo: TestRepo, name: string) => join(repo.root, 'symbiote', name);
+  const settingsOf = (repo: TestRepo) =>
+    JSON.parse(readFileSync(symbiote(repo, 'nucleus-settings.json'), 'utf8')) as {
+      hooks: { PreToolUse: { hooks: { command: string }[] }[] };
+      permissions: { deny: string[] };
+    };
+  const gateOf = (repo: TestRepo) => settingsOf(repo).hooks.PreToolUse[0]?.hooks[0]?.command ?? '';
+  const serverOf = (file: string | undefined) =>
+    (JSON.parse(readFileSync(file ?? '', 'utf8')) as { mcpServers: { symbiote: object } })
+      .mcpServers.symbiote;
+
+  it("starts with every tool of Claude Code's, in the mode where its own check decides", async () => {
+    const repo = fresh();
+    const { claude, startPageAgent } = fakeClaude(repo.root);
+    const s = await service(repo, { claude, hive: yes, limits: no });
+    const state = await s.open({});
+    const request = startPageAgent.mock.calls[0]?.[0];
+    expect(request).toMatchObject({ name: 'Nucleus', tools: 'all', permissionMode: 'auto' });
+    // Its gate asks the person's switches before it refuses; what would wait for them is off.
+    expect(gateOf(repo)).toContain(`'--free=${join(repo.root, 'symbiote')}'`);
+    expect(gateOf(repo)).toContain("'--name=Alpha Ceph'");
+    expect(settingsOf(repo).permissions).toEqual({ deny: ['AskUserQuestion', 'EnterPlanMode'] });
+    // Symbiote's tools loaded from the start beside all of Claude Code's.
+    expect(serverOf(request?.mcpConfig)).toMatchObject({ alwaysLoad: true, type: 'stdio' });
+    expect(JSON.parse(readFileSync(record(repo), 'utf8'))).toMatchObject({
+      name: 'Alpha Ceph',
+      free: true,
+    });
+    expect(state.conversation).toMatchObject({ name: 'Alpha Ceph', free: true });
+  });
+
+  it('with the person’s limits on, and as Nucleus, starts as it did before', async () => {
+    for (const [hive, limits] of [
+      [yes, yes],
+      [no, no],
+      [no, yes],
+    ] as const) {
+      const [repo, before] = [fresh(), fresh()];
+      const [now, was] = [fakeClaude(repo.root), fakeClaude(before.root)];
+      const state = await (await service(repo, { claude: now.claude, hive, limits })).open({});
+      await (await service(before, { claude: was.claude, hive })).open({});
+      const [request, expected] = [now, was].map((c) => c.startPageAgent.mock.calls[0]?.[0]);
+      expect(request).toMatchObject(READ_ONLY);
+      expect(request?.instructions).toBe(expected?.instructions);
+      const text = (of: TestRepo) =>
+        readFileSync(symbiote(of, 'nucleus-settings.json'), 'utf8').replaceAll(of.root, '<repo>');
+      expect(text(repo).replace(/'--watch=[^']*'/, '')).toBe(
+        text(before).replace(/'--watch=[^']*'/, ''),
+      );
+      expect(settingsOf(repo).permissions).toEqual({ deny: ['ListAgents', 'RemoteTrigger'] });
+      expect(serverOf(request?.mcpConfig)).not.toHaveProperty('alwaysLoad');
+      expect(JSON.parse(readFileSync(record(repo), 'utf8'))).not.toHaveProperty('free');
+      expect(state.conversation).not.toHaveProperty('free');
+    }
+  });
+
+  it('keeps the way it started for a wake: limits put on hold through its gate, taken off need a new one', async () => {
+    const repo = fresh();
+    let limited = false;
+    const { claude, set, startPageAgent, resume } = fakeClaude(repo.root);
+    const s = await service(repo, { claude, hive: yes, limits: () => Promise.resolve(limited) });
+    await s.open({});
+    limited = true;
+    set('s9', { state: 'done', status: 'idle' });
+    await s.ask({ text: 'And now?' });
+    expect(gateOf(repo)).toContain('--free=');
+    // A new one starts with the limits, and keeps them however the switch goes after.
+    await s.renew();
+    await s.open({});
+    expect(startPageAgent.mock.calls[1]?.[0]).toMatchObject(READ_ONLY);
+    limited = false;
+    set('s10', { state: 'done', status: 'idle' });
+    // The copy Claude Code may start in its place has the flags it started with (decision 1362).
+    resume.mockImplementationOnce(() => Promise.resolve({ ok: true, copy: 'stray' }));
+    await s.ask({ text: 'Q' });
+    expect(resume.mock.calls.at(-1)?.[0].as).toMatchObject(READ_ONLY);
+    expect(gateOf(repo)).not.toContain('--free=');
+  });
+
+  it('on Codex keeps its limits: its sandbox reads only, its instructions say so (decision 1404)', async () => {
+    const repo = fresh();
+    const server = await appServer();
+    const { codex } = fakeCodex(server);
+    const s = await service(repo, { codex, hive: yes, limits: no });
+    const state = await s.open({});
+    expect(server.thread('thread-1')).toMatchObject({ sandbox: 'read-only' });
+    expect(JSON.parse(readFileSync(record(repo), 'utf8'))).not.toHaveProperty('free');
+    expect(state.conversation).not.toHaveProperty('free');
+    const started = server.calls.find((c) => c.method === 'thread/start');
+    expect(JSON.stringify(started)).toContain('You never edit');
+  });
+
+  it('passes no --tools for all of them, at the start and to the copy of a wake', async () => {
+    const calls: string[][] = [];
+    const run: Run = (_command, args) => {
+      calls.push(args);
+      return Promise.resolve({ code: 0, stdout: '', stderr: '' });
+    };
+    const agent = claudeCode('/usr/bin/claude', { run, cwd: '/repo' });
+    const options = {
+      name: 'Nucleus',
+      settings: '/s',
+      mcpConfig: '/m',
+      tools: 'all',
+      permissionMode: 'auto',
+    } as const;
+    const flags = [
+      '--name',
+      'Nucleus',
+      '--permission-mode',
+      'auto',
+      '--strict-mcp-config',
+      '--mcp-config',
+      '/m',
+      '--settings',
+      '/s',
+    ];
+    await agent.startPageAgent({ cwd: '/repo', ...options });
+    expect(calls[0]).toEqual(['--bg', ...flags]);
+    await agent.resume({ sessionId: 'x', cwd: '/repo', text: 'Q', as: options });
+    expect(calls[1]).toEqual(['--bg', '--resume', 'x', ...flags, '--', 'Q']);
   });
 });
 

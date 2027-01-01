@@ -81,12 +81,22 @@ describe('nucleusStart', () => {
       withoutConfirm: true,
       own: false,
       hive: true,
+      limits: true,
     });
     expect(await nucleusStart(record(true), record(false)).read()).toEqual({
       withoutConfirm: true,
       own: true,
       hive: false,
+      limits: true,
     });
+  });
+
+  it('answers whether the person keeps limits on Alpha Ceph; not readable: they do (NU12)', async () => {
+    const read = (limits: () => Promise<boolean>) =>
+      nucleusStart(record(false), record(true), limits).read();
+    expect((await read(() => Promise.resolve(false))).limits).toBe(false);
+    expect((await read(() => Promise.resolve(true))).limits).toBe(true);
+    expect((await read(() => Promise.reject(new Error('EACCES')))).limits).toBe(true);
   });
 
   it('is not changed while Hive is on: the choice stays for when Hive is off', async () => {
@@ -97,7 +107,12 @@ describe('nucleusStart', () => {
     expect(own.sets).toEqual([]);
     await hive.set(false);
     await start.set(true);
-    expect(await start.read()).toEqual({ withoutConfirm: true, own: true, hive: false });
+    expect(await start.read()).toEqual({
+      withoutConfirm: true,
+      own: true,
+      hive: false,
+      limits: true,
+    });
   });
 
   it('reads a failing record as off', async () => {

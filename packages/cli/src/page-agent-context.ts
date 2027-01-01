@@ -43,12 +43,19 @@ export interface PageAgentSpec {
   tools(root: string): readonly string[];
   permissionMode: 'dontAsk' | 'default';
   /**
+   * What a conversation started without limits has instead (Alpha Ceph, NU12, decisions 1396,
+   * 1398), on Claude Code: every tool of its but `denies`, in the mode where its own check decides.
+   * Absent: none starts so.
+   */
+  free?: { permissionMode: 'auto'; denies: readonly string[] };
+  /**
    * What its gate is given after its script, at each start and wake: Scribe's, the skills' folder
    * and `folders`; Nucleus's, the checkout and the workspaces' records, whose worktrees it opens
-   * (V80, decision 596), `--web` when it has the web (NU1), and the conversation's name when not
-   * its own (Alpha Ceph, decision 686).
+   * (V80, decision 596), `--web` when it has the web (NU1), the conversation's name when not its
+   * own (Alpha Ceph, decision 686), and where the person's switches are when it started without
+   * limits (`free`, NU12).
    */
-  gateArgs(root: string, where: ReviewPlace, name: string): string[];
+  gateArgs(root: string, where: ReviewPlace, name: string, free: boolean): string[];
   /**
    * Folders outside the checkout it works in too, read at each start (Scribe: the skill library,
    * SK1): Claude Code's `--add-dir`, folders Codex's sandbox may also write.
@@ -61,9 +68,10 @@ export interface PageAgentSpec {
   /**
    * Its system prompt (Nucleus, V50, decision 383; Scribe, V78, 570): Claude Code's appended one,
    * Codex's developer instructions. With it a conversation starts with no question (`open`), its
-   * terminal taking the first; without it a conversation starts with what the person asks.
+   * terminal taking the first; without it a conversation starts with what the person asks. `free`:
+   * for one that starts without limits (NU12).
    */
-  instructions?(root: string, name: string): string;
+  instructions?(root: string, name: string, free: boolean): string;
   /**
    * Where Codex's thread runs: in the checkout read-only (Nucleus), or writing in that folder and
    * nowhere else (Scribe, its skills; decision 275).
@@ -125,6 +133,8 @@ export interface PageAgentRecord {
   fresh?: true;
   /** The name it started under when not its own: Alpha Ceph, in Hive mode (decision 686). */
   name?: string;
+  /** It started without limits (NU12, decision 1396): its tools and mode are kept by a wake. */
+  free?: true;
   started: string;
 }
 
@@ -151,6 +161,8 @@ export interface PageAgentContext {
   name: string;
   /** What it is called now: `hiveName` while Hive mode is on (decision 687), else `name`. */
   called: () => Promise<string>;
+  /** Whether the person keeps limits on it (NU12); without one to say, they do. */
+  limits: () => Promise<boolean>;
   /** Symbiote's MCP server (MC1): its bridge, told who calls and where `symbiote view` is. */
   /** Symbiote's MCP server (MC1): its bridge, and Nucleus's key in its environment (SC1). */
   symbioteServer: { command: string; args: string[]; env?: Record<string, string> } | undefined;

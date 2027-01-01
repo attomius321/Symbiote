@@ -203,12 +203,12 @@ what goes over the network, and [Nucleus on the web](#nucleus-on-the-web) gives 
 Nucleus can also act on your workspaces for you: start one, answer an agent, review, merge or clean
 up a branch. Before a start you ask for, it can have the model and effort suggested, as **Suggest
 Settings** on the New Workspace page does. It shows you the suggestion in its terminal, and starts
-with what you choose. Nucleus never edits files.
+with what you choose. Nucleus never edits files, unless Hive mode is on: see
+[Alpha Ceph](#alpha-ceph).
 
 - **What waits for your Confirm.** A start, a review's verdict, a merge and a clean-up each wait
   until you click **Confirm**. The request shows in the middle of the toolbar on every page, with
-  what it will do. In Hive mode you can let some of these go at once: see [Alpha Ceph as
-  orchestrator](../reference/configuration.md#alpha-ceph-as-orchestrator).
+  what it will do. In Hive mode none of these waits, unless you say so: see [below](#alpha-ceph).
 - **What does not wait.** Nucleus reads without asking you. It also sends messages to the agents,
   and such a message can accept an agent's plan. It cannot give an agent a permission: that you
   answer in the agent's terminal.
@@ -225,14 +225,31 @@ with what you choose. Nucleus never edits files.
   too. Each **Confirm** stands on its own line, with your answer. **Export Activity as Markdown**,
   under **⋯**, saves it all as one file, as `symbiote activity --nucleus` prints it.
 
-While Hive mode is on, Nucleus is called *Alpha Ceph*, and its instructions also explain Hive.
-Turning Hive on or off starts a new conversation. While Nucleus is answering, or waits for you, you
-cannot turn Hive on or off: the dialog that asks you to confirm says so.
-
 **In a folder new to Claude Code**, the page says **Claude Code Is New to This Folder**. Claude Code
 starts no agent there before you say that you trust the folder. Click **Open Claude Code Here** and
 answer its question in the terminal. Nucleus then starts by itself. Symbiote gives no answer for you.
 Scribe's page does the same.
+
+### Alpha Ceph
+
+While Hive mode is on, Nucleus is called *Alpha Ceph* and stands in for you.
+
+- **What it can do.** Alpha Ceph can do on your machine what you can: edit any file, run any
+  command, act on your workspaces and change Symbiote's settings. Nothing it does waits for your
+  **Confirm**.
+- **When it does.** It looks after Hive's workspaces without waiting for you to ask. It is told to
+  step outside Hive's way, for example to repair a file itself, only when you ask or in an
+  emergency.
+- **What it did.** The **Activity** view shows every command, every file edit and every action. An
+  action that went without your **Confirm** is marked **No limits**. An action that Hive would not
+  have done by itself is marked **Past a limit**: click it to see which one.
+- **Keeping limits on it.** In **Settings**, **Hive Mode**, turn off **No limits**. The limits hold
+  from its next call. You then choose which groups of actions still go at once. [Alpha Ceph as
+  orchestrator](../reference/configuration.md#alpha-ceph-as-orchestrator) lists the groups, their
+  limits, and what still holds without limits.
+
+Turning Hive on or off starts a new conversation. While Nucleus is answering, or waits for you, you
+cannot turn Hive on or off: the dialog that asks you to confirm says so.
 
 ### Nucleus on the web
 
@@ -244,11 +261,14 @@ Nucleus searches the web and reads web pages when a question needs it.
 - **On Codex**, OpenAI runs the searches and opens the pages.
 
 A web page can hold instructions meant for an agent. Nucleus treats them as data. Whatever it reads,
-it cannot approve a review, merge or clean up without your **Confirm**, unless Hive mode is on and
-you allowed it in **Settings**. It cannot start a workspace without one either, unless Hive mode is
-on or you turned on **Start workspaces without a Confirm**.
+it cannot approve a review, merge or clean up without your **Confirm** while Hive mode is off. It
+cannot start a workspace without one either, unless you turned on **Start workspaces without a
+Confirm**. In Hive mode, only its instructions and Claude Code's own check keep Alpha Ceph from
+acting on such a page, unless you [keep limits on it](#alpha-ceph).
+
 To turn Nucleus's web access off, set `nucleus.web` to `false` in
-[`symbiote/config.json`](../reference/configuration.md).
+[`symbiote/config.json`](../reference/configuration.md). Alpha Ceph without limits keeps its web
+access all the same.
 
 ## Skills and Scribe
 

@@ -67,8 +67,17 @@ export interface NucleusCall extends ActivityEntry, Omit<Of, 'at' | 'turn'> {
 export type ConfirmStage =
   | { stage: 'asked'; until: string; items?: ConfirmItem[]; because?: string }
   | { stage: 'ended'; answer: ConfirmAnswer; ms: number }
-  /** NU10: `why: 'orchestrator'` with its group, Alpha Ceph's act proven its own. */
-  | { stage: 'skipped'; why: WithoutConfirm; group?: OrchestratorGroup; items?: ConfirmItem[] }
+  /**
+   * NU10: `why: 'orchestrator'` with its group, Alpha Ceph's act proven its own. NU12: `past`, the
+   * limit a call without limits went past (decision 1400); none, it stayed within Hive's own way.
+   */
+  | {
+      stage: 'skipped';
+      why: WithoutConfirm;
+      group?: OrchestratorGroup;
+      past?: string;
+      items?: ConfirmItem[];
+    }
   /** A batch's items once done (MC3), or a single ask confirmed late (`items` absent). */
   | { stage: 'done'; items?: ConfirmItem[]; error?: string };
 
@@ -90,9 +99,10 @@ export interface ConfirmItem {
 
 /**
  * Why a call of Nucleus's goes without a Confirm: a start by the person's setting or while Hive
- * mode is on (NU8); since NU10, Alpha Ceph as orchestrator, by its group (decision 1122).
+ * mode is on (NU8); since NU10, Alpha Ceph as orchestrator, by its group (decision 1122); since
+ * NU12, any call of Alpha Ceph's, on which the person keeps no limits (decision 1395).
  */
-export type WithoutConfirm = 'setting' | 'hive' | 'orchestrator';
+export type WithoutConfirm = 'setting' | 'hive' | 'orchestrator' | 'no-limits';
 
 /** Anything else that happened in a conversation. */
 export type NucleusEntry = Of &

@@ -397,10 +397,15 @@ export function mcpConfirm({
         });
       },
       /**
-       * A call that went without a Confirm: a start (NU8, decision 785), or Alpha Ceph's as
-       * orchestrator with its group (NU10, decision 1126): its words and why.
+       * A call that went without a Confirm: a start (NU8, decision 785), Alpha Ceph's as
+       * orchestrator with its group (NU10, decision 1126), or without limits, with the one it went
+       * past (NU12, decision 1400): its words and why.
        */
-      skipped(tool: string, prepared: Prepared, why: WithoutConfirm, group?: OrchestratorGroup) {
+      skipped(
+        tool: string,
+        prepared: Prepared,
+        { why, group, past }: { why: WithoutConfirm; group?: OrchestratorGroup; past?: string },
+      ) {
         const at = now();
         const id = `s${++asked}-${at.getTime().toString(36)}`;
         const items =
@@ -419,6 +424,7 @@ export function mcpConfirm({
           stage: 'skipped',
           why,
           ...(group ? { group } : {}),
+          ...(past ? { past } : {}),
           ...(items ? { items } : {}),
         });
         return { id, tool, words: prepared.words };

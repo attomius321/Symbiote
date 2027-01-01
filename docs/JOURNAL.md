@@ -561,3 +561,4 @@ merge commit.
 - 2026-12-31 [Fix: two sizes of text, a workspace's bin, and what else was crooked after V119](journal/fix-look-pass.md)
 - 2026-12-31 [Fix: Hive's reviewer works in the workspace's own folder, and "could not run" is not "no defect"](journal/fix-hive-review-in-place.md)
 - 2026-12-31 [Fix: a night in Hive mode stops only for what needs a person](journal/fix-hive-night-problems.md)
+- 2026-12-31 [NU12 — Alpha Ceph without limits](journal/nu12-no-limits.md)

@@ -604,6 +604,7 @@ describe('Alpha Ceph keeps one wait running (decision 1373)', () => {
     list: WorkspaceSummary[],
     over: {
       hive?: boolean;
+      limits?: boolean;
       groups?: Partial<typeof ALL_OFF>;
       agent?: 'claude' | 'codex';
       now?: () => Date;
@@ -611,7 +612,8 @@ describe('Alpha Ceph keeps one wait running (decision 1373)', () => {
   ) {
     // A copy: `setWorkspaces` changes the list it was given.
     const fake = fakes({ workspaces: [...list], merges: [] });
-    const { agent = 'claude', hive = true, groups = { agents: true }, now } = over;
+    const { agent = 'claude', hive = true, limits = true, now } = over;
+    const { groups = { agents: true } } = over;
     const services: McpServices = {
       ...fake.services,
       nucleus: {
@@ -624,6 +626,7 @@ describe('Alpha Ceph keeps one wait running (decision 1373)', () => {
           }),
       },
       orchestrator: {
+        limits: () => Promise.resolve(limits),
         groups: () => Promise.resolve({ ...ALL_OFF, ...groups }),
         hive: () => Promise.resolve(null),
         paused: () => Promise.resolve(null),
@@ -708,6 +711,13 @@ describe('Alpha Ceph keeps one wait running (decision 1373)', () => {
       const { mcp } = await told(...args);
       expect(await mcp.watch(session, false), what).toEqual({});
     }
+  });
+
+  it('asks for the wait without limits too, whatever the groups say (NU12, decision 1395)', async () => {
+    const free = await told(WORKS, { limits: false, groups: {} });
+    expect((await free.mcp.watch('s-1', false)).ask).toContain('Call wait now');
+    const held = await told(WORKS, { limits: true, groups: {} });
+    expect(await held.mcp.watch('s-1', false)).toEqual({});
   });
 
   it('asks nothing while a wait of its runs, whoever else waits', async () => {

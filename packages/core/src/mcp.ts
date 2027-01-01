@@ -81,7 +81,7 @@ export interface McpAnswer {
 export const ORCHESTRATOR_GROUPS = ['agents', 'merges', 'verdicts', 'cleanups', 'marks'] as const;
 export type OrchestratorGroup = (typeof ORCHESTRATOR_GROUPS)[number];
 
-/** Each group on or off: the person's choice, all off by default. */
+/** Each group on or off: the person's choice, all off by default; it counts while they keep limits. */
 export type OrchestratorGroups = Record<OrchestratorGroup, boolean>;
 
 /**
@@ -91,15 +91,16 @@ export type OrchestratorGroups = Record<OrchestratorGroup, boolean>;
 export type OrchestratorProof =
   { proven: true; pid: number; session: string } | { proven: false; why: string };
 
-/** `GET /api/hive/orchestrator`: the groups, whether Hive is on, whether calls are proven now. */
+/**
+ * `GET /api/hive/orchestrator`: whether the person keeps limits on Alpha Ceph (NU12), the groups
+ * that count then, whether Hive is on, whether calls are proven now.
+ */
 export interface OrchestratorState {
+  limits: boolean;
   groups: OrchestratorGroups;
   hive: boolean;
   proof: OrchestratorProof;
 }
 
-/** `POST /api/hive/orchestrator`: one group on or off. */
-export interface OrchestratorChange {
-  group: OrchestratorGroup;
-  on: boolean;
-}
+/** `POST /api/hive/orchestrator`: limits put on Alpha Ceph or taken off (NU12), or one group. */
+export type OrchestratorChange = { limits: boolean } | { group: OrchestratorGroup; on: boolean };

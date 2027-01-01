@@ -409,10 +409,40 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
           'how many restarts each kind of stop gets without your Confirm, as “1 restart”: hive.restarts, 1 unless set',
       },
       {
+        name: 'acts',
+        about:
+          'what it may do by itself, and when: the prompt Alpha Ceph without limits, or with ' +
+          'limits while you keep them',
+      },
+      {
         name: 'queue',
         about: 'the prompt Issue queue while the label watch is on; else its line goes',
       },
     ],
+    max: MAX_START,
+  },
+  'hive.limits': {
+    group: 'Hive',
+    title: 'Alpha Ceph with limits',
+    about:
+      'What {acts} becomes in Alpha Ceph’s Hive text while you keep limits on it: what it does ' +
+      'where Hive stopped, by the groups you turned on, and what it leaves to you.',
+    placeholders: [
+      {
+        name: 'restarts',
+        about: 'how many restarts each kind of stop gets without your Confirm, as “1 restart”',
+      },
+    ],
+    max: MAX_START,
+  },
+  'hive.free': {
+    group: 'Hive',
+    title: 'Alpha Ceph without limits',
+    about:
+      'What {acts} becomes in Alpha Ceph’s Hive text while you keep no limits on it: that it acts ' +
+      'for you, when it steps outside Hive’s way, and what it does not do unless you ask. Its ' +
+      'tools do not hold it to this: this text alone does.',
+    placeholders: [],
     max: MAX_START,
   },
   'hive.queue': {

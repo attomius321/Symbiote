@@ -336,8 +336,9 @@ export interface PageSessionOptions {
   /** Its instructions (V50, decision 383): appended to the system prompt, kept by a wake. */
   instructions?: string;
   settings: string;
-  tools: readonly string[];
-  permissionMode: 'dontAsk' | 'default';
+  /** Its tools; 'all', Claude Code's own set (no `--tools`): Alpha Ceph without limits (NU12). */
+  tools: readonly string[] | 'all';
+  permissionMode: 'dontAsk' | 'default' | 'auto';
   /** Its MCP servers' file (`--mcp-config`, MC1): Nucleus's, Symbiote's; none otherwise. */
   mcpConfig?: string;
   /** Folders outside `cwd` it works in too (`--add-dir`; Scribe's skill library, SK1). */
@@ -359,9 +360,11 @@ export interface ClaudeCode {
   /**
    * Starts a page's agent as a background session in `cwd`: Nucleus (V35, decision 236), read tools
    * and Bash, nothing asked (`dontAsk`); Scribe (V41, decision 275), Write and Edit too, in
-   * `default`, where Claude Code asks before a write into `.claude`. Every tool through the gate in
-   * `settings`, no MCP server. A wake keeps all of it (V35 spike). Without a prompt the session
-   * waits for its first, typed in its terminal (V50). Its words when it does not start.
+   * `default`, where Claude Code asks before a write into `.claude`; Alpha Ceph without limits
+   * (NU12, decision 1396), every tool in `auto`, where Claude Code's own check decides. Every tool
+   * through the gate in `settings`, no MCP server. A wake keeps all of it (V35 spike). Without a
+   * prompt the session waits for its first, typed in its terminal (V50). Its words when it does not
+   * start.
    */
   startPageAgent(
     request: PageSessionOptions & {
@@ -501,8 +504,7 @@ export function claudeCode(
   const pageFlags = async (of: PageSessionOptions) => [
     '--name',
     of.name,
-    '--tools',
-    of.tools.join(','),
+    ...(of.tools === 'all' ? [] : ['--tools', of.tools.join(',')]),
     ...(await permission(of.permissionMode)),
     '--strict-mcp-config',
     ...(of.mcpConfig ? ['--mcp-config', of.mcpConfig] : []),

@@ -416,6 +416,33 @@ describe('startFromIssue: an issue in the queue (fix/alpha-ceph-follows-hive, de
     }
   });
 
+  it('lets an agent past the queue and a hold it was told of, never one it was not (NU12, decision 1400)', async () => {
+    const held = recordOf({ held: ['new-dependency'] });
+    const { service, started } = starter({ queued: true, record: held });
+    const past = await service.kept(3);
+    expect(past).toEqual([
+      QUEUED.split('. Do not')[0],
+      'Issue #3 is held for the person: it adds or replaces a dependency',
+    ]);
+    // The queue alone known: the hold still refuses it.
+    expect(
+      (await refusal(service.start(3, { by: 'nucleus', past: past.slice(0, 1) }))).message,
+    ).toContain('is held for the person');
+    expect(started).toEqual([]);
+    await service.start(3, { by: 'nucleus', past });
+    expect(started).toHaveLength(1);
+    expect(started[0]).toMatchObject({ via: 'nucleus' });
+    // Changed since and held only now: refused, for it did not know.
+    const changed = starter({ hash: 'b'.repeat(64), again: held });
+    const known = await changed.service.kept(3);
+    expect(known).toEqual([]);
+    expect(
+      (await refusal(changed.service.start(3, { by: 'nucleus', past: known }))).message,
+    ).toContain('is held for the person');
+    // An issue nobody classified has nothing that keeps it but that.
+    expect(await starter({ record: null }).service.kept(3)).toEqual([]);
+  });
+
   it('records a start by the queue on its issue: queue: true; never one by the page or Nucleus', async () => {
     const byQueue = starter();
     await byQueue.service.start(3, { by: 'hive' });

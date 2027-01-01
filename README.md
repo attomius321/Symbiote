@@ -244,9 +244,13 @@ checkout and the workspaces' worktrees, and it searches the web.
 
 Nucleus can also act for you: start a workspace, answer an agent, and review, merge or clean up a
 branch. It never edits files. It sends messages to the agents without asking you, and a message can
-accept an agent's plan. Each of its other actions waits until you click **Confirm**. In Hive mode,
-Nucleus is called Alpha Ceph. It also starts workspaces without asking, and does what you allow it in
-**Settings**, **Hive Mode**.
+accept an agent's plan. Each of its other actions waits until you click **Confirm**.
+
+In Hive mode, Nucleus is called Alpha Ceph and stands in for you. It can do on your machine what you
+can: edit files, run commands and change Symbiote's settings, without asking. It is told to step
+outside Hive's way only when you ask or in an emergency. To keep limits on it, turn off **No
+limits** in **Settings**, **Hive Mode**. See [Alpha Ceph as
+orchestrator](docs/reference/configuration.md#alpha-ceph-as-orchestrator).
 
 ![Nucleus's page: asked what waits for you, it lists six workspaces in the order it would take them](docs/images/nucleus.png)
 

@@ -131,6 +131,11 @@ export interface PageAgentOptions {
   terminals?: Terminals;
   /** Whether Hive mode is on (V82): a spec with `hiveName` is called so meanwhile (decision 687). */
   hive?: () => Promise<boolean>;
+  /**
+   * Whether the person keeps limits on it (NU12, decision 1397), for a spec with `free`; without
+   * this, or one that fails, they do.
+   */
+  limits?: () => Promise<boolean>;
   /** The folder Claude Code does not trust (`claude-trust.ts`); null when it does, or not known. */
   trust?: () => Promise<string | null>;
   /** How long a session a message just stopped is left before it is woken (decision 1362); 1 s. */
@@ -161,6 +166,7 @@ export function pageAgent(
     bridge,
     terminals,
     hive,
+    limits,
     trust = () => Promise.resolve(null),
     settleMs = SETTLE_MS,
     nucleusKey,
@@ -252,6 +258,7 @@ export function pageAgent(
     settleMs,
     name,
     called,
+    limits: () => limits?.().catch(() => true) ?? Promise.resolve(true),
     symbioteServer,
     codexTools,
     codexAt,
@@ -590,8 +597,9 @@ export function pageAgent(
         const agent = await claude();
         if (!agent) throw new PageAgentRefused('Claude Code is not installed', 409);
         // A session that wakes reads its settings file again, and does not start without it.
-        await settingsFile(where, record.name ?? name);
-        await mcpFile(where);
+        const free = record.free === true;
+        await settingsFile(where, record.name ?? name, free);
+        await mcpFile(where, free);
         // `attach` to an ID Claude Code does not know exits 0, saying "No job matching…".
         const session = findPageAgentSession(record, (await agent.sessions()) ?? []);
         if (!session?.id) {

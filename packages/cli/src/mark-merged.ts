@@ -28,7 +28,7 @@ export interface MarkedConfig {
 }
 
 /** The commit's subject unless `merged.message` names another (CLAUDE.md's workflow). */
-const MESSAGE = 'Docs: merged';
+export const MARKED_MESSAGE = 'Docs: merged';
 
 /** Most of the commands' output a commit's body keeps, in lines. */
 const MAX_BODY_LINES = 200;
@@ -50,7 +50,7 @@ export function readMarkedConfig(root: string): MarkedConfig | null {
   const commands = listed.filter((c): c is string => typeof c === 'string' && c.trim() !== '');
   if (commands.length === 0) return null;
   const message =
-    typeof v.message === 'string' && v.message.trim() !== '' ? v.message.trim() : MESSAGE;
+    typeof v.message === 'string' && v.message.trim() !== '' ? v.message.trim() : MARKED_MESSAGE;
   return { commands, message };
 }
 

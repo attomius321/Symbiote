@@ -118,13 +118,21 @@ An entry Hive queues has `by: 'hive'` (HV4). Every other entry is merged as abov
   `hive.issues.lands` instead, a request unless set to `queue` (HV10c, decision 1016); its
   request's description starts with `Closes #<n>.`.
 
-## Alpha Ceph's merges without a Confirm (NU10)
+## Alpha Ceph's merges without a Confirm (NU10, NU12)
 
-While Hive is on, the person can let Alpha Ceph act on merges without a **Confirm**: Settings →
-Hive Mode, **Alpha Ceph as orchestrator**, **Merges** (and **Verdicts** for `finish_review`). A call
-goes at once only when the kernel proves it comes from Alpha Ceph's own process
-(`nucleus-proof.ts`, decision 1118), and only for an entry of a workspace Hive drives. Each tool
-keeps a limit (`mcp-limits.ts`, decision 1124); past it, the call asks and the ask says why:
+While Hive is on, Alpha Ceph acts on every merge without a **Confirm** (NU12, decision 1395), unless
+the person keeps limits on it: Settings → Hive Mode, **Alpha Ceph as orchestrator**, **No limits**
+off. A call goes at once only when the kernel proves it comes from Alpha Ceph's own process
+(`nucleus-proof.ts`, decision 1118). Each tool has a limit (`mcp-limits.ts`, decision 1124), and an
+entry of a workspace that Hive does not drive is past it:
+
+- **Without limits**, a call within its limit is Hive's own act, as below. Past it, the call does
+  what the person's Confirm would have done, and its answer and its record name the limit (`past`,
+  1400). An approval past its limit is queued as the person's is, not as Hive's.
+- **With limits**, a call within its limit goes at once only with its group on, **Merges** (and
+  **Verdicts** for `finish_review`). Past it, the call asks and the ask says why.
+
+The limits:
 
 - **An approval or `queue_merge`**: only where Hive stopped the workspace, at the commit its check
   passed on (its record's `checked` is the branch's tip), which its running reviewer did not ask to
@@ -134,7 +142,8 @@ keeps a limit (`mcp-limits.ts`, decision 1124); past it, the call asks and the a
 - **`land_merge`**: a `ready` entry.
 - **`merge_resolution`**: approving the merger agent's resolution only once its check passed;
   asking the merger again at once. This is the one case where a resolution lands without the
-  person's review (amends 147 and 242 while Hive is on and the group is on).
+  person's review with limits on (amends 147 and 242 while Hive is on and the group is on).
+  Without limits one whose check has not passed lands too, as past a limit.
 - **`recheck_merge`, `retry_merge`**: once for each entry and approved commit, counted while
   `symbiote view` runs.
 - **`remove_merge`**: a `failed` or `landed` entry; never one Hive or the queue works on.
@@ -275,6 +284,7 @@ when a later decision or a fix changed it.
 | 991–992 | An MCP approval queues its merge in the same Confirm; `queue_merge` approves an unapproved tip first | MC3 |
 | 1016 | A workspace from an issue lands by `hive.issues.lands`: a request by default, whatever `hive.lands` says (amends 788) | [HV10](../plan/hv10-workspace-from-issue.md) |
 | 1118, 1122–1125 | While Hive is on, Alpha Ceph's proven calls act on a Hive workspace's merges without a Confirm, within each tool's limit; its approvals are queued as Hive's; a resolution lands without the person only once its check passed | [NU10](../plan/nu10-alpha-ceph-orchestrator.md) |
+| 1395, 1400 | Without limits, the default, that holds with no group turned on, and a call past its tool's limit does what the person's Confirm would have, its answer and its record naming the limit | [NU12](../plan/nu12-no-limits.md), amends 1122–1124 |
 | 1017, 1065 | A workspace from an issue: `Closes #n.` first in its request's description; `Closes #n` the body of every merge commit the queue makes of it; the subject unchanged; a fast-forward closes nothing | HV10 |
 | 1088 | A Hive entry is `landed` only with its push answered: `landed` and `pushed` in one write | [the push fix](../plan/fix-queue-landing-push.md), amends 768 |
 | 1089 | Hive lands again only a `ready` its checkout refused ("was not moved"); a second landing of an entry while one runs is refused | the push fix, narrows 770 |

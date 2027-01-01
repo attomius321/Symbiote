@@ -117,7 +117,7 @@ export function writerHosts(
 }
 
 /** A host Claude Code's `allowedDomains` takes: a name, `*.` before one, an optional port. */
-const HOST =
+export const HOST =
   /^(?:\*\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?::\d{1,5})?$/;
 
 /** `hive.sandbox.allowedDomains` (decision 1052): its hosts, lowercase, once each. */

@@ -54,6 +54,7 @@ export type Need =
   | 'monitor'
   | 'marks'
   | 'setup'
+  | 'symbioteSettings'
   | 'issueClassifier'
   | 'issueStart';
 
@@ -81,6 +82,8 @@ export interface ToolSpec {
   annotations: ToolAnnotations;
   /** Waits for the person's Confirm (decision 360). */
   asks?: true;
+  /** Alpha Ceph's alone (NU12): Nucleus's while Hive mode is on, unknown to anyone else. */
+  alphaCeph?: true;
 }
 
 /** A tool that reads, one that acts, and one that removes something. */
@@ -96,7 +99,7 @@ export const ASKS =
   " Waits for the person's Confirm in Symbiote, 10 minutes at most; unanswered, it stays on their Symbiote bar for 24 hours, to confirm later. Nothing is done without it.";
 
 /** Why a start goes without a Confirm (NU8): the person's setting, or Hive mode. */
-export type StartWithoutConfirm = Exclude<WithoutConfirm, 'orchestrator'>;
+export type StartWithoutConfirm = Extract<WithoutConfirm, 'setting' | 'hive'>;
 
 /** What `start_workspace` says in ASKS's place when Nucleus's start goes without a Confirm (NU8). */
 export const STARTS_AT_ONCE: Record<StartWithoutConfirm, string> = {
@@ -115,14 +118,16 @@ export const GROUP_NAMES: Record<OrchestratorGroup, string> = {
 };
 
 /** Where the person sets how many restarts go without a Confirm (decisions 1359, 1370). */
-export const RESTARTS_SETTING = 'Settings → Hive Mode → Limits, Restarts without you';
+export const RESTARTS_SETTING =
+  'Settings → Hive Mode → Alpha Ceph as orchestrator, Restarts without you';
 
 /**
  * What each orchestrated tool does at once, its limit (decision 1124), as its description says;
- * `{times}`: the person's restarts for each kind of stop (1370).
+ * `{times}`: the person's restarts for each kind of stop (1370); `{others}`: what becomes of those
+ * of several that are past it.
  */
 const AT_ONCE_LIMITS: Record<string, string> = {
-  restart_agent: `on a workspace Hive stopped, {times} for each kind of stop, never past a budget, sandbox, landing or closed-request stop, nor while Hive's usage pause holds`,
+  restart_agent: `on a workspace Hive stopped{times}, never past a budget, sandbox, landing or closed-request stop, nor while Hive's usage pause holds`,
   queue_merge:
     "for a workspace Hive stopped, at the commit its check passed on and its running reviewer did not ask to change, queued as Hive's",
   finish_review:
@@ -134,8 +139,8 @@ const AT_ONCE_LIMITS: Record<string, string> = {
   recheck_merge: 'for a merge of a workspace Hive drives, once for each merge and commit',
   remove_merge: 'for a failed or landed merge of a workspace Hive drives',
   clean_workspace:
-    'for workspaces Hive drives that are merged, landed in the branch they started from, or answered with no commit (of several, only the others wait for the person); never with unmerged: true',
-  mark_merged: 'as described',
+    'for workspaces Hive drives that are merged, landed in the branch they started from, or answered with no commit{others}; never with unmerged: true',
+  start_from_issue: "for an issue neither held for the person nor in Hive's issue queue",
 };
 
 const timesWords = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `up to ${n} times`);
@@ -145,7 +150,32 @@ const timesWords = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `up to
  * while Hive is on (NU10, decision 1127); `restarts`, the person's for each kind of stop.
  */
 export const actsAtOnce = (name: string, group: OrchestratorGroup, restarts: number) =>
-  ` Acts at once, without the person's Confirm, ${(AT_ONCE_LIMITS[name] ?? 'as described').replace('{times}', timesWords(restarts))}: Hive mode is on and they turned on Alpha Ceph as orchestrator → ${GROUP_NAMES[group]}. Otherwise it waits for the person's Confirm in Symbiote, 10 minutes at most, and its answer says why. Say first in one line what you do.`;
+  ` Acts at once, without the person's Confirm, ${(AT_ONCE_LIMITS[name] ?? 'as described')
+    .replace('{times}', `, ${timesWords(restarts)} for each kind of stop`)
+    .replace(
+      '{others}',
+      ' (of several, only the others wait for the person)',
+    )}: Hive mode is on and they turned on Alpha Ceph as orchestrator → ${GROUP_NAMES[group]}. Otherwise it waits for the person's Confirm in Symbiote, 10 minutes at most, and its answer says why. Say first in one line what you do.`;
+
+/** What `start_from_issue` refuses an agent, and not the person (decisions 1061, 1153). */
+const KEPT_ISSUES = ", held for the person, in Hive's issue queue (the queue starts it)";
+
+/**
+ * `name`'s description for a proven Alpha Ceph call while the person keeps no limits on it (NU12,
+ * decision 1400): in ASKS's place that it acts, and where Hive's own way ends, if anywhere.
+ */
+export function actsFreely(name: string, description: string): string {
+  const way = AT_ONCE_LIMITS[name]?.replace('{times}', '').replace('{others}', '');
+  const ends = way
+    ? ` Hive's own way is ${way}; past it, the answer's \`past\` says what it went past.`
+    : '';
+  return description
+    .replace(KEPT_ISSUES, '')
+    .replace(
+      ASKS,
+      ` Acts at once, without the person's Confirm: Hive mode is on, and they keep no limits on Alpha Ceph.${ends} Say first in one line what you do.`,
+    );
+}
 
 const branch = { type: 'string', description: "A workspace's branch, as feature/x" };
 
@@ -337,7 +367,7 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     name: 'start_from_issue',
     annotations: ACTS,
     description:
-      "Starts a Hive workspace from an issue the classifier took on its current text, as Start in Hive on the Issues page: Symbiote builds the brief, the branch (<kind>/<number>-<slug>), the model and the effort from the classifier's decision, classifying the issue again first if it changed. Refused with Hive off, for an issue not taken, held for the person, in Hive's issue queue (the queue starts it), or with a workspace open. Use it for any work from an issue: never copy an issue's text into start_workspace." +
+      `Starts a Hive workspace from an issue the classifier took on its current text, as Start in Hive on the Issues page: Symbiote builds the brief, the branch (<kind>/<number>-<slug>), the model and the effort from the classifier's decision, classifying the issue again first if it changed. Refused with Hive off, for an issue not taken${KEPT_ISSUES}, or with a workspace open. Use it for any work from an issue: never copy an issue's text into start_workspace.` +
       ASKS,
     inputSchema: object(
       {
@@ -529,6 +559,42 @@ export const MCP_TOOLS: readonly ToolSpec[] = [
     }),
     needs: ['marks'],
     asks: true,
+  },
+  {
+    name: 'settings',
+    annotations: READS,
+    description:
+      "Symbiote's settings in this project, as the person's Settings hold them (symbiote/config.json): each key's value where one is set, its default or what holds without one, what it takes, and what it does; the prompts by name. With key, one setting or all under it (hive, hive.issues); a prompt's text only by its whole key. Read it before change_setting.",
+    inputSchema: object({
+      key: {
+        type: 'string',
+        description: 'A key or the start of several: hive.rounds, hive.issues, prompts.hive.start',
+      },
+    }),
+    needs: ['symbioteSettings'],
+    alphaCeph: true,
+  },
+  {
+    name: 'change_setting',
+    annotations: { ...ACTS, idempotentHint: true },
+    description:
+      "Sets one of Symbiote's settings as the person does in Settings: written to symbiote/config.json in the checkout Symbiote runs in, the rest of the file as it was, and not committed. Hive takes it at its next step, a workspace under way too; an agent when it next starts. The answer says what it was, to set it back. Hive mode and the limits on Alpha Ceph are the person's own switches, not among them." +
+      ASKS,
+    inputSchema: object(
+      {
+        key: { type: 'string', description: 'The setting, as settings names it: hive.rounds' },
+        value: {
+          type: ['string', 'number', 'boolean', 'array', 'null'],
+          items: { type: 'string' },
+          description:
+            "Its value, as settings says it takes; a prompt's whole text; null for the default",
+        },
+      },
+      ['key', 'value'],
+    ),
+    needs: ['symbioteSettings'],
+    asks: true,
+    alphaCeph: true,
   },
   {
     name: 'set_up_repository',

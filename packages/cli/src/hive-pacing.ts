@@ -29,7 +29,7 @@ export const USAGE_MAX_AGE_MS = 5 * 60_000;
 export const USAGE_STALE_MS = 15 * 60_000;
 
 /** The most a budget may be: a typo's guard, not a limit anyone reaches. */
-const MAX_BUDGET = 1_000_000;
+export const MAX_BUDGET = 1_000_000;
 
 /** Rounds of a workspace before Hive stops it, without the project's (decision 1358). */
 export const ROUNDS = 5;
@@ -38,7 +38,7 @@ export const ROUNDS = 5;
 export const RESTARTS = 1;
 
 /** The most rounds, and the most restarts, a project may set. */
-const MAX_COUNT = 20;
+export const MAX_COUNT = 20;
 
 /**
  * Hive's limits: `hive.usage.pauseAt` (1–100, or `false`: no pause by usage), `hive.budget`
@@ -61,7 +61,7 @@ export type HivePacingChange = Partial<HivePacingConfig>;
 
 const isPauseAt = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100;
-const isBudget = (value: unknown): value is number =>
+export const isBudget = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_BUDGET;
 const isCount = (value: unknown, least: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= least && value <= MAX_COUNT;

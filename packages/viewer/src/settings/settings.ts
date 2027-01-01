@@ -144,6 +144,8 @@ const REPOSITORY: NavEntry[] = [
     'restarts without you',
     'hive.reviewer.reach',
     'docker',
+    'alpha ceph as orchestrator',
+    'no limits',
   ]),
 ];
 /** Not a prompt's: listed first among the agents, with or without the prompts. */

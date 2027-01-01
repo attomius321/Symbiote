@@ -129,14 +129,36 @@ const HOLD_WORDS: Record<NonNullable<IssueRecord['held']>[number], string> = {
   personal: "its brief names the person's email or a folder of this machine",
 };
 
+/** A start's asker, its base, and what keeps the issue from it that it goes past (`kept`). */
+interface IssueStartHow {
+  by: IssueStartBy;
+  from?: string;
+  /** Alpha Ceph's without limits (NU12, decision 1400): what it was told of, and nothing else. */
+  past?: readonly string[];
+}
+
 /** `startFromIssue`: refusals in words the page shows, else the started workspace. */
 export function issueStarter(ctx: IssueStartContext) {
   /** One start at a time an issue: two clicks start one workspace. */
   const starting = new Set<number>();
 
+  /** That issue `number` is in the label watch's queue, in words; null when it is in none. */
+  async function inTheQueue(number: number): Promise<string | null> {
+    const queued = await ctx.queued?.(number);
+    return queued
+      ? `Issue #${number} is in Hive's issue queue (labelled ${queued.label}): the queue classifies and starts it, one at a time, within hive.issues.atOnce and Hive's usage gate`
+      : null;
+  }
+
+  /** That `record` is held for the person, in words; null when nothing holds it. */
+  const isHeld = (number: number, record: IssueRecord): string | null =>
+    record.held?.length
+      ? `Issue #${number} is held for the person: ${record.held.map((h) => HOLD_WORDS[h]).join('; ')}`
+      : null;
+
   async function start(
     number: number,
-    { by, from }: { by: IssueStartBy; from?: string },
+    { by, from, past = [] }: IssueStartHow,
   ): Promise<WorkspaceStart> {
     if (!(await ctx.hive())) {
       throw new IssueRefused(
@@ -147,10 +169,10 @@ export function issueStarter(ctx: IssueStartContext) {
     // The queue's issue is the queue's to start (decision 1153): an agent's start would pass its
     // order, `hive.issues.atOnce` and the usage gate, and race its start from another process.
     if (by === 'nucleus' || by === 'mcp') {
-      const queued = await ctx.queued?.(number);
-      if (queued) {
+      const queued = await inTheQueue(number);
+      if (queued && !past.includes(queued)) {
         throw new IssueRefused(
-          `Issue #${number} is in Hive's issue queue (labelled ${queued.label}): the queue classifies and starts it, one at a time, within hive.issues.atOnce and Hive's usage gate. Do not start it yourself; the person can, with Start in Hive on the Issues page`,
+          `${queued}. Do not start it yourself; the person can, with Start in Hive on the Issues page`,
           409,
         );
       }
@@ -176,11 +198,9 @@ export function issueStarter(ctx: IssueStartContext) {
     const answer = record.answer;
     if (!answer) throw new IssueRefused(`Issue #${number}'s record holds no answer`, 409);
     // A hold waits for the person's click on the Issues page (decisions 1034, 1061).
-    if (record.held?.length && by !== 'page') {
-      throw new IssueRefused(
-        `Issue #${number} is held for the person: ${record.held.map((h) => HOLD_WORDS[h]).join('; ')}. They start it with Start in Hive on the Issues page`,
-        409,
-      );
+    const held = isHeld(number, record);
+    if (held && by !== 'page' && !past.includes(held)) {
+      throw new IssueRefused(`${held}. They start it with Start in Hive on the Issues page`, 409);
     }
     const open = openWorkspaceOf(await ctx.workspaces(), number, record.forge);
     if (open) {
@@ -237,7 +257,17 @@ export function issueStarter(ctx: IssueStartContext) {
   }
 
   return {
-    async start(number: number, how: { by: IssueStartBy; from?: string }) {
+    /**
+     * What keeps issue `number` from an agent's start, in words: the queue it is in, its hold for
+     * the person. A start that names them as `past` goes past them (NU12, decision 1400).
+     */
+    async kept(number: number): Promise<string[]> {
+      const record = await ctx.classifier.record(number);
+      return [await inTheQueue(number), record ? isHeld(number, record) : null].filter(
+        (words) => words !== null,
+      );
+    },
+    async start(number: number, how: IssueStartHow) {
       if (starting.has(number)) throw new IssueRefused(`Issue #${number} is being started`, 409);
       starting.add(number);
       try {

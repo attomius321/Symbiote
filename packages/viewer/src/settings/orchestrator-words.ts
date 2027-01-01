@@ -1,6 +1,23 @@
-// Alpha Ceph as orchestrator (NU10, decisions 1120, 1121): each group's name and what it does
-// without the person's Confirm while Hive mode is on, as Settings → Hive and the Activity tab say.
-import type { OrchestratorGroup, OrchestratorProof } from '@symbiote/core';
+// Alpha Ceph as orchestrator: whether the person keeps limits on it (NU12, decisions 1395, 1397),
+// and with limits each group's name and what it does without a Confirm while Hive mode is on (NU10,
+// decisions 1120, 1121), as Settings → Hive and the Activity tab say.
+import type { OrchestratorGroup, OrchestratorProof, OrchestratorState } from '@symbiote/core';
+
+/** What Alpha Ceph may do, with limits or without. */
+export const limitsHelp = (limits: boolean): string =>
+  limits
+    ? 'It reads, runs commands that only read, and acts through Symbiote: what is on below without your Confirm, within Hive’s limits, the rest with it.'
+    : 'It can do here what you can: any file and command, every action of Symbiote’s and these settings, with no Confirm. It is told to go outside Hive’s way only when you ask or in an emergency. Its Activity shows every call.';
+
+/** What a save of the switch did, Hive on or off. */
+export function limitsSaved(limits: boolean, { hive }: Pick<OrchestratorState, 'hive'>): string {
+  if (!hive) {
+    return `Saved. Alpha Ceph has ${limits ? 'these' : 'no'} limits once Hive mode is on.`;
+  }
+  return limits
+    ? 'Saved. The limits hold from Alpha Ceph’s next call.'
+    : 'Saved. Nothing Alpha Ceph does through Symbiote waits for you now. A conversation that started with limits gets every tool with New Conversation, on its page.';
+}
 
 /** The groups in Settings' order. */
 export const GROUPS: readonly OrchestratorGroup[] = [

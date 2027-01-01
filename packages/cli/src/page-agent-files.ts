@@ -48,6 +48,8 @@ export function pageAgentSettings(
     args?: readonly string[];
     activity?: string;
     watch?: string;
+    /** Claude Code's tools it may not use; absent, those that reach the person's sessions. */
+    denies?: readonly string[];
   },
   platform: NodeJS.Platform = process.platform,
   more: Readonly<Record<string, unknown>> = {},
@@ -82,25 +84,28 @@ export function pageAgentSettings(
     const hook = { type: 'command', command: asks, timeout: WATCH_TIMEOUT_SEC };
     hooks.Stop = [...(hooks.Stop ?? []), { hooks: [hook] }];
   }
-  // Besides its gate's refusal: the person's sessions not listed, their routines not run (1078).
-  const permissions = { deny: [...SESSION_TOOLS] };
+  // Besides its gate's refusal: the person's sessions not listed, their routines not run (1078);
+  // without limits, only what would hold its turn until the person answers (NU12, 1398).
+  const permissions = { deny: [...(where.denies ?? SESSION_TOOLS)] };
   return `${JSON.stringify({ ...more, hooks, permissions }, null, 2)}\n`;
 }
 
 /**
  * A page agent's MCP servers' file for Claude Code (MC1): Symbiote's, through its bridge, with
- * Nucleus's key in its environment (SC1).
+ * Nucleus's key in its environment (SC1). `loaded`: its tools are loaded from the start, which
+ * beside Claude Code's whole set they are not (NU12, decision 1399: 2.1.358 keeps them behind its
+ * tool search, `wait` too).
  */
-export function symbioteMcpConfig(server: {
-  command: string;
-  args: readonly string[];
-  env?: Readonly<Record<string, string>>;
-}): string {
+export function symbioteMcpConfig(
+  server: { command: string; args: readonly string[]; env?: Readonly<Record<string, string>> },
+  { loaded = false }: { loaded?: boolean } = {},
+): string {
   const symbiote = {
     type: 'stdio',
     command: server.command,
     args: server.args,
     ...(server.env ? { env: server.env } : {}),
+    ...(loaded ? { alwaysLoad: true } : {}),
   };
   return `${JSON.stringify({ mcpServers: { symbiote } }, null, 2)}\n`;
 }
@@ -169,6 +174,7 @@ export function pageAgentFiles({
         id: v.id,
         ...(sessionId ? { sessionId } : {}),
         ...level,
+        ...(v.free === true ? { free: true as const } : {}),
         started,
       };
     }
@@ -181,15 +187,16 @@ export function pageAgentFiles({
   /**
    * Nucleus's settings file, written when its text differs or it is gone: a session that wakes reads
    * it again, and does not start without it (V18c spike); `as`, the name the conversation started
-   * under (decision 686). Its path.
+   * under (decision 686), `free`, without limits (NU12). Its path.
    */
-  async function settingsFile(where: ReviewPlace, as: string): Promise<string> {
+  async function settingsFile(where: ReviewPlace, as: string, free: boolean): Promise<string> {
     const path = join(folder(where), spec.settings);
     const text = pageAgentSettings(
       {
         node,
         gate,
-        args: spec.gateArgs(root, where, as),
+        args: spec.gateArgs(root, where, as, free),
+        ...(free && spec.free ? { denies: spec.free.denies } : {}),
         ...(spec.activity ? { activity: join(folder(where), spec.activity) } : {}),
         ...(spec.watches?.(as) ? { watch: viewFile(cacheDir, repo.commonDir) } : {}),
       },
@@ -203,13 +210,14 @@ export function pageAgentFiles({
   /**
    * Its MCP servers' file for Claude Code (MC1), written as the settings file is, before a start
    * and each wake; its path, or undefined for an agent without Symbiote's server. In the cache,
-   * the user's alone (SC1): it holds Nucleus's key; the one `symbiote/` held before goes.
+   * the user's alone (SC1): it holds Nucleus's key; the one `symbiote/` held before goes. `free`:
+   * for a conversation without limits (NU12), beside Claude Code's whole set of tools.
    */
-  async function mcpFile(where: ReviewPlace): Promise<string | undefined> {
+  async function mcpFile(where: ReviewPlace, free: boolean): Promise<string | undefined> {
     if (!spec.mcp || !symbioteServer) return undefined;
     await rm(join(folder(where), spec.mcp.file), { force: true });
     const path = join(mcpFolder(cacheDir, repo.commonDir), spec.mcp.file);
-    const text = symbioteMcpConfig(symbioteServer);
+    const text = symbioteMcpConfig(symbioteServer, { loaded: free });
     if ((await readFile(path, 'utf8').catch(() => null)) !== text) {
       await writeFileWhole(path, text, 0o600);
     }

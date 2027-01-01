@@ -118,7 +118,7 @@ test("Settings' Hive page: the threshold, Hive's pause now, and the budget, in s
   await page.goto(`${symbiote.url}settings?prompt=hive-mode`);
   // Limits' rows on Settings' Hive mode page (V92, decision 870); what a save said, the page's.
   const editor = page.getByRole('region', { name: 'Hive mode' });
-  const part = editor.getByRole('group', { name: 'Limits' });
+  const part = editor.getByRole('group', { name: 'Limits', exact: true });
   const said = editor.getByRole('status');
   const pauseAt = part.getByRole('combobox', { name: 'Pause by usage' });
   await expect(pauseAt).toHaveValue('90');
@@ -157,12 +157,15 @@ test("Settings' Hive page: the threshold, Hive's pause now, and the budget, in s
   await expect(said).toHaveText('Saved. No budget.');
   expect(JSON.parse(readFileSync(config(), 'utf8'))).not.toHaveProperty('hive.budget');
 
-  // The rounds and Alpha Ceph's restarts (1358, 1359): saved when picked, the default as no key.
+  // The rounds and, with limits on Alpha Ceph (NU12), its restarts (1358, 1359): saved when picked,
+  // the default as no key.
   const rounds = part.getByRole('combobox', { name: 'Rounds per workspace' });
   await expect(rounds).toHaveValue('5');
   await rounds.selectOption('8');
   await expect(said).toHaveText('Saved. Hive stops a workspace after 8 rounds.');
-  const restarts = part.getByRole('combobox', { name: 'Restarts without you' });
+  const alpha = editor.getByRole('group', { name: /Alpha Ceph as orchestrator/ });
+  await alpha.getByRole('switch', { name: 'No limits', exact: true }).click();
+  const restarts = alpha.getByRole('combobox', { name: 'Restarts without you' });
   await expect(restarts).toHaveValue('1');
   await restarts.selectOption('5');
   await expect(said).toHaveText(

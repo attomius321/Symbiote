@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type {
   AgentLevels,
   HiveLandingSetting,
@@ -33,7 +33,15 @@ import {
   sinceWords,
 } from './hive-switch.js';
 import { HiveGroup, LevelSelects, useHiveSetting, type Said } from './hive-setting.js';
-import { GROUPS, GROUP_HELP, GROUP_NAMES, proofWords, savedWords } from './orchestrator-words.js';
+import {
+  GROUPS,
+  GROUP_HELP,
+  GROUP_NAMES,
+  limitsHelp,
+  limitsSaved,
+  proofWords,
+  savedWords,
+} from './orchestrator-words.js';
 import {
   Choice,
   Codes,
@@ -142,7 +150,7 @@ export function HivePage({
           </HiveGroup>
           <HiveGroup
             title="Alpha Ceph as orchestrator"
-            note="What it does without your Confirm while Hive is on, within Hive’s limits."
+            note="What it may do while Hive mode is on."
             {...says}
           >
             <Orchestrator />
@@ -441,36 +449,44 @@ function Pacing() {
             ))}
         </select>
       </Row>
-      <Row
-        id="hive-restarts"
-        name="Restarts without you"
-        about="Times Alpha Ceph may start a stopped workspace’s agent again for one kind of stop, with Agents on below. Raise it before you leave Hive alone for a night."
-      >
-        <select
-          aria-labelledby="hive-restarts"
-          value={setting ? String(setting.restarts) : ''}
-          disabled={busy || !setting}
-          onChange={(event) => {
-            const restarts = Number(event.target.value);
-            void save(
-              { restarts },
-              () =>
-                restarts === 0
-                  ? 'Saved. Every restart waits for your Confirm.'
-                  : `Saved. Alpha Ceph restarts an agent up to ${plural(restarts, 'time')} for each kind of stop.`,
-              { what },
-            );
-          }}
-        >
-          {setting &&
-            restartChoices(setting.restarts).map((choice) => (
-              <option key={choice.value} value={choice.value}>
-                {choice.label}
-              </option>
-            ))}
-        </select>
-      </Row>
     </>
+  );
+}
+
+/** How often Alpha Ceph restarts an agent without the person (1359, 1370): with limits only (NU12). */
+function Restarts() {
+  const { setting, busy, save } = useHiveSetting<HivePacingSetting>('/api/hive/pacing');
+  const name = 'Restarts without you';
+  return (
+    <Row
+      id="hive-restarts"
+      name={name}
+      about="Times it may start a stopped workspace’s agent again for one kind of stop, with Agents on. Raise it before you leave Hive alone for a night."
+    >
+      <select
+        aria-labelledby="hive-restarts"
+        value={setting ? String(setting.restarts) : ''}
+        disabled={busy || !setting}
+        onChange={(event) => {
+          const restarts = Number(event.target.value);
+          void save(
+            { restarts },
+            () =>
+              restarts === 0
+                ? 'Saved. Every restart waits for your Confirm.'
+                : `Saved. Alpha Ceph restarts an agent up to ${plural(restarts, 'time')} for each kind of stop.`,
+            { what: name },
+          );
+        }}
+      >
+        {setting &&
+          restartChoices(setting.restarts).map((choice) => (
+            <option key={choice.value} value={choice.value}>
+              {choice.label}
+            </option>
+          ))}
+      </select>
+    </Row>
   );
 }
 
@@ -539,33 +555,64 @@ function ReviewerReach() {
 }
 
 /**
- * Alpha Ceph as orchestrator (NU10, decisions 1120, 1121): what it does without the person's
- * Confirm while Hive is on, by group, all off by default; and whether its calls can be proven its
- * own here (1118), without which every action asks.
+ * Alpha Ceph as orchestrator: no limits, unless the person keeps them on it (NU12, decisions 1395,
+ * 1397); with them, what it does without a Confirm while Hive is on, by group, all off by default
+ * (NU10, 1120, 1121), and how often it restarts an agent; and whether its calls can be proven its own
+ * here (1118), without which every action asks.
  */
 function Orchestrator() {
   const { setting, busy, save } = useHiveSetting<OrchestratorState>('/api/hive/orchestrator');
+  const name = 'No limits';
   return (
     <>
-      {GROUPS.map((group) => (
-        <Row
-          key={group}
-          id={`hive-orchestrator-${group}`}
-          name={GROUP_NAMES[group]}
-          about={GROUP_HELP[group]}
-        >
-          <Switch
-            labelledBy={`hive-orchestrator-${group}`}
-            on={setting?.groups[group] === true}
-            disabled={busy || !setting}
-            onTurn={(on) =>
-              void save({ group, on }, (now) => savedWords(group, on, now.hive), {
-                what: GROUP_NAMES[group],
-              })
-            }
-          />
-        </Row>
-      ))}
+      <Row
+        id="hive-no-limits"
+        name={name}
+        beside={
+          <Help label="About no limits">
+            <p>
+              Claude Code still checks what Alpha Ceph runs, as in your own sessions, and refuses
+              what it finds risky. On Codex the limits always hold.
+            </p>
+            <p>
+              A text that tricks Alpha Ceph, an issue or a web page, would have your access. Turned
+              off, the limits hold from its next call.
+            </p>
+          </Help>
+        }
+        about={setting ? limitsHelp(setting.limits) : <Loading inline>Reading…</Loading>}
+      >
+        <Switch
+          labelledBy="hive-no-limits"
+          on={setting?.limits === false}
+          disabled={busy || !setting}
+          onTurn={(on) =>
+            void save({ limits: !on }, (now) => limitsSaved(now.limits, now), { what: name })
+          }
+        />
+      </Row>
+      {setting?.limits &&
+        GROUPS.map((group) => (
+          <Fragment key={group}>
+            <Row
+              id={`hive-orchestrator-${group}`}
+              name={GROUP_NAMES[group]}
+              about={GROUP_HELP[group]}
+            >
+              <Switch
+                labelledBy={`hive-orchestrator-${group}`}
+                on={setting.groups[group]}
+                disabled={busy}
+                onTurn={(on) =>
+                  void save({ group, on }, (now) => savedWords(group, on, now.hive), {
+                    what: GROUP_NAMES[group],
+                  })
+                }
+              />
+            </Row>
+            {group === 'agents' && <Restarts />}
+          </Fragment>
+        ))}
       <Row
         name="Alpha Ceph’s calls"
         about={setting ? proofWords(setting.proof) : <Loading inline>Reading…</Loading>}

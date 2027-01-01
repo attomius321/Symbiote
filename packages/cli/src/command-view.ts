@@ -28,6 +28,7 @@ import { Diffs, pairKey } from './diffs.js';
 import { Histories, slowListingHint } from './history.js';
 import { gitPage } from './git-page.js';
 import { repoSetup } from './repo-setup.js';
+import { symbioteSettings } from './symbiote-settings.js';
 import { hiveLandingService, hiveRequests, originForge } from './hive-request.js';
 import { issuesService } from './issues.js';
 import { viewIssueClassifier } from './issue-classifier.js';
@@ -267,6 +268,9 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     hivePacing: pacing,
     toCheck: checks.service,
   });
+  // Alpha Ceph as orchestrator (NU10): the person's limits on it (NU12) and its groups; a restart
+  // through Hive's usage gate.
+  const orchestrator = repositoryOrchestrator(repo, cacheDir, { paused: () => pacing.hold() });
   // Nucleus (V35), Alpha Ceph while Hive is on: its key in its bridge's environment alone (SC1,
   // decision 931); its record names the session whose process proves its calls (NU10).
   const nucleusAgent = nucleus(repo, cacheDir, {
@@ -275,6 +279,7 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
     env: ctx.env,
     terminals,
     hive: () => hive.on(),
+    limits: () => orchestrator.limits(),
     trust: () => trust.untrusted(),
     nucleusKey: keys.nucleus,
   });
@@ -478,8 +483,9 @@ export async function view(argv: string[], given: CliContext): Promise<number> {
       // The agents' permission mode, every normal-mode start's first choice (V110).
       agentSetting: agentSettingService(repo.root),
       nucleus: nucleusAgent,
-      // Alpha Ceph as orchestrator (NU10): its groups; a restart through Hive's usage gate.
-      orchestrator: repositoryOrchestrator(repo, cacheDir, { paused: () => pacing.hold() }),
+      orchestrator,
+      // Its settings, for Alpha Ceph to read and set by a tool (NU12).
+      symbioteSettings: symbioteSettings(repo.root),
       skills: skillsService(repo, {
         codexInstalled: async () => (await codexOf()) !== null,
         library,

@@ -44,6 +44,11 @@ export interface PageAgentConversation {
    * 686): its prompt named it so, and it keeps it until New conversation.
    */
   name?: string;
+  /**
+   * It started without limits (NU12, decision 1396): Alpha Ceph with every tool of Claude Code's.
+   * Limits put on it since hold from its next call; taken off, a new conversation has every tool.
+   */
+  free?: true;
 }
 
 /** An agent Nucleus can run, installed here. */

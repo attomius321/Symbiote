@@ -251,7 +251,7 @@ export interface AnswerConfig {
 }
 
 /** A label's name the person set: 1–50 characters, no comma (GitLab splits on commas). */
-const labelName = (value: unknown) =>
+export const labelName = (value: unknown) =>
   typeof value === 'string' &&
   value.trim().length > 0 &&
   value.trim().length <= 50 &&

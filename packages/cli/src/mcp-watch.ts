@@ -156,8 +156,9 @@ export function mcpWatch({
     return started ? earSince(started) : undefined;
   }
 
-  /** Whether the person turned on a group of Alpha Ceph's as orchestrator (NU10). */
+  /** Whether Alpha Ceph acts for the person: without limits (NU12), or by a group (NU10). */
   async function orchestrates(): Promise<boolean> {
+    if ((await services.orchestrator?.limits().catch(() => true)) === false) return true;
     const groups = await services.orchestrator?.groups().catch(() => undefined);
     return !!groups && Object.values(groups).some(Boolean);
   }

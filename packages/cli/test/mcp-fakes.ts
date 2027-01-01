@@ -163,6 +163,8 @@ export function fakes(
     reviewable?: string[];
     /** A start from an issue, or its refusal (HV10b). */
     startFromIssue?: (number: number) => Promise<WorkspaceStart>;
+    /** What keeps an issue from an agent's start: the queue, a hold (NU12). */
+    keptIssue?: string[];
     /** The classifier's record of an issue, or its refusal (HV9c). */
     classify?: (number: number) => Promise<IssueRecord>;
     /** The agents installed, the first the default: Codex alone unless given (V110). */
@@ -376,7 +378,10 @@ export function fakes(
         return Promise.resolve(entry({ id, state: 'landed' }));
       },
       retry: (id: string) => Promise.resolve(entry({ id, state: 'queued' })),
-      recheck: (id: string) => Promise.resolve(entry({ id, state: 'checking' })),
+      recheck: (id: string) => {
+        calls.push(['recheck', id]);
+        return Promise.resolve(entry({ id, state: 'checking' }));
+      },
       mergeCommit: (id: string) => {
         calls.push(['mergeCommit', id]);
         return Promise.resolve(entry({ id, state: 'queued' }));
@@ -387,7 +392,10 @@ export function fakes(
           ? Promise.reject(new MergeRefused('it is merging', 409))
           : Promise.resolve();
       },
-      approve: (id: string) => Promise.resolve(entry({ id, state: 'landed' })),
+      approve: (id: string) => {
+        calls.push(['approve', id]);
+        return Promise.resolve(entry({ id, state: 'landed' }));
+      },
       requestChanges: (id: string, comments: string) => {
         calls.push(['requestChanges', id, comments]);
         return Promise.resolve(entry({ id, state: 'resolving' }));
@@ -404,6 +412,7 @@ export function fakes(
     },
     usage: { report: () => Promise.resolve({ subscriptions: [] }) },
     issueStart: {
+      kept: () => Promise.resolve(options.keptIssue ?? []),
       start: (number, how) => {
         calls.push(['startFromIssue', number, how]);
         if (options.startFromIssue) return options.startFromIssue(number);
