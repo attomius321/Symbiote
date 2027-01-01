@@ -119,6 +119,8 @@ export function stopDetail(data: Data, rounds?: number): string | undefined {
       return 'its landing failed';
     case 'unseen':
       return 'its message was not seen';
+    case 'check':
+      return 'its check fails with nothing changed';
     default:
       return undefined;
   }
@@ -130,6 +132,10 @@ export function pauseWords(reason: unknown): HiveWords {
     return { icon: 'trust', tone: 'you', what: 'Start held: folder not trusted' };
   }
   if (reason === 'unknown') return { icon: 'pause', tone: 'info', what: 'Paused: usage not known' };
+  // Decision 1365.
+  if (reason === 'check') {
+    return { icon: 'pause', tone: 'info', what: 'Paused: its check fails with nothing changed' };
+  }
   return { icon: 'pause', tone: 'info', what: 'Paused for usage' };
 }
 
@@ -167,7 +173,14 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
     }
     case 'check':
       return data.ok === true
-        ? { icon: 'check', tone: 'ok', what: 'Check passed' }
+        ? {
+            icon: 'check',
+            tone: 'ok',
+            what: 'Check passed',
+            ...(number(data, 'back')
+              ? { detail: 'nothing had changed, its round is given back' }
+              : {}),
+          }
         : {
             icon: 'check',
             tone: 'fail',
@@ -199,12 +212,18 @@ export function hiveWords(kind: string, data: Data = {}): HiveWords | null {
         };
       }
       if (data.verdict === 'changes' && unproven > 0) {
-        const why = unproven === 1 ? 'its test could not run' : 'tests could not run';
+        const why = unproven === 1 ? 'its test gave no answer' : 'tests gave no answer';
         const what = `${plural(unproven, 'defect')} not proven: ${why}`;
         return { icon: 'bug', tone: 'idle', what };
       }
       if (data.verdict === 'approved') {
-        return { icon: 'review', tone: 'ok', what: 'Review passed: no defect proven' };
+        const minor = number(data, 'minor') ?? 0;
+        return {
+          icon: 'review',
+          tone: 'ok',
+          what: 'Review passed: no defect proven',
+          ...(minor > 0 ? { detail: `${plural(minor, 'small one')} left` } : {}),
+        };
       }
       return { icon: 'review', tone: 'fail', what: 'Review failed' };
     }

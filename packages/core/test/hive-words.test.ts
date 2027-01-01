@@ -52,12 +52,17 @@ describe("Hive's words", () => {
       detail: '1 more not proven',
     });
     expect(said({ verdict: 'changes', kept: 0, unproven: 1 })).toEqual({
-      ...{ icon: 'bug', tone: 'idle', what: '1 defect not proven: its test could not run' },
+      ...{ icon: 'bug', tone: 'idle', what: '1 defect not proven: its test gave no answer' },
     });
     expect(said({ verdict: 'changes', kept: 0, unproven: 3 })?.what).toBe(
-      '3 defects not proven: tests could not run',
+      '3 defects not proven: tests gave no answer',
     );
     expect(said({ verdict: 'approved', kept: 0 })?.what).toBe('Review passed: no defect proven');
+    // Named, and not sent to the writer (decision 1393).
+    expect(said({ verdict: 'approved', kept: 0, minor: 2 })).toEqual({
+      ...{ icon: 'review', tone: 'ok', what: 'Review passed: no defect proven' },
+      detail: '2 small ones left',
+    });
     expect(said({ verdict: 'failed', kept: 0 })?.what).toBe('Review failed');
   });
 
@@ -70,6 +75,19 @@ describe("Hive's words", () => {
     expect(wireWords(hiveWords('stuck', { stop: 'sandbox', note }) ?? { what: '' })).toBe(
       'Stopped · a host refused',
     );
+  });
+
+  it('says a check held on a commit it failed on before, and the round its pass gives back', () => {
+    expect(hiveWords('paused', { reason: 'check' })).toEqual({
+      ...{ icon: 'pause', tone: 'info', what: 'Paused: its check fails with nothing changed' },
+    });
+    expect(hiveWords('check', { ok: true, back: 1 })).toEqual({
+      ...{ icon: 'check', tone: 'ok', what: 'Check passed' },
+      detail: 'nothing had changed, its round is given back',
+    });
+    expect(hiveWords('check', { ok: true })).toEqual({
+      ...{ icon: 'check', tone: 'ok', what: 'Check passed' },
+    });
   });
 
   it('leaves out what Hive writes for its own bookkeeping', () => {

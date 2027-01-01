@@ -28,6 +28,7 @@ import { PromptRefused } from './prompts.js';
 import { writeConfig } from './config-write.js';
 import { prepareSymbioteFolder, reviewPlace, type ReviewPlace } from './reviews.js';
 import { TerminalRefused, type Terminals } from './terminal.js';
+import { SETTLE_MS } from './session-wake.js';
 import { real } from './thread.js';
 import type { ClaudeCode } from './claude-code.js';
 import { viewFile } from './mcp-bridge.js';
@@ -99,10 +100,14 @@ export interface PageAgent {
   /** Records a line of Symbiote's own (its tools, a Confirm), redacted; Nucleus's only. */
   record?: (line: NucleusActivityLine) => void;
   /**
-   * Its conversation as its record names it: the agent and Claude Code's session ID (NU10: what
-   * proves a call Alpha Ceph's own); null for none.
+   * Its conversation as its record names it: the agent, Claude Code's session ID (NU10: what
+   * proves a call Alpha Ceph's own) and when it started, which no other did (1372); null for none.
    */
-  conversation?: () => Promise<{ agent: 'claude' | 'codex'; sessionId?: string } | null>;
+  conversation?: () => Promise<{
+    agent: 'claude' | 'codex';
+    sessionId?: string;
+    started?: string;
+  } | null>;
   /**
    * Stops reading Codex's thread for the activity and waits for what is being written: the server
    * closing, a test before it removes the repository (fix/git-page-feature-extend).
@@ -128,6 +133,8 @@ export interface PageAgentOptions {
   hive?: () => Promise<boolean>;
   /** The folder Claude Code does not trust (`claude-trust.ts`); null when it does, or not known. */
   trust?: () => Promise<string | null>;
+  /** How long a session a message just stopped is left before it is woken (decision 1362); 1 s. */
+  settleMs?: number;
   /**
    * Nucleus's key (SC1, decision 931): set as `SYMBIOTE_NUCLEUS_KEY` in its MCP server's
    * environment alone, so its bridge's calls are Nucleus's; none, and they are an agent's.
@@ -155,6 +162,7 @@ export function pageAgent(
     terminals,
     hive,
     trust = () => Promise.resolve(null),
+    settleMs = SETTLE_MS,
     nucleusKey,
   }: PageAgentOptions,
 ): PageAgent {
@@ -241,6 +249,7 @@ export function pageAgent(
     node,
     terminals,
     trust,
+    settleMs,
     name,
     called,
     symbioteServer,
@@ -258,10 +267,13 @@ export function pageAgent(
   const files = pageAgentFiles(ctx);
   const { readRecord, dropFormer, settingsFile, mcpFile } = files;
   // Its conversation watches a Codex thread with this closure's loop (`watchCodex`).
+  /** Its calls of Symbiote's tools that run now, by ID (`record`). */
+  const calls = new Set<string>();
   const { serverOf, conversationOf, state, readsOf, start, reply } = pageAgentConversation(ctx, {
     ...levels,
     ...files,
     watchCodex,
+    calling: () => calls.size > 0,
   });
 
   /** What of each Codex thread the activity holds (decision 606): read from the file at first. */
@@ -328,6 +340,13 @@ export function pageAgent(
     })();
   }
 
+  /** A line of Symbiote's own, written; a call's start and end kept for the state's sake. */
+  function record(line: NucleusActivityLine): void {
+    if ('phase' in line && line.phase === 'start') calls.add(line.id);
+    else if ('phase' in line) calls.delete(line.id);
+    void write([line]);
+  }
+
   /** The activity's read (NU2): the file moved to its older one past 4 MB first. */
   async function activity(): Promise<NucleusActivity> {
     const where = await place();
@@ -357,7 +376,7 @@ export function pageAgent(
       ? {
           activity,
           exportActivity: exportOwn,
-          record: (line: NucleusActivityLine) => void write([line]),
+          record,
         }
       : {}),
 
@@ -367,6 +386,7 @@ export function pageAgent(
       return {
         agent: record.agent,
         ...(record.agent === 'claude' && record.sessionId ? { sessionId: record.sessionId } : {}),
+        ...(record.started ? { started: record.started } : {}),
       };
     },
 

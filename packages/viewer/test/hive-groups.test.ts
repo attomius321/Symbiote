@@ -307,6 +307,18 @@ describe("a Hive row's state beside its branch, and its clock (V119)", () => {
         hive: hive({ step: 'stuck', note: 'its spend reached its budget: $5.02 of $5.00' }),
       }),
     ).toEqual({ state: 'Budget reached' });
+    // Not every stop on the last round is for its rounds.
+    expect(
+      said({
+        agent: ready,
+        hive: hive({
+          step: 'stuck',
+          round: 3,
+          stop: 'check',
+          note: 'the check failed 5 times on the same commit, with nothing changed: npm test',
+        }),
+      }).state,
+    ).toMatch(/^The check failed 5 times on the same commit/);
     expect(said({ tip: null, hive: hive() })).toEqual({ state: 'Its branch is gone' });
   });
 
@@ -330,6 +342,10 @@ describe("a Hive row's state beside its branch, and its clock (V119)", () => {
     );
     expect(paused({})).toEqual({ state: 'Paused for usage' });
     expect(paused({ reason: 'unknown' })).toEqual({ state: 'Paused, usage not known' });
+    expect(
+      paused({ reason: 'check', why: 'npm test', until: new Date(NOW + 60_000).toISOString() })
+        .state,
+    ).toMatch(/^Paused, checks again (tomorrow )?at \d\d:\d\d$/);
     expect(paused({ reason: 'trust', folder: '/tmp/loc' })).toEqual({
       state: 'Paused, its folder is not trusted',
     });

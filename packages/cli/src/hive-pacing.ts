@@ -31,20 +31,49 @@ export const USAGE_STALE_MS = 15 * 60_000;
 /** The most a budget may be: a typo's guard, not a limit anyone reaches. */
 const MAX_BUDGET = 1_000_000;
 
-/** `hive.usage.pauseAt` (1–100, or `false`: no pause by usage) and `hive.budget` (dollars). */
+/** Rounds of a workspace before Hive stops it, without the project's (decision 1358). */
+export const ROUNDS = 5;
+
+/** Restarts of Alpha Ceph's for one kind of stop, without the project's (decision 1359). */
+export const RESTARTS = 1;
+
+/** The most rounds, and the most restarts, a project may set. */
+const MAX_COUNT = 20;
+
+/**
+ * Hive's limits: `hive.usage.pauseAt` (1–100, or `false`: no pause by usage), `hive.budget`
+ * (dollars), `hive.rounds` (1–20) and `hive.restarts` (0–20).
+ */
 export interface HivePacingConfig {
   pauseAt: number | false;
   budget: number | null;
+  /** The writer's rounds before Hive stops a workspace (decision 1358). */
+  rounds: number;
+  /**
+   * How many times Alpha Ceph starts a workspace's agent again after one kind of stop without the
+   * person's Confirm (decision 1359).
+   */
+  restarts: number;
 }
+
+/** What Settings changes of Hive's limits. */
+export type HivePacingChange = Partial<HivePacingConfig>;
 
 const isPauseAt = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100;
 const isBudget = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_BUDGET;
+const isCount = (value: unknown, least: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= least && value <= MAX_COUNT;
 
 /** The project's pacing (decisions 797, 801), read at each ask: Settings changes it at any time. */
 export function readPacingConfig(root: string): HivePacingConfig {
-  const fallback: HivePacingConfig = { pauseAt: PAUSE_AT, budget: null };
+  const fallback: HivePacingConfig = {
+    pauseAt: PAUSE_AT,
+    budget: null,
+    rounds: ROUNDS,
+    restarts: RESTARTS,
+  };
   const file = CONFIG_FILES.find((name) => existsSync(join(root, name)));
   if (!file) return fallback;
   let hive: unknown;
@@ -54,23 +83,23 @@ export function readPacingConfig(root: string): HivePacingConfig {
     return fallback;
   }
   if (!hive || typeof hive !== 'object') return fallback;
-  const { usage, budget } = hive as { usage?: unknown; budget?: unknown };
+  const { usage, budget, rounds, restarts } = hive as Record<string, unknown>;
   const pauseAt = usage && typeof usage === 'object' ? (usage as { pauseAt?: unknown }).pauseAt : 0;
   return {
     pauseAt: pauseAt === false ? false : isPauseAt(pauseAt) ? pauseAt : PAUSE_AT,
     budget: isBudget(budget) ? budget : null,
+    rounds: isCount(rounds, 1) ? rounds : ROUNDS,
+    restarts: isCount(restarts, 0) ? restarts : RESTARTS,
   };
 }
 
 /**
- * Sets `hive.usage.pauseAt` and `hive.budget` (Settings); the defaults (90, no budget) are written
- * as no key. A value that is neither is refused.
+ * Sets Hive's limits (Settings): `hive.usage.pauseAt`, `hive.budget`, `hive.rounds` and
+ * `hive.restarts`; the defaults are written as no key. A value out of its range is refused, and
+ * nothing of the change is written.
  */
-export async function setPacing(
-  root: string,
-  change: { pauseAt?: number | false; budget?: number | null },
-): Promise<void> {
-  const { pauseAt, budget } = change;
+export async function setPacing(root: string, change: HivePacingChange): Promise<void> {
+  const { pauseAt, budget, rounds, restarts } = change;
   if (pauseAt !== undefined && pauseAt !== false && !isPauseAt(pauseAt)) {
     throw new PromptRefused(
       `Hive pauses at a whole percent from 1 to 100, or false, not ${JSON.stringify(pauseAt)}`,
@@ -83,6 +112,18 @@ export async function setPacing(
       400,
     );
   }
+  if (rounds !== undefined && !isCount(rounds, 1)) {
+    throw new PromptRefused(
+      `rounds are a whole number from 1 to ${MAX_COUNT}, not ${JSON.stringify(rounds)}`,
+      400,
+    );
+  }
+  if (restarts !== undefined && !isCount(restarts, 0)) {
+    throw new PromptRefused(
+      `restarts are a whole number from 0 to ${MAX_COUNT}, not ${JSON.stringify(restarts)}`,
+      400,
+    );
+  }
   if (pauseAt !== undefined) {
     await writeConfig(
       root,
@@ -91,6 +132,12 @@ export async function setPacing(
     );
   }
   if (budget !== undefined) await writeConfig(root, ['hive', 'budget'], budget ?? undefined);
+  if (rounds !== undefined) {
+    await writeConfig(root, ['hive', 'rounds'], rounds === ROUNDS ? undefined : rounds);
+  }
+  if (restarts !== undefined) {
+    await writeConfig(root, ['hive', 'restarts'], restarts === RESTARTS ? undefined : restarts);
+  }
 }
 
 /** When a window resets, in ms; one that does not say resets last of all. */
@@ -445,16 +492,23 @@ export function transcriptSpend(): { of(path: string): Promise<number | undefine
 
 /**
  * The writer's transcripts, as its hooks named them in the workspace's thread: each absolute
- * `.jsonl` path once, in order (a thread is a file in the repository: it names nothing else).
+ * `.jsonl` path once, in order (a thread is a file in the repository: it names nothing else). A
+ * conversation gone on in a copy (`fork`) counts there alone (decision 1363): the copy's transcript
+ * repeats what it was copied from, and its count holds that session's; one that went on itself
+ * afterwards counts too.
  */
 export function writerTranscripts(thread: readonly ThreadEntry[]): string[] {
   const paths: string[] = [];
+  let last: string | undefined;
   for (const entry of thread) {
     if (entry.kind !== 'start' && entry.kind !== 'prompt') continue;
     const path = entry.transcript;
-    if (path && isAbsolute(path) && path.endsWith('.jsonl') && !paths.includes(path)) {
-      paths.push(path);
+    if (!path || !isAbsolute(path) || !path.endsWith('.jsonl')) continue;
+    if (entry.kind === 'start' && entry.source === 'fork' && last && last !== path) {
+      paths.splice(paths.indexOf(last), 1);
     }
+    if (!paths.includes(path)) paths.push(path);
+    last = path;
   }
   return paths;
 }
@@ -482,12 +536,13 @@ export function spendOf(
 /** Settings' pacing (HV5): `GET`/`POST /api/hive/pacing`. */
 export interface HivePacingService {
   read(): Promise<HivePacingSetting>;
-  set(change: { pauseAt?: number | false; budget?: number | null }): Promise<HivePacingSetting>;
+  set(change: HivePacingChange): Promise<HivePacingSetting>;
 }
 
 /**
- * The pacing of the project at `root` as Settings shows it: the threshold, the budget, whether
- * usage is read at all (`read`: false with `SYMBIOTE_USAGE=off`), and the gate's pause now.
+ * The pacing of the project at `root` as Settings shows it: the threshold, the budget, the rounds,
+ * the restarts, whether usage is read at all (`read`: false with `SYMBIOTE_USAGE=off`), and the
+ * gate's pause now.
  */
 export function hivePacingService(
   root: string,

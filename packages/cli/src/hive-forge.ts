@@ -13,13 +13,17 @@ import {
   conflictFiles,
   FORGE_WORDS,
   requestBody,
+  smallOnes,
   type HiveRequests,
 } from './hive-request.js';
 import type { ReviewPlace } from './reviews.js';
 import type { GateSeen, HiveContext } from './hive-context.js';
 import { awaiting, type HiveRoundSteps, plural, short } from './hive-round.js';
 
-/** What Hive's approval says it rests on: the check, the review, what did not run (767). */
+/**
+ * What Hive's approval says it rests on: the check, the review, what did not run (767); and how many
+ * small defects its reviews named (1393), which may be gone since: the next review does not say.
+ */
 export function approvalOf(record: HiveFile, tip: string): string {
   const check = record.checks.findLast((c) => c.at === tip && c.ok);
   const review = record.reviews.findLast((r) => r.at === tip);
@@ -30,7 +34,9 @@ export function approvalOf(record: HiveFile, tip: string): string {
     review?.verdict === 'approved'
       ? `reviewed (approved, round ${review.round})`
       : `not reviewed${record.note && record.note !== 'no check is set or found' ? `: ${record.note.replace(/^not reviewed: /, '')}` : ''}`;
-  return `Approved by Hive at ${short(tip)}: ${checked}; ${reviewed}.`;
+  const small = smallOnes(record).length;
+  const left = small > 0 ? `; ${plural(small, 'small defect')} named, not sent to the agent` : '';
+  return `Approved by Hive at ${short(tip)}: ${checked}; ${reviewed}${left}.`;
 }
 
 /** Times Hive posts its graph review on a commit before it gives up on it (790). */
@@ -54,7 +60,8 @@ export function hiveForge(
     moveTo,
     save,
     stamp,
-  }: Pick<HiveRoundSteps, 'event' | 'landingFailed' | 'moveTo' | 'save' | 'stamp'>,
+    stop: stopFor,
+  }: Pick<HiveRoundSteps, 'event' | 'landingFailed' | 'moveTo' | 'save' | 'stamp' | 'stop'>,
 ) {
   const { checks, lander, now, repo, requestPollMs, reviews, workspaces } = ctx;
   /**
@@ -84,8 +91,8 @@ export function hiveForge(
     const record = await readHive(where, branch);
     if (!record || ctx.closed) return;
     const prior = record.request;
-    const stop = async (note: string, kind: HiveStopKind = 'landing') =>
-      void (await moveTo(where, record, { step: 'stuck', note }, 'stuck', { note, stop: kind }));
+    const stop = (note: string, kind: HiveStopKind = 'landing') =>
+      stopFor(where, record, kind, note);
     if (prior?.state === 'closed')
       return stop(`its ${requestWords(prior)} was closed without a merge`, 'request-closed');
     // Never a new request while the record holds one not seen closed: only the one the gate read
@@ -95,6 +102,7 @@ export function hiveForge(
     const body = requestBody(record, {
       brief: summary.brief,
       approval: approvalOf(record, tip),
+      small: smallOnes(record),
       kind: forge.kind,
       ...(summary.issue ? { issue: summary.issue } : {}),
     });
@@ -406,7 +414,7 @@ export function hiveForge(
     await event(where, record.branch, 'request-closed', { number: request.number });
     if (record.step !== 'landing') return save(where, after);
     const note = `its ${requestWords(request)} was closed without a merge`;
-    await moveTo(where, after, { step: 'stuck', note }, 'stuck', { note, stop: 'request-closed' });
+    await stopFor(where, after, 'request-closed', note);
   }
 
   /**

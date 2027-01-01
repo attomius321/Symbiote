@@ -21,6 +21,10 @@ export function aboutWords(ms: number): string {
 /** Since `iso`, at `now`; nothing before it. */
 const since = (iso: string, now: number) => Math.max(0, now - Date.parse(iso));
 
+/** An ended command's `time`, said to be its second run's when it failed at first (decision 1360). */
+export const tryWords = (step: { first?: number }, time: string) =>
+  step.first === undefined ? time : `Second try, ${time}`;
+
 /** A running time, and the expected one after it when there is one: "4:12 of ~7 min". */
 export const timeWords = (ms: number, expected?: number) =>
   expected === undefined ? clockWords(ms) : `${clockWords(ms)} of ${aboutWords(expected)}`;

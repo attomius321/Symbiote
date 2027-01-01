@@ -5,6 +5,8 @@ import type { HivePause } from '@symbiote/core';
 import type { HiveStopKind } from './hive-record.js';
 import type { HiveFacts, Orchestrator } from './orchestrator.js';
 import type { McpServices } from './mcp-context.js';
+import { localTime } from './mcp-times.js';
+import { plural, RESTARTS_SETTING, type Args } from './mcp-tools.js';
 
 /** What lets an asked call go at once (decision 1124): why it asks anyway, or what it does instead. */
 export interface AtOnce {
@@ -12,6 +14,11 @@ export interface AtOnce {
   limit?: string;
   /** What it does when it goes at once, in place of the yes's act: an approval queued as Hive's. */
   act?: () => Promise<unknown>;
+  /**
+   * A batch's, when only some of its items may go at once (decision 1376): the arguments that name
+   * those, the arguments that name the rest, which alone wait for the person, and why.
+   */
+  split?: { goes: Args; asks: Args; because: string };
 }
 
 /** Hive's stops, in the words of a limit. */
@@ -24,6 +31,7 @@ export const STOP_WORDS: Record<HiveStopKind, string> = {
   landing: 'its landing failed',
   unseen: 'a turn it could not see',
   sandbox: 'a host its sandbox refused',
+  check: 'its check failing with nothing changed',
 };
 
 /** Stops only the person resolves (decision 1124): Alpha Ceph never acts past them. */
@@ -52,10 +60,15 @@ export async function hiveOf(
 }
 
 /**
- * `restart_agent`'s limit: only a workspace Hive stopped, once for each kind of stop (a restart
- * resets the round and answer caps, decision 1124); never past a stop only the person resolves.
+ * `restart_agent`'s limit: only a workspace Hive stopped, as many times for each kind of stop as
+ * the person's setting says (`restarts`, decision 1370; a restart resets the round and answer caps,
+ * 1124); never past a stop only the person resolves.
  */
-export function restartLimit(branch: string, facts: HiveFacts): string | undefined {
+export function restartLimit(
+  branch: string,
+  facts: HiveFacts,
+  restarts: number,
+): string | undefined {
   if (facts.step !== 'stuck') {
     return `Hive is driving ${branch} (${facts.step}): it starts its agent itself`;
   }
@@ -64,9 +77,12 @@ export function restartLimit(branch: string, facts: HiveFacts): string | undefin
   if (PERSON_STOPS.has(stop)) {
     return `Hive stopped ${branch} for ${STOP_WORDS[stop]}: the person decides`;
   }
+  if (restarts === 0) {
+    return `Hive stopped ${branch} for ${STOP_WORDS[stop]}, and no restart goes without a Confirm (${RESTARTS_SETTING}): starting it again is the person's choice`;
+  }
   const times = facts.stops.filter((s) => s === stop).length;
-  if (times > 1) {
-    return `Hive stopped ${branch} a ${ordinal(times)} time for ${STOP_WORDS[stop]}: starting it again once more is the person's choice`;
+  if (times > restarts) {
+    return `Hive stopped ${branch} a ${ordinal(times)} time for ${STOP_WORDS[stop]}, past the ${plural(restarts, 'restart')} each kind of stop gets without a Confirm (${RESTARTS_SETTING}): starting it again once more is the person's choice`;
   }
   return undefined;
 }
@@ -123,7 +139,7 @@ export async function landingLimit(
 
 /** Hive's usage pause as the refusal says it (HV5). */
 export function pauseWords(pause: HivePause): string {
-  const until = pause.until ? ` until ${pause.until}` : '';
+  const until = pause.until ? ` until ${localTime(pause.until)}` : '';
   if (pause.reason === 'trust') {
     return `Hive holds every start: Claude Code does not trust ${pause.folder ?? 'the folder'}`;
   }

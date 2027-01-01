@@ -4,6 +4,7 @@
 // `test/merge-steps.test.ts`; the page is `Merge.tsx`.
 import type { MergeEntry } from '@symbiote/core';
 import { clockWords } from '../ui/clock-words.js';
+import { tryWords } from './hive-live.js';
 import { plural } from '../ui/plural.js';
 import { whenAt } from '../ui/when-words.js';
 import { fastForwardOr, mergeTitle, toReview } from './merges.js';
@@ -113,9 +114,12 @@ function commandsOf({ state, check }: MergeEntry, now: number): RunCommand[] {
   const failed = steps.length > 0 ? -1 : check.commands.indexOf(check.failed ?? '');
   return check.commands.map((command, i): RunCommand => {
     const step = steps[i];
-    if (step) return { command, mark: step.ok ? 'passed' : 'failed', time: clockWords(step.ms) };
+    if (step) {
+      const time = tryWords(step, clockWords(step.ms));
+      return { command, mark: step.ok ? 'passed' : 'failed', time };
+    }
     if (state === 'checking' && check.started && i === steps.length) {
-      const before = steps.reduce((sum, { ms }) => sum + ms, 0);
+      const before = steps.reduce((sum, { ms, first = 0 }) => sum + ms + first, 0);
       return {
         command,
         mark: 'running',

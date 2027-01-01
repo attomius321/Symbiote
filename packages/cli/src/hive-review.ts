@@ -1,10 +1,12 @@
 // Hive's running reviewer (HV3, decisions 676–678): one review of a commit the check passed on. A
 // clean-context Claude Code (`claude -p`) in the workspace's own folder at that commit, through a
 // layer that is thrown away (`hive-folder.ts`, decision 1354), its commands in Claude Code's sandbox,
+// or in ours where they reach what the check does (`hive.reviewer.reach`, decisions 1380–1382),
 // which reports only defects a failing test of its own shows. Symbiote then runs each test again in
 // the folder opened afresh, with only its files added: a finding is proven when its test fails there
 // and its output names it, dropped when its test passes, and told as not proven in any other case
 // (decision 1357). What was written is removed whatever the end.
+import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -15,7 +17,9 @@ import {
   type EffortChange,
   type HiveFinding,
   type HiveLogStep,
+  type HiveReachSetting,
   type HiveReview,
+  type HiveReviewReach,
   type MergeAgentEvent,
   type ModelChange,
 } from '@symbiote/core';
@@ -28,8 +32,14 @@ import {
   modelWordProblem,
 } from './agent-levels.js';
 import { SESSION_TOOLS, shellWord, type ClaudeCode } from './claude-code.js';
-import { clearFolder } from './clear-folder.js';
-import { putFiles, takeFiles, type OpenReviewFolder, type ReviewFolder } from './hive-folder.js';
+import {
+  clearReview,
+  putFiles,
+  takeFiles,
+  type OpenReviewFolder,
+  type ReviewFolder,
+} from './hive-folder.js';
+import { confinedWords, reachLine, reachPrompt } from './hive-reach.js';
 import { claudeLine } from './merge-agent.js';
 import type { MergeLog } from './merge-log.js';
 import { CONFIG_FILES } from './plugins.js';
@@ -49,8 +59,12 @@ import {
 export const REVIEWER_MODEL = 'opus';
 export const REVIEWER_EFFORT = 'high';
 
-/** `hive.reviewer.model` and `hive.reviewer.effort` in the project's config, where set. */
-export function readReviewerConfig(root: string): { model?: string; effort?: string } {
+/** `hive.reviewer.model`, `.effort` and `.reach` in the project's config, where set. */
+export function readReviewerConfig(root: string): {
+  model?: string;
+  effort?: string;
+  reach?: HiveReviewReach;
+} {
   const file = CONFIG_FILES.find((name) => existsSync(join(root, name)));
   if (!file) return {};
   let value: unknown;
@@ -65,23 +79,33 @@ export function readReviewerConfig(root: string): { model?: string; effort?: str
   const v = (reviewer && typeof reviewer === 'object' ? reviewer : {}) as {
     model?: unknown;
     effort?: unknown;
+    reach?: unknown;
   };
   return {
     ...(typeof v.model === 'string' && MODEL_ID.test(v.model) ? { model: v.model } : {}),
     ...(typeof v.effort === 'string' && EFFORT_LEVEL.test(v.effort) ? { effort: v.effort } : {}),
+    ...(v.reach === 'check' ? { reach: v.reach } : {}),
   };
 }
 
-/** How long the reviewer may work, and each rerun of its tests (decisions 676, 678). */
-export const REVIEWER_MS = 30 * 60_000;
+/**
+ * How long the reviewer may work, and each rerun of its tests (decisions 676, 678). A review cut
+ * off gives nothing, and after two of them Hive lands the work unreviewed. Of 88 first reviews one
+ * took 23 minutes and one $4.21, and a first review is asked for more now (decision 1394).
+ */
+export const REVIEWER_MS = 45 * 60_000;
 export const RERUN_MS = 10 * 60_000;
-/** Its spend at most, at list price, by Claude Code's own count (HV1's costliest review: $1.37). */
-export const REVIEWER_BUDGET_USD = 5;
+/** Its spend at most, at list price, by Claude Code's own count (decision 1394). */
+export const REVIEWER_BUDGET_USD = 10;
 
-/** What one review reads of the reviewer's answer, at most. */
-const MAX_FINDINGS = 10;
+/** What one review reads of the reviewer's answer, at most: a first one reports all it can show
+ * (decision 1394), and one of the old kind reported 10. */
+const MAX_FINDINGS = 20;
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 200_000;
+/** The small defects it names beside them (decision 1393), and each one's characters, at most. */
+const MAX_MINOR = 20;
+const MAX_MINOR_CHARS = 400;
 /** The last lines of a rerun's output kept, and their characters at most. */
 const OUTPUT_LINES = 40;
 const OUTPUT_CHARS = 4_000;
@@ -108,6 +132,7 @@ export const REVIEW_SCHEMA = {
         required: ['defect', 'test', 'command', 'files'],
       },
     },
+    minor: { type: 'array', items: { type: 'string' } },
   },
   required: ['summary', 'ran', 'findings'],
 } as const;
@@ -117,14 +142,25 @@ export const REVIEW_SCHEMA = {
  * and run in it, none outside (the network is refused); nothing asked (`dontAsk`), edits only in its
  * folder; no hook of any settings file, and nothing that Claude Code remembers of the project. Its
  * commands may write wherever that is thrown away, as the project's tools do in the person's caches,
- * but not in what is lent as it is (decision 1355). Given with `--setting-sources ""`: no user,
- * project or local settings are read, so neither the person's (their MCP servers, hooks, plugins) nor
- * the branch's own reach it.
+ * but not in what is lent as it is (decision 1355), and see none of the machine's temporary files
+ * (1383). Where they reach what the check does, each is confined by the folder itself, and this sandbox,
+ * which opens no port and no socket of the machine's, is off (1382). Given with `--setting-sources ""`:
+ * no user, project or local settings are read, so neither the person's (their MCP servers, hooks,
+ * plugins) nor the branch's own reach it.
  */
 export function reviewerSettings({
   writes,
   keeps,
-}: Pick<ReviewFolder, 'writes' | 'keeps'>): string {
+  hides = [],
+  sees = [],
+  reach = 'confined',
+}: Pick<ReviewFolder, 'writes' | 'keeps'> &
+  Partial<Pick<ReviewFolder, 'hides' | 'sees' | 'reach'>>): string {
+  const filesystem = {
+    ...{ allowWrite: writes, denyWrite: keeps },
+    ...(hides.length > 0 ? { denyRead: hides } : {}),
+    ...(sees.length > 0 ? { allowRead: sees } : {}),
+  };
   return JSON.stringify({
     disableAllHooks: true,
     autoMemoryEnabled: false,
@@ -133,14 +169,17 @@ export function reviewerSettings({
       allow: ['Bash', 'Edit(./**)', 'Write(./**)'],
       deny: [...SESSION_TOOLS],
     },
-    sandbox: {
-      enabled: true,
-      failIfUnavailable: true,
-      autoAllowBashIfSandboxed: true,
-      allowUnsandboxedCommands: false,
-      network: { allowLocalBinding: true },
-      ...(writes.length > 0 ? { filesystem: { allowWrite: writes, denyWrite: keeps } } : {}),
-    },
+    sandbox:
+      reach === 'check'
+        ? { enabled: false }
+        : {
+            enabled: true,
+            failIfUnavailable: true,
+            autoAllowBashIfSandboxed: true,
+            allowUnsandboxedCommands: false,
+            network: { allowLocalBinding: true },
+            ...(writes.length > 0 ? { filesystem } : {}),
+          },
   });
 }
 
@@ -185,6 +224,66 @@ const sorted = (findings: readonly HiveFinding[]) => ({
   unproven: findings.filter((f) => f.unproven),
 });
 
+/** What changed on a branch since a review went through it at `at` (decision 1391). */
+export interface ChangedSince {
+  at: string;
+  /** The branch's own commits, oldest first, as `git log` lists them: a merge is one. */
+  commits: readonly string[];
+  /** The files its own commits changed; not what a merge brought. */
+  files: readonly string[];
+}
+
+/** The first `most` of `all`, and how many more there are. */
+const listed = (all: readonly string[], most: number): string[] =>
+  all.length > most ? [...all.slice(0, most), `and ${all.length - most} more`] : [...all];
+
+/**
+ * What a review is to look at (decision 1391): all of the change at first; then the defects before
+ * and what changed since, and of the rest what is serious alone. A review of all of it each time
+ * found small new cases as long as it ran: 32 of 52 later reviews on record found something.
+ */
+function scopeOf(tip: string, since: ChangedSince | undefined): string[] {
+  const short = (sha: string) => sha.slice(0, 7);
+  const time = `You have ${REVIEWER_MS / 60_000} minutes, and an answer after that is lost: answer before, with what you have shown by then.`;
+  if (!since) {
+    return [
+      'This is the first review of this change. Go through all of it, and report every defect you can show, not only the first few, the most serious first: the reviews after this one look mostly at what changed since. When you find a mistake, look for the same mistake in the rest of the change, and name each place in that finding.',
+      time,
+    ];
+  }
+  const range = `${short(since.at)}..${short(tip)}`;
+  const changed = [
+    `An earlier review went through this change at ${short(since.at)}. Since then the writer committed:`,
+    listed(since.commits, 20)
+      .map((commit) => `- ${commit}`)
+      .join('\n'),
+    `Files: ${listed(since.files, 60)
+      .join(', ')
+      .replace(
+        /, (and \d+ more)$/,
+        ' $1',
+      )}. \`git log -p --first-parent --diff-merges=cc ${range}\` shows it.`,
+  ];
+  const nothing = [
+    `An earlier review went through this same commit, ${short(tip)}. The writer has committed nothing since: weigh its reasons.`,
+  ];
+  return [
+    ...(since.commits.length > 0 ? changed : nothing),
+    [
+      'Look at these, in this order:',
+      '',
+      '1. The defects above, if there are any: is each one fixed, in every place that has it?',
+      ...(since.commits.length > 0
+        ? [
+            `2. What changed since ${short(since.at)}, and what it touches: a fix can break what is near it.`,
+          ]
+        : []),
+      `${since.commits.length > 0 ? 3 : 2}. The rest of the change, where you report only a serious defect: one that loses or corrupts data, lets in someone it should not, stops a person in an ordinary case, or leaves out what the brief asks for. A small or rare defect there is no finding now: name it under "minor", in one line.`,
+    ].join('\n'),
+    time,
+  ];
+}
+
 /** The reviewer's prompt (decision 676): the brief, the change, the check, the round before. */
 export function reviewPrompt(input: {
   brief: string;
@@ -195,6 +294,8 @@ export function reviewPrompt(input: {
   check: { ok: true; ms: number; commands: readonly string[] } | null;
   /** The round before's findings and the writer's report of its turn after them. */
   before?: { round: number; findings: readonly HiveFinding[]; report?: string };
+  /** What changed since the last review of the branch; none: this is the first. */
+  since?: ChangedSince;
 }): string {
   const short = (sha: string) => sha.slice(0, 7);
   const MAX_DIFF = 80_000;
@@ -210,6 +311,7 @@ export function reviewPrompt(input: {
       ? `Symbiote's check passed on ${short(input.tip)} in ${Math.round(input.check.ms / 1000)} s: ${input.check.commands.map((c) => `\`${c}\``).join(', ')}.`
       : 'No check is set or found for this project: Symbiote ran none.',
     ...(input.before ? roundBefore(input.before) : []),
+    ...scopeOf(input.tip, input.since),
     `You work in a throwaway copy of the writer's folder at ${short(input.tip)}, at that folder's own path. What the writer installed and built is there, so the project's commands run as they are; what you change is thrown away. Read the project's own instructions first (CLAUDE.md, AGENTS.md, its README) for how it builds and tests.`,
   ];
   return `${parts.join('\n\n')}\n`;
@@ -227,7 +329,7 @@ function roundBefore({
 }): string[] {
   const { proven, unproven } = sorted(findings);
   if (proven.length + unproven.length === 0) return [];
-  const listed = (some: readonly HiveFinding[], from: number) =>
+  const numbered = (some: readonly HiveFinding[], from: number) =>
     some
       .map(
         (f, i) =>
@@ -238,12 +340,12 @@ function roundBefore({
   return [
     ...(proven.length > 0
       ? [
-          `In round ${round}, a reviewer proved these defects with failing tests, and the writer was asked to add each test and make it pass, or to say in one line why a test is wrong:\n\n${listed(proven, 0)}`,
+          `In round ${round}, a reviewer proved these defects with failing tests, and the writer was asked to add each test and make it pass, or to say in one line why a test is wrong:\n\n${numbered(proven, 0)}`,
         ]
       : []),
     ...(unproven.length > 0
       ? [
-          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests Symbiote could not run. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${listed(unproven, proven.length)}`,
+          `${proven.length > 0 ? 'It also reported these defects' : `In round ${round}, a reviewer reported these defects`}, whose tests gave no answer. The writer was asked to check each by hand, and to fix it or to say in one line why it is none:\n\n${numbered(unproven, proven.length)}`,
         ]
       : []),
     ...(report
@@ -251,7 +353,7 @@ function roundBefore({
       : []),
     'Check that each defect is fixed. Report a test the writer left out again only with an answer to its reason.' +
       (unproven.length > 0
-        ? ' Where Symbiote could not run a test and the defect is still there, show it with one that it can run.'
+        ? ' Where a test gave no answer and the defect is still there, show it with a test that gives one.'
         : ''),
   ];
 }
@@ -261,14 +363,20 @@ export function parseReviewAnswer(value: unknown): {
   summary: string;
   ran: string;
   findings: { defect: string; test: string; command: string; files: string[] }[];
+  minor?: string[];
 } | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
   if (!Array.isArray(v.findings)) return null;
   const text = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
+  const minor = (Array.isArray(v.minor) ? v.minor : [])
+    .map((x) => text(x).replace(/\s+/g, ' ').slice(0, MAX_MINOR_CHARS))
+    .filter(Boolean)
+    .slice(0, MAX_MINOR);
   return {
     summary: text(v.summary),
     ran: text(v.ran),
+    ...(minor.length > 0 ? { minor } : {}),
     findings: (v.findings as unknown[]).flatMap((item) => {
       if (!item || typeof item !== 'object') return [];
       const f = item as Record<string, unknown>;
@@ -341,6 +449,10 @@ export interface ReviewRequest {
   instructions: string;
   model: string;
   effort: string;
+  /** What the project lets it reach (decision 1380); absent: nothing. */
+  reach?: HiveReviewReach;
+  /** The workspace is from an issue, which anybody may have written: confined all the same (1381). */
+  issue?: boolean;
 }
 
 /** What a review needs from its surroundings; tests give fakes and shorter limits. */
@@ -476,8 +588,8 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
 
   /** The workspace's folder at the commit, always at one path: a command may name it. */
   const opened = (open: OpenReviewFolder) => {
-    const { repo, workspace, tip, folder } = request;
-    return open({ repo, workspace, tip, at: folder });
+    const { repo, workspace, tip, folder, issue, reach = 'confined' } = request;
+    return open({ repo, workspace, tip, at: folder, reach: issue ? 'confined' : reach });
   };
 
   /**
@@ -512,20 +624,41 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
       );
       for (const { path, text } of files) texts.set(path, text);
       if (toRun.length > 0) {
-        await clearFolder(request.folder);
+        await clearReview(request.folder);
         const folder = await opened(open);
         if (stopped) return null;
         await putFiles(folder, files);
         for (const { i, test, command } of toRun) {
-          deps.steps?.step('rerun', test || command);
           const { program, args, cwd } = folder.confined('sh', ['-c', command]);
           const line = [program, ...args].map((word) => shellWord(word, 'linux')).join(' ');
           const onOutput = (chunk: string) => deps.steps?.out(chunk);
-          const result = await group(run(line, cwd, { timeoutMs: rerunMs, onOutput }));
+          const once = async (title: string) => {
+            deps.steps?.step('rerun', title);
+            const result = await group(run(line, cwd, { timeoutMs: rerunMs, onOutput }));
+            if (result) deps.steps?.end(result.code === 0);
+            return result;
+          };
+          let result = await once(test || command);
           if (!result) return null;
-          deps.steps?.end(result.code === 0);
+          let verdict = rerunVerdict(test, result);
+          // A server or a container that is slow to start fails a test too: twice is a proof (1386).
+          if (verdict.kept && folder.reach === 'check') {
+            result = await once(`${test} (again)`);
+            if (!result) return null;
+            verdict =
+              result.code === 0
+                ? unproven("its test failed on Symbiote's first run and passed on the second")
+                : rerunVerdict(test, result);
+          }
           const { code, output } = result;
-          results[i] = { ...rerunVerdict(test, result), code, output: lastLines(output) };
+          const confined = verdict.unproven && test !== '' && folder.reach === 'confined';
+          results[i] = {
+            ...verdict,
+            ...(confined
+              ? { why: `${verdict.why}. ${confinedWords(folder, request.issue === true)}` }
+              : {}),
+            ...{ code, output: lastLines(output) },
+          };
         }
       }
     } catch (error) {
@@ -547,6 +680,9 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     deps.steps?.step('review', 'The reviewer');
     if (folder.copied !== undefined)
       deps.steps?.out(`In a copy of the workspace’s folder: ${folder.copied}\n`);
+    const name = `symbiote-review-${randomBytes(3).toString('hex')}`;
+    const line = reachLine(folder.reach, name);
+    if (line) deps.steps?.out(line);
     const { program, args, cwd } = folder.agent(
       deps.claude,
       reviewerArgs({
@@ -559,7 +695,7 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     const answer = await group(
       spawn(program, args, {
         cwd,
-        input: request.prompt,
+        input: `${request.prompt}\n${reachPrompt(folder.reach, name)}\n`,
         timeoutMs: reviewerMs,
         ...(deps.steps
           ? {
@@ -600,6 +736,7 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
     const told = {
       ...(said.summary ? { summary: said.summary } : {}),
       ...(said.ran ? { ran: said.ran } : {}),
+      ...(said.minor ? { minor: said.minor } : {}),
       ...(cost !== undefined ? { cost } : {}),
     };
     if (said.findings.length === 0) return ended('approved', told);
@@ -626,7 +763,7 @@ export function startReview(request: ReviewRequest, deps: ReviewDeps): ReviewRun
       stopped ? null : ended('failed', { error: (error as Error).message }),
     )
     .then(async (outcome) => {
-      await clearFolder(request.folder).catch(() => undefined);
+      await clearReview(request.folder).catch(() => undefined);
       return stopped ? null : outcome;
     });
   return {
@@ -647,9 +784,9 @@ function fenced(text: string): string {
 
 /** What the writer does about findings that are not proven (decision 1357). */
 const UNPROVEN =
-  'Symbiote could not run the tests of these, so nothing proves them and nothing clears them. Check ' +
-  "each by hand: if the defect is real, fix it and add a test that the project's own commands run; if " +
-  'it is none, say in one line why.';
+  'The tests of these gave no answer, for the reason that each one says, so nothing proves these ' +
+  'defects and nothing clears them. Check each by hand: if one is real, fix it and add a test that the ' +
+  "project's own commands run; if it is none, say in one line why.";
 
 /**
  * `{findings}` of `hive.review` (decisions 679, 1357): each proven finding's defect, test, command,
@@ -725,10 +862,10 @@ export function lastRoundNote(findings: readonly HiveFinding[], rounds: number):
     ...(unproven.length > NAMED ? [`and ${unproven.length - NAMED} more`] : []),
   ].join('; ');
   const isOne = unproven.length === 1;
-  const [one, some] = [isOne ? 'a defect' : `${unproven.length} defects`, isOne ? 'test' : 'tests'];
+  const not = `that ${isOne ? 'is' : 'are'} not proven: ${named}`;
   if (proven.length === 0)
-    return `the reviewer still reports ${one} whose ${some} Symbiote could not run: ${named}`;
-  const also = `, and reports ${isOne ? 'one' : unproven.length} whose ${some} Symbiote could not run: ${named}`;
+    return `the reviewer still reports ${isOne ? 'a defect' : `${unproven.length} defects`} ${not}`;
+  const also = `, and reports ${isOne ? 'one' : unproven.length} ${not}`;
   return `the reviewer proved defects in ${rounds} rounds${unproven.length > 0 ? also : ''}`;
 }
 
@@ -740,6 +877,10 @@ export interface ReviewerSettings {
   setEffort(change: EffortChange): Promise<AgentLevels>;
   /** Sets `hive.reviewer.model`, one of Claude Code's models; null removes it. */
   setModel(change: ModelChange): Promise<AgentLevels>;
+  /** What its reviews reach (decision 1380). */
+  reach(): Promise<HiveReachSetting>;
+  /** Sets `hive.reviewer.reach`; confined, the default, removes it. */
+  setReach(change: HiveReachSetting): Promise<HiveReachSetting>;
 }
 
 /** The Reviewer's settings of the project at `root`, on Claude Code as `claude` finds it. */
@@ -774,6 +915,7 @@ export function reviewerSettingsService(
       ...about,
     };
   }
+  const reach = () => Promise.resolve({ reach: readReviewerConfig(root).reach ?? 'confined' });
   return {
     efforts,
     async setEffort({ effort }) {
@@ -815,6 +957,14 @@ export function reviewerSettingsService(
       }
       await writeConfig(root, ['hive', 'reviewer', 'model'], model ?? undefined);
       return efforts();
+    },
+    reach,
+    async setReach(change) {
+      if (change.reach !== 'confined' && change.reach !== 'check')
+        throw new PromptRefused('reach: "confined" or "check"', 400);
+      const value = change.reach === 'check' ? change.reach : undefined;
+      await writeConfig(root, ['hive', 'reviewer', 'reach'], value);
+      return reach();
     },
   };
 }

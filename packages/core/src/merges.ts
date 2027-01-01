@@ -60,6 +60,8 @@ export interface MergeCheckStep {
   command: string;
   ms: number;
   ok: boolean;
+  /** A landing of Hive's: it failed at first, after this long, and ran once more (decision 1368). */
+  first?: number;
 }
 
 /** A conflict region as the merger agent was given it (V26c). */

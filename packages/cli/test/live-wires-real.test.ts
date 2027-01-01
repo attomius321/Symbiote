@@ -25,7 +25,8 @@ async function partAt(name: string, at: string, watch = false, on = true): Promi
       (JSON.parse(await readFile(`${root}state/merges.json`, 'utf8')) as { merges: MergeEntry[] })
         .merges,
     watch: () => ({ on: watch, every: 30 }),
-    pacing: () => Promise.resolve({ pauseAt: 90, budget: null, read: true }),
+    pacing: () =>
+      Promise.resolve({ pauseAt: 90, budget: null, rounds: 3, restarts: 1, read: true }),
     now: () => Date.parse(at),
   }).read();
 }
@@ -189,7 +190,8 @@ describe('the read', () => {
         on: () => Promise.resolve(true),
         merges: () => Promise.resolve([]),
         watch: () => ({ on: false, every: 30 }),
-        pacing: () => Promise.resolve({ pauseAt: 90, budget: null, read: true }),
+        pacing: () =>
+          Promise.resolve({ pauseAt: 90, budget: null, rounds: 3, restarts: 1, read: true }),
         now: () => Date.parse('2026-11-15T15:17:24.000Z'),
       }).read();
       expect(part.wires.map((w) => w.group?.branch).sort()).toEqual(['spike', 'spike/x']);

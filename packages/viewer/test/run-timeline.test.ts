@@ -162,14 +162,14 @@ describe('the rounds on a timeline (decision 861)', () => {
     expect(one?.came).toEqual({
       name: 'Review reported a defect',
       state: 'warning',
-      words: 'Not proven, its test could not run',
+      words: 'Not proven, its test gave no answer',
       end: '$0.42',
       says: 'the size is wrong',
     });
     expect(two?.writer.words).toBe('Checked the reported defect');
     expect(with_(unproven('a'), unproven('b'))[1]?.came).toMatchObject({
       name: 'Review reported 2 defects',
-      words: 'Not proven, their tests could not run',
+      words: 'Not proven, their tests gave no answer',
       says: 'a',
     });
     // With one proven, that comes first.
@@ -482,6 +482,23 @@ describe("a finished check's commands (decision 862)", () => {
     ]);
   });
 
+  it('says which command ran a second time (decision 1360)', () => {
+    expect(
+      checkRows(
+        check({
+          commands: ['pnpm check', 'pnpm test:e2e'],
+          steps: [
+            { command: 'pnpm check', ok: true, ms: 111_000, first: 90_000 },
+            { command: 'pnpm test:e2e', ok: false, ms: 408_000, first: 400_000 },
+          ],
+        }),
+      ),
+    ).toEqual([
+      { command: 'pnpm check', mark: 'passed', time: 'Second try, 1:51' },
+      { command: 'pnpm test:e2e', mark: 'failed', time: 'Second try, 6:48' },
+    ]);
+  });
+
   it('reads a check recorded before its steps (decision 693) as one row', () => {
     expect(checkRows(check({ ok: false, failed: 'npm test', ms: 12_000 }))).toEqual([
       { command: 'npm test', mark: 'failed', time: '0:12' },
@@ -503,6 +520,12 @@ describe("a round's review as its step (decision 864, V119)", () => {
     expect(
       reviewStep(review({ model: 'claude-opus-5-5', effort: 'high', ms: 192_000 }), check({})),
     ).toEqual({ state: 'ok', words: 'No defect proven', end: 'Opus 5.5, high, 3:12, $0.42' });
+    // The small defects it named and did not send (decision 1393).
+    const left = review({ minor: ['a', 'b'] });
+    expect(reviewStep(left, check({})).words).toBe('No defect proven, 2 small ones left');
+    expect(reviewStep(review({ minor: ['a'] }), check({})).words).toBe(
+      'No defect proven, 1 small one left',
+    );
     expect(
       reviewStep(
         review({ verdict: 'changes', findings: [finding('a'), finding('b', false)] }),
@@ -517,10 +540,10 @@ describe("a round's review as its step (decision 864, V119)", () => {
       reviewStep(review({ verdict: 'changes', findings }), check({}));
     expect(changes(unproven('a'))).toMatchObject({
       state: 'warning',
-      words: 'Reported a defect, its test could not run',
+      words: 'Reported a defect, its test gave no answer',
     });
     expect(changes(unproven('a'), unproven('b')).words).toBe(
-      'Reported 2 defects, their tests could not run',
+      'Reported 2 defects, their tests gave no answer',
     );
     expect(changes(finding('a'), unproven('b'))).toMatchObject({
       state: 'fail',
@@ -552,6 +575,24 @@ describe('a stop and a landing in words (decisions 865, 866)', () => {
         }),
       )?.title,
     ).toBe('Hive stopped at its budget');
+    // The kind of stop says it (decision 1361), whatever the round.
+    expect(
+      stopWords(
+        detail({
+          step: 'stuck',
+          round: 3,
+          stop: 'check',
+          note: 'the check failed 5 times on the same commit, with nothing changed: npm test',
+        }),
+      ),
+    ).toEqual({
+      title: 'Hive stopped: its check keeps failing',
+      why: 'The check failed 5 times on the same commit, with nothing changed: npm test. Look at what it needs on this machine, then message the writer.',
+    });
+    expect(
+      stopWords(detail({ step: 'stuck', round: 3, stop: 'failed', note: 'its agent failed twice' }))
+        ?.title,
+    ).toBe('Hive stopped');
     expect(stopWords(detail({ step: 'stuck', note: 'its agent failed twice: exit 1' }))).toEqual({
       title: 'Hive stopped',
       why: 'Its agent failed twice: exit 1.',

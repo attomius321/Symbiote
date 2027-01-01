@@ -11,6 +11,7 @@ import {
   type CheckoutTarget,
   type Graph,
   type HistoryScope,
+  type HiveReachSetting,
   type ChangedBlob,
   type LineCount,
   type LocalReview,
@@ -36,6 +37,7 @@ import {
 } from '@symbiote/core';
 import type { Review, ReviewComment, ReviewEvent } from '@symbiote/forge';
 import type { Pair } from './diffs.js';
+import type { HivePacingChange } from './hive-pacing.js';
 import type { FileAt } from './terminal.js';
 
 /** A side of a graph's change. */
@@ -317,26 +319,31 @@ export function parseSandboxDomains(text: string): { allowedDomains: string[] } 
 }
 
 /**
- * `{ pauseAt?, budget? }`: Hive's pacing (HV5): a percent or `false`, dollars or `null`; their
- * ranges are the setting's to refuse.
+ * `{ pauseAt?, budget?, rounds?, restarts? }`: Hive's pacing (HV5): a percent or `false`, dollars
+ * or `null`, two counts (1358, 1359); their ranges are the setting's to refuse.
  */
-export function parseHivePacing(text: string): {
-  pauseAt?: number | false;
-  budget?: number | null;
-} {
+export function parseHivePacing(text: string): HivePacingChange {
   const value = JSON.parse(text) as Record<string, unknown> | null;
-  if (!value || typeof value !== 'object') throw new Error('{ pauseAt?, budget? }');
-  const { pauseAt, budget } = value;
+  if (!value || typeof value !== 'object') {
+    throw new Error('{ pauseAt?, budget?, rounds?, restarts? }');
+  }
+  const { pauseAt, budget, rounds, restarts } = value;
   if (pauseAt !== undefined && pauseAt !== false && typeof pauseAt !== 'number') {
     throw new Error('pauseAt: a percent, or false');
   }
   if (budget !== undefined && budget !== null && typeof budget !== 'number') {
     throw new Error('budget: dollars, or null');
   }
-  if (pauseAt === undefined && budget === undefined) throw new Error('pauseAt or budget');
+  if (rounds !== undefined && typeof rounds !== 'number') throw new Error('rounds: a number');
+  if (restarts !== undefined && typeof restarts !== 'number') throw new Error('restarts: a number');
+  if ([pauseAt, budget, rounds, restarts].every((x) => x === undefined)) {
+    throw new Error('pauseAt, budget, rounds or restarts');
+  }
   return {
     ...(pauseAt !== undefined ? { pauseAt } : {}),
     ...(budget !== undefined ? { budget } : {}),
+    ...(rounds !== undefined ? { rounds } : {}),
+    ...(restarts !== undefined ? { restarts } : {}),
   };
 }
 
@@ -532,6 +539,14 @@ export function parseModelChange(text: string): ModelChange {
     throw new Error('model: its ID, as sonnet, or null for the default');
   }
   return { model };
+}
+
+/** `{ reach }` (decision 1380): what the running reviewer reaches, `hive.reviewer.reach`. */
+export function parseReach(text: string): HiveReachSetting {
+  const value = JSON.parse(text) as Record<string, unknown> | null;
+  const reach = value?.reach;
+  if (reach !== 'confined' && reach !== 'check') throw new Error('reach: "confined" or "check"');
+  return { reach };
 }
 
 /** `{ about }` (HV9c): `hive.issues.about`'s text, or null to remove it. */

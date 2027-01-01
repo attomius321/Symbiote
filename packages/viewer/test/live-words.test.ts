@@ -503,7 +503,7 @@ describe('the spine’s participants', () => {
     wires: [],
     watch: { on: true, every: 30, at: ago(19) },
     queue: queue([]),
-    limits: { pauseAt: 90, budget: 10, read: true },
+    limits: { pauseAt: 90, budget: 10, rounds: 3, restarts: 1, read: true },
     ...over,
   });
   const say = (
@@ -583,7 +583,7 @@ describe('the spine’s participants', () => {
 
   it('Limits: the 5-hour window, a pause, else the budget; the merge queue', () => {
     const limits = (over: Partial<LiveHive['limits']>) =>
-      part({ limits: { pauseAt: 90, budget: 25, read: true, ...over } });
+      part({ limits: { pauseAt: 90, budget: 25, rounds: 3, restarts: 1, read: true, ...over } });
     const usage: NonNullable<LiveHive['limits']['usage']> = {
       agent: 'claude',
       windows: [
@@ -736,7 +736,7 @@ describe('what was said on a wire (V119)', () => {
     expect(short('review', 'Review passed: no defect proven')).toBe('Review passed');
     expect(short('review', '2 defects proven by failing tests')).toBe('2 defects proven');
     expect(short('review', '1 defect proven by a failing test')).toBe('1 defect proven');
-    expect(short('review', '1 defect not proven: its test could not run')).toBe(
+    expect(short('review', '1 defect not proven: its test gave no answer')).toBe(
       '1 defect not proven',
     );
     expect(short('check', 'Check failed: pnpm test')).toBe('Check failed');

@@ -132,7 +132,19 @@ const setting = (key: EntryKey, name: string, terms: readonly string[]): NavEntr
 });
 const REPOSITORY: NavEntry[] = [
   setting(CHECKS, 'Checks', ['merge.checks', 'tests', 'commands']),
-  setting(HIVE, 'Hive Mode', ['hive.lands', 'landing', 'limits', 'budget', 'pause', 'rounds']),
+  setting(HIVE, 'Hive Mode', [
+    'hive.lands',
+    'landing',
+    'limits',
+    'budget',
+    'pause',
+    'hive.rounds',
+    'rounds per workspace',
+    'hive.restarts',
+    'restarts without you',
+    'hive.reviewer.reach',
+    'docker',
+  ]),
 ];
 /** Not a prompt's: listed first among the agents, with or without the prompts. */
 const WORKSPACE_AGENTS_ENTRY = setting(WORKSPACE_AGENTS, 'Workspace Agents', [

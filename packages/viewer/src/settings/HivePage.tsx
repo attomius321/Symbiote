@@ -4,6 +4,7 @@ import type {
   HiveLandingSetting,
   HiveLandsBy,
   HivePacingSetting,
+  HiveReachSetting,
   HiveState,
   OrchestratorState,
 } from '@symbiote/core';
@@ -14,6 +15,7 @@ import { Loading } from '../ui/Loading.js';
 import { StatusLabel } from '../ui/StatusLabel.js';
 import { getJson } from '../ui/http.js';
 import { HexagonIcon, ShieldIcon } from '../ui/icons.js';
+import { plural } from '../ui/plural.js';
 import { pauseWords } from '../workspaces/hive-rounds.js';
 import { HiveIssues } from './HiveIssues.js';
 import { TurnOffHive } from './HiveOff.js';
@@ -24,6 +26,10 @@ import {
   LANDS_BY,
   pauseAtWords,
   pauseChoices,
+  REACHES,
+  reachHelp,
+  restartChoices,
+  roundChoices,
   sinceWords,
 } from './hive-switch.js';
 import { HiveGroup, LevelSelects, useHiveSetting, type Said } from './hive-setting.js';
@@ -47,6 +53,8 @@ const KEYS = [
   'hive.lands',
   'hive.usage.pauseAt',
   'hive.budget',
+  'hive.rounds',
+  'hive.restarts',
   'hive.reviewer.*',
   'hive.classifier.*',
   'hive.issues.watch',
@@ -124,18 +132,13 @@ export function HivePage({
           <HiveNote on={on} />
           <HiveGroup title="Landing" {...says}>
             <Landing check={state?.check} checkRead={state !== null} onChecks={onChecks} />
-            <Row
-              name="Rounds"
-              about="Check and review rounds before Hive stops a workspace and records why."
-            >
-              3 per workspace
-            </Row>
           </HiveGroup>
           <HiveGroup title="Limits" {...says}>
             <Pacing />
           </HiveGroup>
           <HiveGroup title="Running reviewer" {...says}>
             <ReviewerLevels />
+            <ReviewerReach />
           </HiveGroup>
           <HiveGroup
             title="Alpha Ceph as orchestrator"
@@ -320,7 +323,8 @@ function Landing({
 
 /**
  * Limits' rows (HV5, decisions 797–801): the usage threshold every start waits under, Hive's
- * pause now, and a budget per workspace; `hive.usage.pauseAt` and `hive.budget`.
+ * pause now, a budget per workspace, its rounds (1358) and Alpha Ceph's restarts (1359);
+ * `hive.usage.pauseAt`, `hive.budget`, `hive.rounds` and `hive.restarts`.
  */
 function Pacing() {
   const { setting, busy, save } = useHiveSetting<HivePacingSetting>('/api/hive/pacing');
@@ -411,6 +415,61 @@ function Pacing() {
           )}
         </form>
       </Row>
+      <Row
+        id="hive-rounds"
+        name="Rounds per workspace"
+        about="Times the check and the review may send work back before Hive stops the workspace, with why."
+      >
+        <select
+          aria-labelledby="hive-rounds"
+          value={setting ? String(setting.rounds) : ''}
+          disabled={busy || !setting}
+          onChange={(event) => {
+            const rounds = Number(event.target.value);
+            void save(
+              { rounds },
+              () => `Saved. Hive stops a workspace after ${plural(rounds, 'round')}.`,
+              { what },
+            );
+          }}
+        >
+          {setting &&
+            roundChoices(setting.rounds).map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
+              </option>
+            ))}
+        </select>
+      </Row>
+      <Row
+        id="hive-restarts"
+        name="Restarts without you"
+        about="Times Alpha Ceph may start a stopped workspace’s agent again for one kind of stop, with Agents on below. Raise it before you leave Hive alone for a night."
+      >
+        <select
+          aria-labelledby="hive-restarts"
+          value={setting ? String(setting.restarts) : ''}
+          disabled={busy || !setting}
+          onChange={(event) => {
+            const restarts = Number(event.target.value);
+            void save(
+              { restarts },
+              () =>
+                restarts === 0
+                  ? 'Saved. Every restart waits for your Confirm.'
+                  : `Saved. Alpha Ceph restarts an agent up to ${plural(restarts, 'time')} for each kind of stop.`,
+              { what },
+            );
+          }}
+        >
+          {setting &&
+            restartChoices(setting.restarts).map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
+              </option>
+            ))}
+        </select>
+      </Row>
     </>
   );
 }
@@ -430,7 +489,7 @@ function ReviewerLevels() {
         missing ? (
           <Warned>The running reviewer needs Claude Code: it is not installed here.</Warned>
         ) : (
-          'Proves defects with failing tests: a clean Claude Code, in its sandbox, in a throwaway copy of the workspace’s folder.'
+          'Proves defects with failing tests: a clean Claude Code, in a sandbox, in a throwaway copy of the workspace’s folder.'
         )
       }
     >
@@ -448,6 +507,33 @@ function ReviewerLevels() {
           }
         />
       )}
+    </Row>
+  );
+}
+
+/** What the running reviewer reaches besides its folder (decision 1380): nothing, or what the
+ * project's check reaches, Docker among it; `hive.reviewer.reach`. */
+function ReviewerReach() {
+  const { setting, busy, save } = useHiveSetting<HiveReachSetting>('/api/hive/reviewer/reach');
+  const name = 'What it reaches';
+  return (
+    <Row name={name} about={reachHelp(setting?.reach ?? 'confined')}>
+      <Choice
+        label="The reviewer reaches"
+        choices={REACHES}
+        value={setting?.reach}
+        disabled={busy || !setting}
+        onPick={(reach) =>
+          void save(
+            { reach },
+            () =>
+              reach === 'check'
+                ? 'Saved. The next review reaches what the check does.'
+                : 'Saved. The next review is confined.',
+            { what: name },
+          )
+        }
+      />
     </Row>
   );
 }

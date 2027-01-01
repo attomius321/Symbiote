@@ -233,6 +233,29 @@ const short = (sha: string) => sha.slice(0, 7);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
+ * The small defects that a workspace's reviews named and did not report (decision 1393), a line
+ * each, one that several named once: whoever lands the work, or reads its approval, is told.
+ */
+export function smallOnes(record: Pick<HiveFile, 'reviews'>): string[] {
+  const seen = new Map<string, string>();
+  for (const review of record.reviews) {
+    for (const line of review.minor ?? []) {
+      if (!seen.has(line)) seen.set(line, `Round ${review.round}: ${line}`);
+    }
+  }
+  return [...seen.values()];
+}
+
+/** Those, as a paragraph and its list; nothing where there are none. */
+export const smallOnesText = (small: readonly string[]): string[] =>
+  small.length === 0
+    ? []
+    : [
+        'Small defects its reviews named, not sent to the agent:',
+        small.map((line) => `- ${line}`).join('\n'),
+      ];
+
+/**
  * The request's description (decision 790): `Closes #n.` first for a workspace from an issue
  * (HV10c, decision 1017), the brief, then what Hive ran, round by round, and its
  * approval; how the person lands or stops it.
@@ -242,9 +265,16 @@ export function requestBody(
   {
     brief,
     approval,
+    small = [],
     kind,
     issue,
-  }: { brief: string; approval: string; kind: ForgeKind; issue?: { number: number } },
+  }: {
+    brief: string;
+    approval: string;
+    small?: readonly string[];
+    kind: ForgeKind;
+    issue?: { number: number };
+  },
 ): string {
   const ran: string[] = [];
   for (const check of record.checks) {
@@ -280,6 +310,7 @@ export function requestBody(
     '---',
     '**What Hive ran**',
     ran.length > 0 ? ran.join('\n') : '- Nothing: no check is set or found, and no review ran',
+    ...smallOnesText(small),
     `**${approval}**`,
     `Opened by Symbiote's Hive. Merge this ${request} to land it; close it to stop the workspace. The forge's CI is not waited on.`,
   ].join('\n\n');

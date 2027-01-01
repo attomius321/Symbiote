@@ -50,7 +50,10 @@ export function expectedCheck(
       const steps = check.steps ?? [];
       if (steps.length !== commands.length) continue;
       if (best && best.started >= check.started) continue;
-      best = { started: check.started, ms: check.ms, steps: steps.map((s) => s.ms) };
+      const times = steps.map((s) => s.ms);
+      // One that ran a command twice (decision 1360) is expected to run it once.
+      const ms = check.ms - steps.reduce((sum, s) => sum + (s.first ?? 0), 0);
+      best = { started: check.started, ms, steps: times };
     }
   }
   return best ? { ms: best.ms, steps: best.steps } : undefined;

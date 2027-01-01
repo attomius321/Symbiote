@@ -10,7 +10,7 @@ import { pageAgent, type PageAgent, type PageAgentOptions } from './page-agent.j
 import { type PageAgentSpec } from './page-agent-context.js';
 import { NUCLEUS_ACTIVITY } from './nucleus-activity.js';
 import { NAME_ARG, openWorktrees } from './nucleus-gate.js';
-import { HIVE_ROUNDS } from './hive-record.js';
+import { readPacingConfig } from './hive-pacing.js';
 import { readPrompts } from './prompts.js';
 import { hiveNucleusText, nucleusInstructions } from './prompt-text.js';
 import { readQueueConfig } from './issue-queue.js';
@@ -68,8 +68,10 @@ const NUCLEUS: PageAgentSpec = {
     const { text } = readPrompts(root);
     if (name !== NUCLEUS_NAMES.hive) return nucleusInstructions(text.nucleus, name);
     const watch = readWatchConfig(root);
+    const { rounds, restarts } = readPacingConfig(root);
     const hive = hiveNucleusText(text, {
-      rounds: HIVE_ROUNDS,
+      rounds,
+      restarts,
       ...(watch.on ? { queue: { label: watch.label, atOnce: readQueueConfig(root).atOnce } } : {}),
     });
     return nucleusInstructions(text.nucleus, name, hive);
@@ -91,6 +93,7 @@ const NUCLEUS: PageAgentSpec = {
   },
   mcp: { file: 'nucleus-mcp.json', as: 'nucleus' },
   activity: NUCLEUS_ACTIVITY,
+  watches: (name) => name === NUCLEUS_NAMES.hive,
   former: {
     name: 'Scout',
     record: 'scout.json',

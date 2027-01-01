@@ -221,12 +221,12 @@ repository at a time, in **Settings**, **Hive Mode**.
 4. Once the check passes and the review finds nothing, Hive lands the work and pushes it. If you
    choose so in **Settings**, it opens a pull or merge request instead, for you to merge.
 
-Hive has limits. It stops a workspace after 3 *rounds*, each one pass of writing, checking and
-reviewing. It also stops a workspace that has spent the budget you set in **Settings**, in dollars.
-There is no budget until you set one. It *pauses* while you have used 90 % or more of any limit of
-your Claude subscription, such as the one for 5 hours. Agents at work then finish, and no other
-starts until that limit resets. The **Overview** lists what Hive stopped or paused, and why. Hive
-works only while `symbiote view` runs.
+Hive has limits. It stops a workspace after 5 *rounds*, each one pass of writing, checking and
+reviewing. It also stops a workspace that has spent its budget, in dollars. You set both in
+**Settings**, and there is no budget until you do. Hive *pauses* while you have used 90 % or more of
+any limit of your Claude subscription, such as the one for 5 hours. Agents at work then finish, and
+no other starts until that limit resets. The **Overview** lists what Hive stopped or paused, and
+why. Hive works only while `symbiote view` runs.
 
 Hive turns on only in a repository that has a check. Be sure of your tests first, because what
 passes them lands without you. Hive drives Claude Code only, and its reviews need Linux or WSL.
@@ -245,7 +245,8 @@ checkout and the workspaces' worktrees, and it searches the web.
 Nucleus can also act for you: start a workspace, answer an agent, and review, merge or clean up a
 branch. It never edits files. It sends messages to the agents without asking you, and a message can
 accept an agent's plan. Each of its other actions waits until you click **Confirm**. In Hive mode,
-Nucleus is called Alpha Ceph, and it also starts workspaces without asking.
+Nucleus is called Alpha Ceph. It also starts workspaces without asking, and does what you allow it in
+**Settings**, **Hive Mode**.
 
 ![Nucleus's page: asked what waits for you, it lists six workspaces in the order it would take them](docs/images/nucleus.png)
 

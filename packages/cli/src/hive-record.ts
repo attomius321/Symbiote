@@ -10,20 +10,22 @@ import type {
   HiveFinding,
   HiveLanding,
   HiveLive,
+  HiveOpen,
   HivePause,
   HivePush,
   HiveRequest,
   HiveReview,
   HiveRunEnd,
   HiveStep,
+  HiveStop,
   WorkspaceHive,
 } from '@symbiote/core';
 import { appendFileTold, writeFileWhole } from './file-write.js';
 import { sortKeys, type ReviewPlace } from './reviews.js';
 import { symbioteFolder, workspacePath } from './workspace-record.js';
 
-/** Rounds of the writer before Hive stops for the person (decision 651). */
-export const HIVE_ROUNDS = 3;
+/** The rounds of a record that does not say them: every one from before `hive.rounds` was 3. */
+const OLD_ROUNDS = 3;
 
 /** Merges of the start branch into a workspace before Hive stops it (decisions 651, 690, 769). */
 export const HIVE_MERGES = 2;
@@ -44,8 +46,9 @@ export const HIVE_STOPS = [
   'landing',
   'unseen',
   'sandbox',
-] as const;
-export type HiveStopKind = (typeof HIVE_STOPS)[number];
+  'check',
+] as const satisfies readonly HiveStop[];
+export type HiveStopKind = HiveStop;
 
 /** Hive's messages to the writer, by their prompt's key. */
 export type HiveMessageKey =
@@ -71,6 +74,8 @@ export interface HiveMessage {
   sent?: true;
   /** Sent with the writer's turn stopped: it waits on a question or a permission (HV4). */
   stop?: true;
+  /** Sent a second time: nothing showed that the writer took up the first (decision 1364). */
+  again?: true;
 }
 
 /** A Hive workspace's state on disk. */
@@ -117,6 +122,11 @@ export interface HiveFile {
   };
   checks: HiveCheck[];
   /**
+   * Rounds given back in this run (decision 1365): a check that failed passed later on the same
+   * commit, so the change had not caused it. `rounds` holds them.
+   */
+  given?: number;
+  /**
    * The commit the last check passed on: the one the running review is of (HV3), and the one
    * landing is asked for.
    */
@@ -130,6 +140,13 @@ export interface HiveFile {
   message?: HiveMessage;
   /** Why it stopped for the person; that no check was found. */
   note?: string;
+  /** While `stuck`: the kind of its stop, as its event says it (decision 1361). */
+  stop?: HiveStopKind;
+  /**
+   * What the writer was asked, or about to be, when Hive stopped (decision 1366): said to a writer
+   * started again; gone once a turn of it ends.
+   */
+  open?: HiveOpen;
   /** Each landing Hive tried (HV4, decision 767), the last in flight while it has no outcome. */
   landings?: HiveLanding[];
   /** Merges of the start branch Hive asked the writer for after a landing failed (769). */
@@ -147,7 +164,8 @@ export interface HiveFile {
   request?: HiveRequest;
   /**
    * Hive holds its next start of an agent for usage (HV5, decision 800): a window at or over the
-   * threshold until it resets, or usage unknown. Removed once the gate lets it start.
+   * threshold until it resets, or usage unknown. Removed once the gate lets it start. Or its next
+   * check, or landing, where the last ones failed with nothing changed (`check`, 1365, 1368).
    */
   paused?: HivePause;
   /** Its writer was never started: the gate held it at the workspace's start (HV5). */
@@ -217,8 +235,10 @@ function endOf(value: unknown): { ok: boolean; ms: number } | null {
 
 function stepOf(value: unknown): HiveCheckStep | null {
   const end = endOf(value);
-  const command = text((value as Record<string, unknown> | null)?.command);
-  return end && command ? { command, ...end } : null;
+  const v = value as Record<string, unknown> | null;
+  const command = text(v?.command);
+  if (!end || !command) return null;
+  return { command, ...end, ...(typeof v?.first === 'number' ? { first: v.first } : {}) };
 }
 
 const ends = (x: unknown) =>
@@ -290,6 +310,7 @@ function reviewOf(value: unknown): HiveReview | null {
     ...(typeof v.cost === 'number' && v.cost >= 0 ? { cost: v.cost } : {}),
     ...(text(v.summary) ? { summary: text(v.summary) } : {}),
     ...(text(v.ran) ? { ran: text(v.ran) } : {}),
+    ...(texts(v.minor).length > 0 ? { minor: texts(v.minor) } : {}),
     ...(text(v.error) ? { error: text(v.error) } : {}),
     ...(text(v.model) ? { model: text(v.model) } : {}),
     ...(text(v.effort) ? { effort: text(v.effort) } : {}),
@@ -395,12 +416,13 @@ function requestOf(value: unknown): HiveRequest | null {
   };
 }
 
+const PAUSES: readonly HivePause['reason'][] = ['usage', 'unknown', 'trust', 'check'];
+
 /** A pause as the record keeps it (HV5); null when it is not one. */
 export function pauseOf(value: unknown): HivePause | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
-  const reason =
-    v.reason === 'usage' || v.reason === 'unknown' || v.reason === 'trust' ? v.reason : null;
+  const reason = PAUSES.find((known) => known === v.reason) ?? null;
   const number = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null);
   const pauseAt = number(v.pauseAt);
   if (!reason || pauseAt === null || !text(v.since)) return null;
@@ -461,7 +483,7 @@ export function parseHive(value: unknown): HiveFile | null {
     branch: text(v.branch),
     step,
     round: count(v.round),
-    rounds: count(v.rounds) || HIVE_ROUNDS,
+    rounds: count(v.rounds) || OLD_ROUNDS,
     ...(count(v.run) ? { run: count(v.run) } : {}),
     ...(Array.isArray(v.runs)
       ? { runs: v.runs.map(runEndOf).filter((e): e is HiveRunEnd => e !== null) }
@@ -507,13 +529,17 @@ export function parseHive(value: unknown): HiveFile | null {
             ...(text(message.copy) ? { copy: text(message.copy) } : {}),
             ...(message.sent === true ? { sent: true as const } : {}),
             ...(message.stop === true ? { stop: true as const } : {}),
+            ...(message.again === true ? { again: true as const } : {}),
           },
         }
       : {}),
     ...(text(v.note) ? { note: text(v.note) } : {}),
+    ...(stopOf(v.stop) ? { stop: stopOf(v.stop) as HiveStopKind } : {}),
+    ...(openOf(v.open) ? { open: openOf(v.open) as HiveOpen } : {}),
     ...(Array.isArray(v.landings)
       ? { landings: v.landings.map(landingOf).filter((l): l is HiveLanding => l !== null) }
       : {}),
+    ...(count(v.given) ? { given: count(v.given) } : {}),
     ...(count(v.merges) ? { merges: count(v.merges) } : {}),
     ...(count(v.decided) ? { decided: count(v.decided) } : {}),
     ...(count(v.restarted) ? { restarted: count(v.restarted) } : {}),
@@ -523,6 +549,38 @@ export function parseHive(value: unknown): HiveFile | null {
     ...(v.unstarted === true ? { unstarted: true as const } : {}),
     ...(spentOf(v.spent) ? { spent: spentOf(v.spent) as { writer: number; at: string } } : {}),
   };
+}
+
+/** A stop's kind as the record keeps it (decision 1361); null when it is not one. */
+const stopOf = (value: unknown): HiveStopKind | null =>
+  HIVE_STOPS.find((stop) => stop === value) ?? null;
+
+/** Hive's messages that start a round, or a run (a landing sent back). */
+export const ROUND_KEYS: ReadonlySet<HiveMessageKey> = new Set<HiveMessageKey>([
+  'hive.check',
+  'hive.review',
+  'hive.commit',
+  'hive.land',
+]);
+
+/**
+ * What the writer still has to do (decision 1366): what Hive last asked of it, until a turn of its
+ * ends; else what was open before. An answer in the person's place, or a resume, asks no work.
+ */
+export function openIn(record: HiveFile): HiveOpen | undefined {
+  const { message } = record;
+  return message && ROUND_KEYS.has(message.key)
+    ? { key: message.key, text: message.text, at: message.at }
+    : record.open;
+}
+
+/** What was open at a stop, as the record keeps it (decision 1366); null when it is not one. */
+function openOf(value: unknown): HiveOpen | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  return text(v.key) && text(v.text)
+    ? { key: text(v.key), text: text(v.text), at: text(v.at) }
+    : null;
 }
 
 /** The writer's spend as the record keeps it (HV5); null when it is not one. */
@@ -536,12 +594,13 @@ function spentOf(value: unknown): { writer: number; at: string } | null {
 
 /**
  * A pause the card shows (HV5): the record's, while its step waits to start an agent (the writer's
- * turn or the running review).
+ * turn or the running review), or to check or land again (decisions 1365, 1368).
  */
-export const shownPause = (record: HiveFile): HivePause | undefined =>
-  record.paused && (record.step === 'writing' || record.step === 'reviewing')
-    ? record.paused
-    : undefined;
+export const shownPause = (record: HiveFile): HivePause | undefined => {
+  const held: readonly HiveStep[] =
+    record.paused?.reason === 'check' ? ['checking', 'landing'] : ['writing', 'reviewing'];
+  return held.includes(record.step) ? record.paused : undefined;
+};
 
 /** A Hive workspace's record; null when there is none, or it is not one. */
 export async function readHive(where: ReviewPlace, branch: string): Promise<HiveFile | null> {
@@ -596,6 +655,7 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
   const check = record.checks.at(-1);
   const review = record.reviews.at(-1);
   const unproven = review?.findings.filter((f) => f.unproven).length ?? 0;
+  const minor = review?.minor?.length ?? 0;
   const waits = ['writing', 'checking', 'reviewing'].includes(record.step);
   return {
     step: record.step,
@@ -610,10 +670,13 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
             verdict: review.verdict,
             kept: review.findings.filter((f) => f.kept).length,
             ...(unproven > 0 ? { unproven } : {}),
+            ...(minor > 0 ? { minor } : {}),
           },
         }
       : {}),
     ...(record.note ? { note: record.note } : {}),
+    ...(record.step === 'stuck' ? { stopped: record.since } : {}),
+    ...(record.step === 'stuck' && record.stop ? { stop: record.stop } : {}),
     ...(on && live ? { live } : {}),
     ...(!on && waits ? { paused: true as const } : {}),
     ...(!on ? { off: true as const } : {}),
@@ -624,13 +687,13 @@ export function hiveSummary(record: HiveFile, on: boolean, live?: HiveLive): Wor
   };
 }
 
-/** The record Hive starts a workspace with: its writer's first turn. */
-export function firstRecord(branch: string, at: string): HiveFile {
+/** The record Hive starts a workspace with: its writer's first turn, of `rounds` (1358). */
+export function firstRecord(branch: string, at: string, rounds = OLD_ROUNDS): HiveFile {
   return {
     branch,
     step: 'writing',
     round: 1,
-    rounds: HIVE_ROUNDS,
+    rounds,
     run: 1,
     since: at,
     started: at,

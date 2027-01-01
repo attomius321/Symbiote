@@ -22,6 +22,7 @@ test.afterEach(() => {
 });
 
 const BRANCH = 'feature/one';
+const SMALL = 'one.txt has no newline at its end when it is written by hand.';
 const TEST = 'grep -qx one one.txt || { echo "FAIL one says one"; exit 1; }\n';
 // In Hive mode the start page is New Goal (V92, decision 871).
 const startPage = (page: Page) => page.getByRole('region', { name: 'New Goal' });
@@ -102,7 +103,12 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
       },
     },
     {
-      answer: { summary: 'Fixed: one.txt says one.', ran: 'sh one.test.sh passes.', findings: [] },
+      answer: {
+        summary: 'Fixed: one.txt says one.',
+        ran: 'sh one.test.sh passes.',
+        findings: [],
+        minor: [SMALL],
+      },
     },
   ]);
   await startGoal(page);
@@ -154,7 +160,13 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   expect(record().reviews.map((r) => r.verdict)).toEqual(['changes', 'approved']);
   expect(symbiote.reviewCalls()[1]?.input).toContain('In round 1, a reviewer proved');
   const round2 = page.getByRole('region', { name: 'Round 2' });
-  await expect(round2.getByRole('listitem', { name: 'Review', exact: true })).toHaveClass(/is-ok/);
+  const review2 = round2.getByRole('listitem', { name: 'Review', exact: true });
+  await expect(review2).toHaveClass(/is-ok/);
+  // What it named and did not report (decision 1393): listed, and in Hive's approval.
+  await expect(review2).toContainText('No defect proven, 1 small one left');
+  await expect(
+    review2.getByRole('list', { name: 'Small defects, left as they are' }).getByRole('listitem'),
+  ).toHaveText([`${SMALL}Small, not sent to the agent`]);
   const land = round2.getByRole('listitem', { name: 'Land', exact: true });
   await expect(land).toHaveClass(/is-ok/);
   await expect(land).toContainText(/main.*pushed/i);
@@ -218,7 +230,7 @@ test('a defect whose test cannot run goes to the writer too, and nothing lands o
   // The writer is told what nothing proves and nothing clears, with why, and its test's text.
   await expect.poll(sent, { timeout: 20_000 }).toHaveLength(1);
   expect(sent()[0]).toContain('proved no defect with failing tests');
-  expect(sent()[0]).toContain('Symbiote could not run the tests of these');
+  expect(sent()[0]).toContain('The tests of these gave no answer');
   expect(sent()[0]).toContain('Not proven: its command could not run (exit 127)');
   expect(sent()[0]).toContain('grep -qx one one.txt');
   expect(record().step).toBe('writing');
@@ -229,11 +241,11 @@ test('a defect whose test cannot run goes to the writer too, and nothing lands o
   await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Run' }).click();
   const round1 = page.getByRole('region', { name: 'Round 1' });
   await expect(round1).toContainText('Review reported a defect');
-  await expect(round1).toContainText('Not proven, its test could not run');
+  await expect(round1).toContainText('Not proven, its test gave no answer');
   await round1.getByRole('button', { name: /^Round 1\b/ }).click();
   const review = round1.getByRole('listitem', { name: 'Review', exact: true });
   await expect(review).toHaveClass(/is-warning/);
-  await expect(review).toContainText('Reported a defect, its test could not run');
+  await expect(review).toContainText('Reported a defect, its test gave no answer');
   const defect = round1.getByRole('group', { name: 'Defect not proven' });
   await expect(defect).toContainText('one.txt says uno, not one');
   await expect(defect).toContainText('Not proven: its command could not run (exit 127)');
@@ -246,6 +258,6 @@ test('a defect whose test cannot run goes to the writer too, and nothing lands o
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('landed');
   expect(record().reviews.map((r) => r.verdict)).toEqual(['changes', 'approved']);
   const [, again] = symbiote.reviewCalls();
-  expect(again?.input).toContain('whose tests Symbiote could not run');
+  expect(again?.input).toContain('whose tests gave no answer');
   expect(again?.input).toContain('No defect: uno is what the page says.');
 });

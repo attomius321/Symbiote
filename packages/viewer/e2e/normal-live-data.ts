@@ -69,7 +69,7 @@ const HIVE_OFF: LiveHive = {
   wires: [],
   watch: { on: false, every: 30 },
   queue: null,
-  limits: { pauseAt: 90, budget: null, read: true },
+  limits: { pauseAt: 90, budget: null, rounds: 3, restarts: 1, read: true },
 };
 
 const nucleusOf = (m: NormalMoment): PageAgentState => ({

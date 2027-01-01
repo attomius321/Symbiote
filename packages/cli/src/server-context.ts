@@ -238,7 +238,7 @@ export interface ViewServerOptions {
   askMs?: number;
   /**
    * Enables `/api/hive/reviewer/…` (HV3): the running reviewer's model and level, as the
-   * merger's.
+   * merger's, and what it reaches (decision 1380).
    */
   hiveReviewer?: ReviewerSettings;
   /** Enables `/api/hive/landing` (HV8): how Hive lands, the forge and its token. */

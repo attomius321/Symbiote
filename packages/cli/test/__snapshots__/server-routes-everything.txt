@@ -28,6 +28,7 @@ GET /api/hive/pacing → 200 {"fake":"read"}
 GET /api/hive/reviewer/efforts → 200 {"fake":"efforts"}
 GET /api/hive/reviewer/effort → 405 method not allowed
 GET /api/hive/reviewer/model → 405 method not allowed
+GET /api/hive/reviewer/reach → 200 {"fake":"reach"}
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 308 → /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 200 <!doctype html><title>viewer</title>
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 404 {"base":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -77,6 +78,7 @@ GET /api/diffs/stop → 405 method not allowed
 GET /api/mcp → 405 method not allowed
 GET /api/mcp/asks → 403 {"error":"Open from Symbiote to write or answer: its window, the nexus, or the address symbiote view
 GET /api/mcp/answer → 405 method not allowed
+GET /api/mcp/watch?session=s1 → 403 forbidden
 GET /api/mcp/nope → 404 not found
 GET /api/nucleus/start-confirm → 200 {"withoutConfirm":false,"own":false,"hive":false}
 GET /workspaces → 200 <!doctype html><title>viewer</title>
@@ -217,10 +219,11 @@ POST /api/intro → 405 method not allowed
 POST /api/hive → 400 on: true or false
 POST /api/hive/state → 405 method not allowed
 POST /api/hive/landing → 400 by: "queue" or "request"
-POST /api/hive/pacing → 400 pauseAt or budget
+POST /api/hive/pacing → 400 pauseAt, budget, rounds or restarts
 POST /api/hive/reviewer/efforts → 405 method not allowed
 POST /api/hive/reviewer/effort → 400 effort: a level, as high, or null for each agent's own
 POST /api/hive/reviewer/model → 400 model: its ID, as sonnet, or null for the default
+POST /api/hive/reviewer/reach → 400 reach: "confined" or "check"
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 308 → /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 405 method not allowed
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 405 method not allowed
@@ -270,6 +273,7 @@ POST /api/diffs/stop → 400 base: not a full SHA
 POST /api/mcp → 200 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"not a JSON-RPC request"}}
 POST /api/mcp/asks → 405 method not allowed
 POST /api/mcp/answer → 400 id: an ask
+POST /api/mcp/watch?session=s1 → 405 method not allowed
 POST /api/mcp/nope → 404 not found
 POST /api/nucleus/start-confirm → 400 on: true or false
 POST /workspaces → 405 method not allowed

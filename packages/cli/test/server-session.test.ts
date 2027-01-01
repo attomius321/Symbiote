@@ -159,6 +159,18 @@ describe('the page key (SC1, decision 930)', () => {
     expect((await post('/api/mcp', ping, { 'x-symbiote-key': keys.bridge })).status).toBe(200);
   });
 
+  it('answers Alpha Ceph’s Stop hook with the bridge key alone (decision 1373)', async () => {
+    const at = '/api/mcp/watch?session=s-1';
+    expect((await get(at)).status).toBe(403);
+    expect((await get(at, { 'x-symbiote-key': keys.page })).status).toBe(403);
+    const answered = await get(at, { 'x-symbiote-key': keys.bridge });
+    expect(answered.status).toBe(200);
+    // Hive is off here: nothing is asked.
+    expect(await answered.json()).toEqual({});
+    expect((await get('/api/mcp/watch', { 'x-symbiote-key': keys.bridge })).status).toBe(400);
+    expect((await post(at, {}, { 'x-symbiote-key': keys.bridge })).status).toBe(405);
+  });
+
   it('keeps a hook’s ping and a page’s errors open: an agent’s shell has no key (SC1b)', async () => {
     expect((await post('/api/events/ping', {})).status).toBe(204);
     expect((await post('/api/events/ping', {}, { origin: 'http://evil.example' })).status).toBe(

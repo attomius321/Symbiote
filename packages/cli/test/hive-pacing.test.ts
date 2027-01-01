@@ -57,12 +57,15 @@ const claude = (
 });
 
 describe('the settings', () => {
+  /** What a project that sets nothing gets: 5 rounds, one restart a kind of stop (1358, 1359). */
+  const DEFAULTS = { pauseAt: 90, budget: null, rounds: 5, restarts: 1 };
+
   it('pauses at 90 % with no budget unless the project says otherwise', () => {
-    expect(readPacingConfig(root)).toEqual({ pauseAt: 90, budget: null });
+    expect(readPacingConfig(root)).toEqual(DEFAULTS);
     config({ hive: { usage: { pauseAt: 75 }, budget: 20 } });
-    expect(readPacingConfig(root)).toEqual({ pauseAt: 75, budget: 20 });
+    expect(readPacingConfig(root)).toEqual({ ...DEFAULTS, pauseAt: 75, budget: 20 });
     config({ hive: { usage: { pauseAt: false }, budget: 12.5 } });
-    expect(readPacingConfig(root)).toEqual({ pauseAt: false, budget: 12.5 });
+    expect(readPacingConfig(root)).toEqual({ ...DEFAULTS, pauseAt: false, budget: 12.5 });
     // What is not a threshold or a budget is the default.
     for (const [pauseAt, budget] of [
       [0, 0],
@@ -71,10 +74,28 @@ describe('the settings', () => {
       [null, null],
     ]) {
       config({ hive: { usage: { pauseAt }, budget } });
-      expect(readPacingConfig(root)).toEqual({ pauseAt: 90, budget: null });
+      expect(readPacingConfig(root)).toEqual(DEFAULTS);
     }
     writeFileSync(join(root, 'symbiote', 'config.json'), '{ not json');
-    expect(readPacingConfig(root)).toEqual({ pauseAt: 90, budget: null });
+    expect(readPacingConfig(root)).toEqual(DEFAULTS);
+  });
+
+  it("takes the project's rounds and restarts; what is not a count within their range is the default", () => {
+    config({ hive: { rounds: 8, restarts: 4 } });
+    expect(readPacingConfig(root)).toEqual({ ...DEFAULTS, rounds: 8, restarts: 4 });
+    // No restart without the person is a choice too.
+    config({ hive: { rounds: 1, restarts: 0 } });
+    expect(readPacingConfig(root)).toEqual({ ...DEFAULTS, rounds: 1, restarts: 0 });
+    for (const [rounds, restarts] of [
+      [0, -1],
+      [21, 21],
+      [2.5, 1.5],
+      ['4', '4'],
+      [null, null],
+    ]) {
+      config({ hive: { rounds, restarts } });
+      expect(readPacingConfig(root)).toEqual(DEFAULTS);
+    }
   });
 
   it('writes them next to the other hive keys; the defaults as no key', async () => {
@@ -85,12 +106,27 @@ describe('the settings', () => {
     expect(written()).toEqual({
       hive: { lands: 'request', usage: { pauseAt: false }, budget: 25 },
     });
-    await setPacing(root, { pauseAt: 90, budget: null });
+    await setPacing(root, { rounds: 8, restarts: 3 });
+    expect(written()).toEqual({
+      hive: { lands: 'request', usage: { pauseAt: false }, budget: 25, rounds: 8, restarts: 3 },
+    });
+    await setPacing(root, { pauseAt: 90, budget: null, rounds: 5, restarts: 1 });
     expect(written()).toEqual({ hive: { lands: 'request' } });
   });
 
-  it('refuses what is not a threshold or a budget', async () => {
-    for (const change of [{ pauseAt: 0 }, { pauseAt: 100.5 }, { pauseAt: '80' }, { budget: 0 }]) {
+  it('refuses what is not a threshold, a budget or a count', async () => {
+    for (const change of [
+      { pauseAt: 0 },
+      { pauseAt: 100.5 },
+      { pauseAt: '80' },
+      { budget: 0 },
+      { rounds: 0 },
+      { rounds: 21 },
+      { rounds: 1.5 },
+      { restarts: -1 },
+      { restarts: 21 },
+      { restarts: '2' },
+    ]) {
       await expect(setPacing(root, change as never)).rejects.toMatchObject({ status: 400 });
     }
     await expect(setPacing(root, { budget: 1_000_001 })).rejects.toMatchObject({ status: 400 });
@@ -356,24 +392,51 @@ describe("Settings' pacing", () => {
       since: '2026-11-02T14:00:00.000Z',
     };
     const service = hivePacingService(root, { current: () => pause }, { read: true });
-    expect(await service.read()).toEqual({ pauseAt: 90, budget: null, read: true, pause });
-    expect(await service.set({ pauseAt: 80, budget: 30 })).toMatchObject({
+    expect(await service.read()).toEqual({
+      pauseAt: 90,
+      budget: null,
+      rounds: 5,
+      restarts: 1,
+      read: true,
+      pause,
+    });
+    expect(await service.set({ pauseAt: 80, budget: 30, rounds: 6, restarts: 2 })).toMatchObject({
       pauseAt: 80,
       budget: 30,
+      rounds: 6,
+      restarts: 2,
     });
-    expect(written()).toEqual({ hive: { usage: { pauseAt: 80 }, budget: 30 } });
+    expect(written()).toEqual({
+      hive: { usage: { pauseAt: 80 }, budget: 30, rounds: 6, restarts: 2 },
+    });
     // SYMBIOTE_USAGE=off: nothing read, no pause said.
     const off = hivePacingService(root, { current: () => pause }, { read: false });
-    expect(await off.read()).toEqual({ pauseAt: 80, budget: 30, read: false });
+    expect(await off.read()).toEqual({
+      pauseAt: 80,
+      budget: 30,
+      rounds: 6,
+      restarts: 2,
+      read: false,
+    });
   });
 
-  it("reads a request's change: a percent or false, dollars or null", () => {
+  it("reads a request's change: a percent or false, dollars or null, counts", () => {
     expect(parseHivePacing('{"pauseAt":80}')).toEqual({ pauseAt: 80 });
+    expect(parseHivePacing('{"rounds":4}')).toEqual({ rounds: 4 });
+    expect(parseHivePacing('{"restarts":0}')).toEqual({ restarts: 0 });
     expect(parseHivePacing('{"pauseAt":false,"budget":null}')).toEqual({
       pauseAt: false,
       budget: null,
     });
-    for (const body of ['{}', '{"pauseAt":"80"}', '{"budget":"5"}', 'null', '{"pauseAt":true}']) {
+    for (const body of [
+      '{}',
+      '{"pauseAt":"80"}',
+      '{"budget":"5"}',
+      'null',
+      '{"pauseAt":true}',
+      '{"rounds":"4"}',
+      '{"restarts":null}',
+    ]) {
       expect(() => parseHivePacing(body)).toThrow();
     }
   });

@@ -375,7 +375,7 @@ takes that workspace to merged code. This is what changes:
 - A workspace's steps are **Write**, **Check**, **Review** and **Land**. Its **Run** view shows what
   Hive did in each *round*: one pass of writing, checking and reviewing. The inspector says what the
   run has spent.
-- When Hive stops a workspace, for example after 3 rounds, the **Run** view says why. To have it go
+- When Hive stops a workspace, for example after its rounds, the **Run** view says why. To have it go
   on, type a message to the agent in its **Terminal** and send it. Its rounds then count from 1
   again. If the workspace had spent its budget, raise the budget in **Settings** first.
 

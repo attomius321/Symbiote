@@ -25,7 +25,7 @@ const input = (over: Partial<LiveInput> = {}): LiveInput => ({
   merges: [],
   watch: { on: false, every: 30 },
   queue: null,
-  limits: { pauseAt: 90, budget: null, read: true },
+  limits: { pauseAt: 90, budget: null, rounds: 3, restarts: 1, read: true },
   ...over,
 });
 /** Each wire as a row: its ends, tone, words, and whether it holds. */
@@ -168,6 +168,9 @@ describe("Hive's events as wires", () => {
           group([
             line(20, 'paused', { reason: 'usage', minutes: 10080, percent: 39, pauseAt: 30 }),
             line(19, 'paused', { reason: 'trust', folder: '/work/loc' }),
+            line(18, 'paused', { reason: 'check', why: 'npm test' }),
+            line(8, 'goes-on', { reason: 'check' }),
+            line(7, 'goes-on'),
           ]),
         ],
       }),
@@ -176,6 +179,9 @@ describe("Hive's events as wires", () => {
     expect(rows(hive)).toEqual([
       ['limits', 'write', 'info', 'Paused for usage'],
       ['hive', 'write', 'you', 'Start held: folder not trusted'],
+      ['hive', 'check', 'info', 'Paused: its check fails with nothing changed'],
+      ['hive', 'check', 'info', 'Goes on'],
+      ['limits', 'write', 'info', 'Goes on'],
     ]);
   });
 
@@ -299,7 +305,7 @@ describe('what holds now', () => {
   it('holds a pause while its step waits to start an agent', () => {
     const paused = (
       branch: string,
-      reason: 'usage' | 'unknown' | 'trust',
+      reason: 'usage' | 'unknown' | 'trust' | 'check',
       step: HiveFile['step'],
     ) => ({
       record: record(branch, { step, paused: { reason, pauseAt: 90, since: ago(14) } }),
@@ -312,6 +318,8 @@ describe('what holds now', () => {
           paused('fix/b', 'unknown', 'reviewing'),
           paused('fix/c', 'trust', 'writing'),
           paused('fix/d', 'usage', 'checking'),
+          paused('fix/e', 'check', 'checking'),
+          paused('fix/f', 'check', 'landing'),
         ],
       }),
       NOW,
@@ -322,6 +330,8 @@ describe('what holds now', () => {
       ['fix/a', 'limits', 'write', 'info', 'Paused for usage', true],
       ['fix/b', 'limits', 'review', 'info', 'Paused: usage not known', true],
       ['fix/c', 'hive', 'write', 'you', 'Start held: folder not trusted', true],
+      ['fix/e', 'hive', 'check', 'info', 'Paused: its check fails with nothing changed', true],
+      ['fix/f', 'hive', 'land', 'info', 'Paused: its check fails with nothing changed', true],
     ]);
   });
 
@@ -365,7 +375,7 @@ describe('what holds now', () => {
     const spent = (s: number) => ({ writer: 9.37, at: ago(s) });
     const hive = liveWires(
       input({
-        limits: { pauseAt: 90, budget: 25, read: true },
+        limits: { pauseAt: 90, budget: 25, rounds: 3, restarts: 1, read: true },
         groups: [
           group([], { spent: spent(4) }),
           { record: record('fix/b', { spent: spent(90) }), events: [] },
@@ -550,6 +560,8 @@ describe('the part', () => {
     const limits = {
       pauseAt: 90 as const,
       budget: 10,
+      rounds: 3,
+      restarts: 1,
       read: true,
       usage: {
         agent: 'claude' as const,

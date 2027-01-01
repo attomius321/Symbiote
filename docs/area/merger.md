@@ -1,7 +1,7 @@
 # The merger
 
 [Index](../PLAN.md) · [Its decisions](../decisions.md#the-merger) · Checked against the code on
-2026-11-15, what the app shows on 2026-12-22
+2026-11-15, what the app shows on 2026-12-22, a check's second try and its end on 2026-12-31
 
 This page says how Symbiote's merger works today. Read it before you change the merger. The plans
 listed in the index under "The merger" say why each part was built, as it was decided then. If a
@@ -92,6 +92,11 @@ An entry Hive queues has `by: 'hive'` (HV4). Every other entry is merged as abov
   its files. Hive takes it out of the queue and asks the workspace's agent to merge the target
   into its branch.
 - **No check**: the entry lands without one.
+- **A failed command runs once more**, at once, and only a second failure fails the merge (1360,
+  1368). One that was ended for its time does not run again. If the merge of a commit fails its
+  check again and the agent changed nothing, Hive queues that commit again after 10, 20, then 40
+  minutes. Such a failure does not count towards the two merges that Hive sends back. After the
+  fifth, Hive stops the workspace (`packages/cli/src/hive-check-again.ts`).
 - **Landed**: the target is pushed whatever `merge.push` says, as a network run (ssh in batch
   mode, 120 s), never forced. The entry reads `landed` only once the push has answered: `landed`
   and `pushed` are one write, and a refused push is in `pushed` with git's words. Until then it
@@ -146,9 +151,15 @@ each one's page in `error-context.md`). A merge's log goes when its entry leaves
 `orchestrator.spec.ts`'s cause was read there (fix/flaky-e2e-specs).
 
 Since V93 (decision 881) the merger also records, read only for the page, when the check started
-(`check.started`), each command's time and result (`check.steps`: `command`, `ms`, `ok`) and how
-long the merge step took (`mergeMs`). A command's expected time is derived in the viewer from the
-last passing check of the same commands; nothing the merger does depends on these fields.
+(`check.started`), each command's time and result (`check.steps`: `command`, `ms`, `ok`, and
+`first`, the time of its failed first try on a merge of Hive's) and how long the merge step took
+(`mergeMs`). A command's expected time is derived in the viewer from the last passing check of the
+same commands; nothing the merger does depends on these fields.
+
+What a command leaves running in the merge worktree, such as a server it started in the background,
+is stopped when the command ends, in both modes. Symbiote gives each command a mark in its
+environment (`SYMBIOTE_CHECK_RUN`) and finds its processes by it, on Linux only (1369,
+`packages/cli/src/writer-processes.ts`). A server left on its port had made the next check fail.
 
 If no check is set or found, a clean merge waits at `ready` for **Land**, and a resolved one at
 `needs-you`. A clean merge whose check fails is `failed`. The person can then **Try Again**,
@@ -255,7 +266,7 @@ when a later decision or a fix changed it.
 | 743 | In this repository, `docs/JOURNAL.md` merges as a union (`.gitattributes`), so it no longer conflicts | AR2 |
 | 767 | In Hive mode, Hive approves (`via: "hive"`) and queues the commit it checked and reviewed, into the branch the workspace started from; no Land | [HV4](../plan/hv4-autonomous-landing.md) |
 | 768 | Hive's merges: the target brought up to its remote first, diverged stops it; pushed after landing whatever `merge.push` | HV4 |
-| 769 | Hive's merges: no merger agent; a conflict or a failed check goes to the workspace's agent, twice at most | HV4 |
+| 769 | Hive's merges: no merger agent; a conflict or a failed check goes to the workspace's agent, twice at most | HV4, narrowed by 1368 |
 | 770 | Hive's merge refused by the person's checkout: Land again each minute | HV4 |
 | 788 | `hive.lands`: the merge queue (the default) or a pull or merge request; with a request, no queue entry and no push of the start branch | [HV8](../plan/hv8-hive-pull-requests.md) |
 | 789 | By request, the person's merge on the forge lands it: the start branch fetched and fast-forwarded (as 770); closed stops; cannot merge goes to the agent (as 769) | HV8 |
@@ -267,6 +278,8 @@ when a later decision or a fix changed it.
 | 1017, 1065 | A workspace from an issue: `Closes #n.` first in its request's description; `Closes #n` the body of every merge commit the queue makes of it; the subject unchanged; a fast-forward closes nothing | HV10 |
 | 1088 | A Hive entry is `landed` only with its push answered: `landed` and `pushed` in one write | [the push fix](../plan/fix-queue-landing-push.md), amends 768 |
 | 1089 | Hive lands again only a `ready` its checkout refused ("was not moved"); a second landing of an entry while one runs is refused | the push fix, narrows 770 |
+| 1360, 1368 | Hive's merges: a failed command runs once more before it counts; a commit whose merge fails its check again with nothing changed waits 10, 20, then 40 minutes, counts as no merge sent back, and stops Hive at the fifth failure | [the night's fix](../plan/fix-hive-night-problems.md) |
+| 1369 | What a check's command leaves running in the merge worktree is stopped at its end, by a mark in its environment (Linux) | the night's fix |
 | 1092 | A refused push at a landing by request reads the request on record first, past its poll: merged lands, closed stops as closed, open stops with the push's words | [the merged-while-pushing fix](../plan/fix-request-merged-while-pushing.md), narrows 792 |
 
 These no longer hold:

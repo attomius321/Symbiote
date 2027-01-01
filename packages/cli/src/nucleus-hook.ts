@@ -4,8 +4,9 @@
 // read gets no answer, which leaves the call to Claude Code's `dontAsk` mode: denied unless it reads.
 // With `--activity=<file>` (NU2) it records the call and the decision there first
 // (`nucleus-record.ts`), and Claude Code runs it for Nucleus's other events too, in the
-// background, to record them (`nucleus-activity.ts`, loaded only then).
-import { gateHook } from './nucleus-record.js';
+// background, to record them (`nucleus-activity.ts`, loaded only then). With `--watch=<record>` it
+// is Alpha Ceph's question at a turn's end instead (`nucleus-watch.ts`, decision 1373).
+import { gateHook, watchArg } from './nucleus-record.js';
 
 let stdin = '';
 process.stdin.setEncoding('utf8');
@@ -18,6 +19,17 @@ process.stdin.on('end', () => {
     // Not a tool call Symbiote can read.
   }
   const args = process.argv.slice(2);
+  const view = watchArg(args);
+  if (view !== undefined) {
+    void import('./nucleus-watch.js')
+      .then(({ watchHook }) => watchHook(input, view))
+      .then((words) => words !== null && process.stdout.write(words))
+      .catch(() => {})
+      .finally(() => {
+        process.exitCode = 0;
+      });
+    return;
+  }
   const at = new Date().toISOString();
   const answer = gateHook(input, args, process.env, at);
   if (answer !== null) {

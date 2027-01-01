@@ -38,6 +38,8 @@ export type PromptKey =
   | 'hive.start'
   /** What an issue's writer is told after `hive.start` (HV10). */
   | 'hive.issue'
+  /** What a writer started again is told at its start prompt's end (decision 1390). */
+  | 'hive.again'
   /** What Hive sends the writer when the check fails (HV2). */
   | 'hive.check'
   /** What Hive sends the writer when it ended a turn with work not committed, or none (HV2). */
@@ -84,6 +86,7 @@ export const PROMPT_KEYS: readonly PromptKey[] = [
   'hive.classify',
   'hive.start',
   'hive.issue',
+  'hive.again',
   'hive.check',
   'hive.review',
   'hive.commit',

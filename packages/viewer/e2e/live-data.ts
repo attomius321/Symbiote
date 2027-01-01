@@ -301,6 +301,8 @@ export const MOMENTS: LiveMoment[] = [
       limits: {
         pauseAt: 30,
         budget: null,
+        rounds: 3,
+        restarts: 1,
         read: true,
         pause: {
           reason: 'usage',

@@ -4,6 +4,7 @@ import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { MergeState, HiveLanding, MergeEntry, WorkspaceSummary } from '@symbiote/core';
 import type { ChangeRequest, Forge } from '@symbiote/forge';
+import { failedLandings } from './hive-check-again.js';
 import { readHive, type HiveFile, type HiveStopKind } from './hive-record.js';
 import { hiveLogId, hiveLogPath } from './hive-live.js';
 import type { ReviewPlace } from './reviews.js';
@@ -11,6 +12,7 @@ import type { HiveContext } from './hive-context.js';
 import { awaiting, type HiveRoundSteps, lastLines, QUEUED } from './hive-round.js';
 import type { HiveCheckSteps } from './hive-checking.js';
 import { requestWords, type HiveForgeSteps, approvalOf } from './hive-forge.js';
+import { smallOnes, smallOnesText } from './hive-request.js';
 import { refusedByCheckout } from './merge-land.js';
 
 /** The merge queue's states while a merge runs or waits its turn. */
@@ -42,6 +44,7 @@ export function hiveLand(
   {
     act,
     event,
+    heldCheck,
     landingFailed,
     landingOf,
     leaveTo,
@@ -50,6 +53,7 @@ export function hiveLand(
     roundsAgain,
     save,
     stamp,
+    stop: stopFor,
     turnOf,
     checking,
     openRequest,
@@ -58,6 +62,7 @@ export function hiveLand(
     HiveRoundSteps,
     | 'act'
     | 'event'
+    | 'heldCheck'
     | 'landingFailed'
     | 'landingOf'
     | 'leaveTo'
@@ -66,6 +71,7 @@ export function hiveLand(
     | 'roundsAgain'
     | 'save'
     | 'stamp'
+    | 'stop'
     | 'turnOf'
   > &
     Pick<HiveCheckSteps, 'checking'> &
@@ -129,6 +135,8 @@ export function hiveLand(
       return checking(where, next, summary);
     }
     if (!summary.tip || summary.tip !== record.checked) return;
+    // Its merge's check failed twice where the writer changed nothing: not yet again (1368).
+    if (!(await heldCheck(where, record, failedLandings(record, summary.tip)))) return;
     return act(record.branch, land(where, record.branch, summary));
   }
 
@@ -160,8 +168,8 @@ export function hiveLand(
       if (gate.seen === 'ended' || onRecord.state === 'merged') return;
       record = (await readHive(where, branch)) ?? record;
     }
-    const stop = async (note: string, kind: HiveStopKind = 'landing') =>
-      void (await moveTo(where, record, { step: 'stuck', note }, 'stuck', { note, stop: kind }));
+    const stop = (note: string, kind: HiveStopKind = 'landing') =>
+      stopFor(where, record, kind, note);
     if (unpushed) {
       // Open, or none: a request needs the branch on the forge (792).
       return stop(`the branch was not pushed to origin: ${record.pushed?.error ?? 'not pushed'}`);
@@ -192,7 +200,12 @@ export function hiveLand(
     }
     await lander.reviews.finish(
       info,
-      { event: 'approve', body: approvalOf(record, tip), comments: [], via: 'hive' },
+      {
+        event: 'approve',
+        body: [approvalOf(record, tip), ...smallOnesText(smallOnes(record))].join('\n\n'),
+        comments: [],
+        via: 'hive',
+      },
       () => Promise.reject(new Error('a landing has no comment')),
     );
     if (requests && forge)
@@ -294,11 +307,7 @@ export function hiveLand(
       const note = `its landing in ${last.into} was taken out of the merge queue`;
       const done: HiveLanding = { ...last, outcome: 'failed', ended: stamp(), message: note };
       delete done.state;
-      await moveTo(where, replace(done), { step: 'stuck', note }, 'stuck', {
-        note,
-        stop: 'landing',
-      });
-      return;
+      return stopFor(where, replace(done), 'landing', note);
     }
     if (entry.state === 'landed') {
       const done: HiveLanding = {

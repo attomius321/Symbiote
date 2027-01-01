@@ -138,9 +138,11 @@ export interface WorkspaceCheck {
 
 /**
  * What became of a finished workspace's branch (V77, decision 565): `merged`, the commit it ended
- * at is in the default branch; `kept`, its branch is still there, not merged; `gone`, neither.
+ * at is in the default branch, or in the one Hive landed it in; `answered`, Hive ended it with an
+ * answer and no commit (decision 1375); `kept`, its branch is still there, not merged; `gone`, none
+ * of these.
  */
-export type WorkspaceOutcome = 'merged' | 'kept' | 'gone';
+export type WorkspaceOutcome = 'merged' | 'answered' | 'kept' | 'gone';
 
 /** A finished workspace, as History lists it (V77): its record and what became of its branch. */
 export interface FinishedWorkspace {
@@ -158,7 +160,7 @@ export interface FinishedWorkspace {
   /** Its agent as it was started; absent when none was found. */
   agent?: { kind: AgentKind; model?: string; effort?: string };
   outcome: WorkspaceOutcome;
-  /** `merged`: the default branch it is in. */
+  /** `merged`: the branch it is in, the default one or the one Hive landed it in. */
   into?: string;
   /**
    * The commit it ended at (decision 565): the tip Clean up recorded, else its branch's, else

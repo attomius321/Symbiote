@@ -8,18 +8,29 @@ import {
   git,
   pushBranch,
   type HiveLanding,
+  type HiveOpen,
   type HiveRequest,
   type WorkspaceSummary,
 } from '@symbiote/core';
 import {
   HIVE_MERGES,
   hiveEvent,
+  openIn,
   readHive,
+  ROUND_KEYS,
   writeHive,
   type HiveFile,
   type HiveMessage,
   type HiveMessageKey,
+  type HiveStopKind,
 } from './hive-record.js';
+import {
+  failedLandings,
+  sameFailure,
+  triedOut,
+  waitsUntil,
+  type Failure,
+} from './hive-check-again.js';
 import { pauseEvent, spendOf } from './hive-pacing.js';
 import { nextRun } from './hive-runs.js';
 import { readPrompts } from './prompts.js';
@@ -57,6 +68,9 @@ export const arrived = (thread: ThreadEntry[], message: HiveMessage) =>
 
 export const short = (sha: string) => sha.slice(0, 7);
 
+/** A time as the person's clock says it, "14:27": this process runs on their machine. */
+const clockTime = (at: string) => new Date(at).toTimeString().slice(0, 5);
+
 /** A branch as one folder's name in Symbiote's cache. */
 export const slug = (branch: string) => branch.replace(/[^\w.-]+/g, '-');
 
@@ -66,14 +80,6 @@ const ANSWERED: ReadonlySet<string> = new Set([
   'landed',
   'stuck',
   'rounds-again',
-]);
-
-/** Hive's messages that start a round, or a run (a landing sent back). */
-const ROUND_KEYS: ReadonlySet<HiveMessageKey> = new Set<HiveMessageKey>([
-  'hive.check',
-  'hive.review',
-  'hive.commit',
-  'hive.land',
 ]);
 
 /** The same pause as the record's: its reason, window and reset (HV5): an event once a pause. */
@@ -87,6 +93,11 @@ function samePause(recorded: HivePause | undefined, pause: HivePause): boolean {
     recorded.why === pause.why &&
     recorded.folder === pause.folder
   );
+}
+
+/** A record whose rounds start again: those given back in the run before (decision 1365) are not. */
+function withoutGiven({ given = 0, ...record }: HiveFile): HiveFile {
+  return { ...record, rounds: record.rounds - given };
 }
 
 /** "$1.20". */
@@ -238,6 +249,10 @@ export function hiveRound(
     return { summary, thread, prompt, ended };
   }
 
+  /** A message of Hive's, its placeholders filled. */
+  const textOf = (key: HiveMessageKey, values: Record<string, string>) =>
+    fillPrompt(readPrompts(root).text[key], values).trim();
+
   /** Hive's message to the writer, written in the record before it is sent (decision 653). */
   async function queue(
     where: ReviewPlace,
@@ -247,26 +262,53 @@ export function hiveRound(
     { stop = false }: { stop?: boolean } = {},
   ): Promise<HiveFile> {
     const at = stamp();
-    const text = fillPrompt(readPrompts(root).text[key], values).trim();
+    const text = textOf(key, values);
+    const open = openIn(record);
     const next: HiveFile = {
       ...record,
       step: 'writing',
       since: at,
       message: { key, text, at, ...(stop ? { stop: true as const } : {}) },
+      ...(open ? { open } : {}),
     };
     delete next.interrupted;
-    // A round's message: its writer starts once it takes it (decision 1143).
-    if (ROUND_KEYS.has(key)) delete next.wrote;
+    delete next.stop;
+    if (ROUND_KEYS.has(key)) {
+      // A round's message: its writer starts once it takes it (decision 1143), and it is what is
+      // open from now on.
+      delete next.wrote;
+      delete next.open;
+    }
     await save(where, next);
     await event(where, record.branch, 'message', { key, round: next.round });
     return next;
   }
 
   /**
+   * Hive's last message once more, in the same round (decision 1364): nothing shows that the
+   * writer took it up.
+   */
+  async function sendAgain(
+    where: ReviewPlace,
+    record: HiveFile,
+    { key, text, stop }: HiveMessage,
+  ): Promise<void> {
+    const at = stamp();
+    const next: HiveFile = {
+      ...record,
+      since: at,
+      message: { key, text, at, ...(stop ? { stop } : {}), again: true },
+    };
+    await save(where, next);
+    await event(where, record.branch, 'message', { key, round: next.round, again: true });
+    await deliver(where, next);
+  }
+
+  /**
    * Sends the record's message unless its session has it already; kept for a retry when refused.
    * Sent once its prompt is in the thread (decision 718); taken when Claude Code took it and no
-   * prompt came yet — at once a turn Hive cannot see when it went into a copy (decision 719).
-   * Nothing goes to a branch being landed (decision 717).
+   * prompt came yet: the writing step watches that turn (decision 1364). Nothing goes to a branch
+   * being landed (decision 717).
    */
   async function deliver(where: ReviewPlace, record: HiveFile): Promise<void> {
     const message = record.message;
@@ -317,7 +359,6 @@ export function hiveRound(
     };
     await save(where, taken);
     await event(where, record.branch, 'taken', { key: message.key, ...(copy ? { copy } : {}) });
-    if (copy) await unseen(where, taken);
   }
 
   /** The message's prompt is in the thread: sent (decision 718). */
@@ -329,21 +370,47 @@ export function hiveRound(
   }
 
   /**
-   * A turn Hive cannot see (decision 719): no prompt recorded after its message (or since the turn
-   * began), so no turn of it can be read as ended. Stopped for the person, with why; the writer is
-   * left as it is.
+   * A turn Hive cannot see (decision 719) that git shows nothing of either, and asking again did
+   * not change it (1364): stopped for the person, with why; the writer is left as it is.
    */
   async function unseen(where: ReviewPlace, record: HiveFile): Promise<void> {
     const message = record.message;
-    const at = `${(message ? (message.taken ?? message.at) : record.since).slice(11, 16)} UTC`;
+    const at = clockTime(message ? (message.taken ?? message.at) : record.since);
     const copy = message?.copy
       ? ` (Claude Code took it into a copy of its session, ${message.copy}, whose hooks record nothing)`
       : '';
-    const note = `the writer's turn cannot be seen: no prompt recorded ${message ? `after Hive's message at ${at}` : `since its turn began at ${at}`}${copy}`;
-    const stuck: HiveFile = { ...record, step: 'stuck', since: stamp(), note };
-    delete stuck.message;
-    await save(where, stuck);
-    await event(where, record.branch, 'stuck', { note, stop: 'unseen', unseen: true });
+    const asked = `after Hive's message at ${at}${copy}${message?.again ? ', sent twice' : ''}`;
+    const note = `the writer's turn cannot be seen: no prompt recorded ${message ? asked : `since its turn began at ${at}`}, and nothing new on its branch`;
+    await stop(where, record, 'unseen', note, { data: { unseen: true } });
+  }
+
+  /**
+   * Hive stops a workspace for the person: its kind (1072), its note, and what is open, which a
+   * writer started again is told (decision 1366): `open`, when Hive was about to ask it, else what
+   * the writer was last asked. `change` is what else the stop leaves in the record.
+   */
+  async function stop(
+    where: ReviewPlace,
+    record: HiveFile,
+    kind: HiveStopKind,
+    note: string,
+    {
+      open = openIn(record),
+      change = {},
+      data = {},
+    }: {
+      open?: HiveOpen | undefined;
+      change?: Partial<HiveFile>;
+      data?: Record<string, unknown>;
+    } = {},
+  ): Promise<void> {
+    await moveTo(
+      where,
+      record,
+      { ...change, step: 'stuck', stop: kind, note, message: undefined, open },
+      'stuck',
+      { note, stop: kind, ...data },
+    );
   }
 
   /** Whether a branch is being landed (decision 717): merged, or in the merge queue. */
@@ -384,6 +451,48 @@ export function hiveRound(
     );
   }
 
+  /**
+   * The next check, or landing, of a commit that failed there before (decisions 1365, 1368): held
+   * until its wait is over, the pause in the record once; the person's message meanwhile is their
+   * turn. The record to go on with; null: held, or the person's.
+   */
+  async function heldCheck(
+    where: ReviewPlace,
+    record: HiveFile,
+    failures: readonly Failure[],
+  ): Promise<HiveFile | null> {
+    const until = waitsUntil(failures);
+    const held = record.paused?.reason === 'check' ? record.paused : undefined;
+    if (until !== undefined && now().getTime() < until) {
+      const thread = await readThreadEnd(symbioteFolder(where), record.branch);
+      const prompt = thread.findLast((e) => e.kind === 'prompt');
+      if (prompt && prompt.at > record.since) {
+        await roundsAgain(where, record, prompt.at);
+        return null;
+      }
+      const last = failures.at(-1);
+      const pause: HivePause = {
+        reason: 'check',
+        ...(last?.failed ? { why: last.failed } : {}),
+        // The usage threshold every pause names: none held this one.
+        pauseAt: 0,
+        until: new Date(until).toISOString(),
+        since: new Date(last?.ended ?? until).toISOString(),
+      };
+      if (!samePause(held, pause)) {
+        await save(where, { ...record, paused: pause });
+        await event(where, record.branch, 'paused', pauseEvent(pause));
+      }
+      return null;
+    }
+    if (!held) return record;
+    const next: HiveFile = { ...record };
+    delete next.paused;
+    await save(where, next);
+    await event(where, record.branch, 'goes-on', { reason: 'check' });
+    return next;
+  }
+
   /** The next round with `key`'s message, or the person once the rounds are spent. */
   async function nextRound(
     where: ReviewPlace,
@@ -392,16 +501,24 @@ export function hiveRound(
     values: Record<string, string>,
     why: (rounds: number) => string,
   ): Promise<void> {
-    if (record.round >= record.rounds) {
-      const note = why(record.rounds);
-      const stuck: HiveFile = { ...record, step: 'stuck', since: stamp(), note };
-      delete stuck.message;
-      await save(where, stuck);
-      await event(where, record.branch, 'stuck', { note, stop: 'rounds' });
-      return;
+    // The project's rounds as they are now (decision 1358): a change holds from the next round. And
+    // those given back (1365).
+    const rounds = pacing ? pacing.config().rounds + (record.given ?? 0) : record.rounds;
+    if (record.round >= rounds) {
+      const open = { key, text: textOf(key, values), at: stamp() };
+      return stop(where, record, 'rounds', why(record.round), { open, change: { rounds } });
     }
-    const next = await queue(where, { ...record, round: record.round + 1 }, key, values);
+    const next = await queue(where, { ...record, round: record.round + 1, rounds }, key, values);
     await deliver(where, next);
+  }
+
+  /** Another failure of a commit that failed before (decision 1365): sent, in the same round. */
+  async function tellAgain(
+    where: ReviewPlace,
+    record: HiveFile,
+    values: Record<string, string>,
+  ): Promise<void> {
+    await deliver(where, await queue(where, record, 'hive.check', values));
   }
 
   /** A step's change, written, with its event. */
@@ -418,6 +535,7 @@ export function hiveRound(
     }
     // A pause holds a step's start (HV5): another step has none waiting.
     if (change.step !== undefined && change.step !== record.step) delete next.paused;
+    if (next.step !== 'stuck') delete next.stop;
     await save(where, next);
     if (kind) await event(where, record.branch, kind, data);
     return next;
@@ -475,13 +593,10 @@ export function hiveRound(
     const note = during
       ? `its spend passed its budget during its turn: ${what}. Hive stopped its agent. Raise the budget in Settings, then send it a message to go on`
       : `its spend reached its budget: ${what}. Raise the budget in Settings, then send it a message to go on`;
-    await moveTo(
-      where,
-      record,
-      { step: 'stuck', note, message: undefined, paused: undefined },
-      'stuck',
-      { note, stop: 'budget', spent: spend.total, budget },
-    );
+    await stop(where, record, 'budget', note, {
+      change: { paused: undefined },
+      data: { spent: spend.total, budget },
+    });
     return true;
   }
 
@@ -526,7 +641,8 @@ export function hiveRound(
    * next landing opens a new one. After a stop, the event says so (`after: 'stuck'`, decision
    * 1084): a workspace from an issue says on it that it works again.
    */
-  async function roundsAgain(where: ReviewPlace, record: HiveFile, at: string): Promise<void> {
+  async function roundsAgain(where: ReviewPlace, given: HiveFile, at: string): Promise<void> {
+    let record = withoutGiven(given);
     const after = record.step === 'stuck' ? { after: 'stuck' as const } : {};
     if (record.request?.state === 'closed') {
       record = { ...record };
@@ -603,29 +719,43 @@ export function hiveRound(
     };
     await save(where, after);
     await event(where, record.branch, 'land-failed', { outcome, into: done.into });
-    const merges = (record.merges ?? 0) + 1;
-    if (outcome === 'diverged' || merges > HIVE_MERGES) {
-      const plain = why.split('\n')[0]?.replace(/[.:]$/, '') ?? why;
-      const note =
-        outcome === 'diverged'
-          ? (done.message ?? plain)
-          : `could not land in ${done.into} ${HIVE_MERGES + 1} times: ${plain.replace(/`/g, '')}`;
-      const stuck: HiveFile = { ...after, step: 'stuck', since: stamp(), note };
-      delete stuck.message;
-      await save(where, stuck);
-      await event(where, record.branch, 'stuck', { note, stop: 'landing' });
-      return;
-    }
-    // The landing sent back starts a new run (decision 1141).
-    const runs = await nextRun(where, after, { at: stamp(), by: 'landing', outcome });
-    const next = await queue(where, { ...after, ...runs, merges, round: 1 }, 'hive.land', {
+    // The merge's check, failing on a commit it failed on before (decision 1368): no merge of the
+    // start branch is asked for, so none is counted.
+    const failures = outcome === 'check-failed' ? failedLandings(after, done.at) : [];
+    const before = failures.at(-2);
+    const merges = (record.merges ?? 0) + (before ? 0 : 1);
+    const values = {
       why,
       branch: record.branch,
       at: short(done.at),
       into: done.into,
       merge: String(merges),
       merges: String(HIVE_MERGES),
-    });
+    };
+    if (before && triedOut(failures)) {
+      const open: HiveOpen = { key: 'hive.land', text: textOf('hive.land', values), at: stamp() };
+      const note = `the check failed on its merge into ${done.into} ${failures.length} times, with nothing changed: ${done.failed ?? ''}`;
+      return stop(where, after, 'check', note, { open });
+    }
+    // The same words: the writer has said its branch is not the cause. The next landing waits.
+    if (before && sameFailure(before, done)) return;
+    if (outcome === 'diverged' || merges > HIVE_MERGES) {
+      const plain = why.split('\n')[0]?.replace(/[.:]$/, '') ?? why;
+      const note =
+        outcome === 'diverged'
+          ? (done.message ?? plain)
+          : `could not land in ${done.into} ${HIVE_MERGES + 1} times: ${plain.replace(/`/g, '')}`;
+      const open: HiveOpen = { key: 'hive.land', text: textOf('hive.land', values), at: stamp() };
+      return stop(where, after, 'landing', note, { open });
+    }
+    // The landing sent back starts a new run (decision 1141).
+    const runs = await nextRun(where, after, { at: stamp(), by: 'landing', outcome });
+    const next = await queue(
+      where,
+      { ...withoutGiven(after), ...runs, merges, round: 1 },
+      'hive.land',
+      values,
+    );
     await deliver(where, next);
   }
 
@@ -649,11 +779,16 @@ export function hiveRound(
     turnOf,
     queue,
     deliver,
+    sendAgain,
     seen,
     unseen,
+    stop,
     landingOf,
     leaveTo,
+    heldCheck,
     nextRound,
+    tellAgain,
+    textOf,
     moveTo,
     noteSpent,
     overBudget,

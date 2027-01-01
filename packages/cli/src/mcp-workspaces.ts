@@ -12,10 +12,14 @@ import {
   type WorkspaceRequest,
   type WorkspaceSummary,
 } from '@symbiote/core';
+import { duration } from './activity-export.js';
 import { AGENT_NAMES, PERMISSION_NAMES } from './agent-levels.js';
 import { parseSuggestRequest, parseWorkspaceRequest } from './server-requests.js';
 import type { McpContext, McpRead, McpAsking } from './mcp-context.js';
+import { drivenBy, hiveDetailSays, hiveSays } from './mcp-hive.js';
 import type { McpLookup } from './mcp-lookup.js';
+import { workspaceNews } from './mcp-watch.js';
+import type { WorkEnded, WorkLeft } from './workspace-ending.js';
 import { hiveOf, pauseWords, restartLimit, type AtOnce } from './mcp-limits.js';
 import {
   via,
@@ -24,6 +28,7 @@ import {
   branchOf,
   flag,
   count,
+  cut,
   plural,
   MAX_STARTS,
   MAX_CLEANS,
@@ -37,10 +42,13 @@ import {
  */
 const MAX_ACTIVITY = 60 * 1024;
 
-/** A workspace as a list gives it: no brief, no paths. */
-/** A workspace as the tools answer it. */
+/** Most of an entry's text `thread` gives. */
+const MAX_ENTRY = 4000;
+
+/** A workspace as the tools' lists answer it: no brief, no paths. */
 export function row(w: WorkspaceSummary) {
   const { state, kind, waitingFor, interrupted, error } = w.agent;
+  const hive = drivenBy(w);
   return {
     branch: w.branch,
     ...(w.kind ? { kind: w.kind } : {}),
@@ -55,6 +63,8 @@ export function row(w: WorkspaceSummary) {
     planFirst: w.planFirst,
     ahead: w.ahead,
     merged: w.merged,
+    // Hive's word on a workspace it drives, while Hive is on (decision 1371).
+    ...(hive ? { hive: hiveSays(hive) } : {}),
     created: w.created,
     ...(w.lastAction ? { lastAction: w.lastAction } : {}),
     ...(w.worktree.exists ? {} : { worktree: 'gone' }),
@@ -74,6 +84,24 @@ export function row(w: WorkspaceSummary) {
   };
 }
 
+/** How a workspace's work ended, for a clean-up's words. */
+const endedWords = (ended: WorkEnded) =>
+  ended.how === 'landed'
+    ? `landed in ${ended.into}`
+    : ended.how === 'answered'
+      ? 'answered, no commit'
+      : 'merged';
+
+/** What an agent of Hive's that is started again is told by Symbiote (`hive.again`, decision 1390). */
+const TOLD_AGAIN =
+  'its brief, what its branch holds, why Hive stopped it and what was open then: send it none of that';
+
+/** Why a clean-up cannot be done as asked, and what to do. */
+const LEFT: Record<WorkLeft, string> = {
+  'not-merged': 'not merged: unmerged: true cleans it up and keeps its branch',
+  'loose-commit': 'its worktree is at a commit no branch holds: put it on a branch first',
+};
+
 /** What a start takes when it does not say: the agent offered first, Settings' mode (V110). */
 interface StartDefaults {
   agent: AgentKind | undefined;
@@ -91,27 +119,35 @@ export function mcpWorkspaces(
     services,
     exclusive,
     options: mcpOptions,
-  }: Pick<McpContext, 'services' | 'exclusive' | 'options'>,
+    watch,
+    hiveOn,
+    now,
+  }: Pick<McpContext, 'services' | 'exclusive' | 'options' | 'watch' | 'hiveOn' | 'now'>,
   { service, workspaceOf }: Pick<McpLookup, 'service' | 'workspaceOf'>,
 ) {
   const reads: Record<string, McpRead> = {
-    async workspaces() {
+    async workspaces(_args, caller) {
       const { workspaces } = await service('workspaces').list();
+      await watch.tell(caller, workspaces.flatMap(workspaceNews));
       return { workspaces: workspaces.map(row) };
     },
 
-    async workspace(args) {
+    async workspace(args, caller) {
       const branch = branchOf(args);
       const w = await workspaceOf(branch);
       const ws = service('workspaces');
-      const [changes, merge, reviews] = await Promise.all([
+      const hive = drivenBy(w);
+      const [changes, merge, reviews, detail] = await Promise.all([
         ws.changes(branch),
         ws.merge(branch).catch((error: Error) => ({ error: error.message })),
         services.reviews?.list().catch(() => null),
+        hive ? services.hiveWorkspace?.detail(branch).catch(() => null) : null,
       ]);
       const review = reviews?.reviews.find((r) => r.branch === branch);
+      await watch.tell(caller, workspaceNews(w));
       return {
         ...row(w),
+        ...(hive && detail ? { hive: { ...hiveSays(hive), ...hiveDetailSays(detail) } } : {}),
         // Where Nucleus reads its files and uncommitted changes (V80).
         ...(w.worktree.exists ? { worktree: w.worktree.path } : {}),
         ...(w.from ? { from: w.from } : {}),
@@ -138,12 +174,11 @@ export function mcpWorkspaces(
       const branch = branchOf(args);
       const last = count(args, 'last', 20, 100, 'a count from 1 to 100');
       const thread = await service('workspaces').thread(branch);
-      const cut = (text: string) => (text.length > 4000 ? `${text.slice(0, 4000)} […]` : text);
       return {
         recorded: thread.recorded,
         entries: thread.entries
           .slice(-last)
-          .map((e) => ('text' in e ? { ...e, text: cut(e.text) } : e)),
+          .map((e) => ('text' in e ? { ...e, text: cut(e.text, MAX_ENTRY) } : e)),
         ...(thread.verdict ? { verdict: thread.verdict } : {}),
       };
     },
@@ -195,6 +230,15 @@ export function mcpWorkspaces(
       const branch = branchOf(args);
       const text = words(args, 'text', 'the message for the agent');
       const stop = flag(args, 'stop');
+      const runs =
+        !stop && (await hiveOn()) ? drivenBy(await workspaceOf(branch))?.live : undefined;
+      if (runs) {
+        // Hive's runner stops what it runs once its writer has a new prompt (decision 1377).
+        const ran = duration(Math.max(0, now().getTime() - Date.parse(runs.started)));
+        throw new ToolProblem(
+          `Hive's ${runs.kind} of ${branch} has run for ${ran}: a message would stop it, and Hive would check the work anew after the agent's turn. Send it once the ${runs.kind} is over, or now with stop: true`,
+        );
+      }
       const replied = await exclusive('a message is being sent', () =>
         service('workspaces').reply({
           branch,
@@ -203,6 +247,7 @@ export function mcpWorkspaces(
           ...(stop ? { stop: true } : {}),
         }),
       );
+      watch.resumed(branch);
       return { workspace: row(replied.workspace), ...(replied.copy ? { copy: replied.copy } : {}) };
     },
 
@@ -343,12 +388,17 @@ export function mcpWorkspaces(
         act: () =>
           exclusive('a workspace is being started', () =>
             service('workspaces').startAgent(branch),
-          ).then((started) => ({ workspace: row(started.workspace) })),
-        // NU10 (decision 1124): a workspace Hive stopped, once a kind of stop, through Hive's gate.
+          ).then((started) => {
+            watch.resumed(branch);
+            const told = drivenBy(w) ? { told: TOLD_AGAIN } : {};
+            return { workspace: row(started.workspace), ...told };
+          }),
+        // NU10 (decision 1124): a workspace Hive stopped, as often a kind of stop as the person
+        // set (1370), through Hive's gate.
         async atOnce(): Promise<AtOnce> {
           const facts = await hiveOf(services.orchestrator, branch);
           if (typeof facts === 'string') return { limit: facts };
-          const limit = restartLimit(branch, facts);
+          const limit = restartLimit(branch, facts, services.orchestrator?.restarts() ?? 0);
           if (limit) return { limit };
           const pause = await services.orchestrator?.paused();
           if (pause) throw new ToolProblem(pauseWords(pause));
@@ -361,13 +411,23 @@ export function mcpWorkspaces(
       const unmerged = flag(args, 'unmerged');
       if (args.branches === undefined) {
         const branch = branchOf(args);
-        await workspaceOf(branch);
+        const w = await workspaceOf(branch);
+        const ended = await endedOf(w);
+        // Hive's, checked before asking, as each of several is: a yes could only fail.
+        const cant =
+          drivenBy(w) && !unmerged && typeof ended === 'string' ? LEFT[ended] : undefined;
+        if (cant) throw new ToolProblem(`${branch}: ${cant}`);
         return {
           words: unmerged
             ? `Clean up ${branch}: its agent's sessions and its worktree; its branch stays, not merged`
-            : `Clean up ${branch}: its agent's sessions and its worktree, and its branch once merged`,
+            : typeof ended !== 'string' && ended.how !== 'merged'
+              ? `Clean up ${branch}: its agent's sessions, its worktree and its branch, ${
+                  ended.how === 'landed' ? endedWords(ended) : 'which has no commit'
+                }`
+              : `Clean up ${branch}: its agent's sessions and its worktree, and its branch once merged`,
           act: () => ws().clean({ branch, ...(unmerged ? { unmerged: true } : {}) }),
-          atOnce: async () => ({ limit: await cleanLimit([branch], unmerged) }),
+          atOnce: async () =>
+            unmerged ? unmergedLimit([{ branch, ended }]) : { limit: await cleanLimit(branch) },
         };
       }
       // Several in one Confirm (MC3, decision 987).
@@ -387,14 +447,22 @@ export function mcpWorkspaces(
       const twice = branches.find((b, i) => branches.indexOf(b) !== i);
       if (twice) throw new ToolProblem(`branches: ${twice} twice`);
       const { workspaces } = await ws().list();
-      const items = branches.map((branch) => {
+      const found = branches.map((branch) => {
         const w = workspaces.find((one) => one.branch === branch);
         if (!w) throw new ToolProblem(`no workspace ${branch}`);
+        return w;
+      });
+      const endings = await Promise.all(
+        found.map(async (w) => ({ branch: w.branch, ended: await endedOf(w) })),
+      );
+      const items = found.map((w, i) => {
+        const { branch } = w;
+        const ended = endings[i]?.ended ?? 'not-merged';
         const changed = w.worktree.changed ?? 0;
         // Checked before asking: what the clean-up would refuse (MC3).
         const cant =
-          !w.merged && !unmerged
-            ? 'not merged: unmerged: true cleans it up and keeps its branch'
+          typeof ended === 'string' && !unmerged
+            ? LEFT[ended]
             : changed > 0
               ? `${plural(changed, 'file')} not committed in its worktree: commit or remove ${
                   changed === 1 ? 'it' : 'them'
@@ -402,7 +470,12 @@ export function mcpWorkspaces(
               : undefined;
         return {
           name: branch,
-          words: w.merged ? 'merged' : unmerged ? 'not merged: its branch stays' : 'not merged',
+          words:
+            typeof ended !== 'string' && (ended.how === 'merged' || !unmerged)
+              ? endedWords(ended)
+              : `${ended === 'loose-commit' ? 'at a commit on no branch' : 'not merged'}${
+                  unmerged ? ': its branch stays' : ''
+                }`,
           ...(cant ? { cant } : {}),
           act: () =>
             ws()
@@ -413,30 +486,77 @@ export function mcpWorkspaces(
       if (items.every((item) => item.cant)) {
         throw new ToolProblem(items.map((item) => `${item.name}: ${item.cant}`).join('; '));
       }
+      const others =
+        !unmerged &&
+        endings.some(({ ended }) => typeof ended !== 'string' && ended.how !== 'merged');
       return {
-        words: `Clean up ${plural(items.length, 'workspace')}: each one's worktree and agent sessions, and its branch once merged`,
+        words: `Clean up ${plural(items.length, 'workspace')}: each one's worktree and agent sessions, and its branch once merged${others ? ', landed or answered' : ''}`,
         items,
         did: 'cleaned',
-        atOnce: async () => ({ limit: await cleanLimit(branches, unmerged) }),
+        atOnce: async () => {
+          if (unmerged) return unmergedLimit(endings);
+          // Those that cannot be cleaned up are said with what goes at once: nothing to ask of them.
+          const limits = new Map<string, string>();
+          for (const { name, cant } of items) {
+            const limit = cant ? undefined : await cleanLimit(name);
+            if (limit) limits.set(name, limit);
+          }
+          if (limits.size === 0) return {};
+          const because = [...limits.values()].join('; ');
+          const goes = items.filter(({ name }) => !limits.has(name));
+          if (goes.every(({ cant }) => cant)) return { limit: because };
+          return {
+            split: {
+              goes: { branches: goes.map(({ name }) => name) },
+              asks: { branches: [...limits.keys()] },
+              because,
+            },
+          };
+        },
       };
     },
   };
 
   /**
-   * A clean-up's limit (NU10, decision 1124): only merged workspaces Hive drives; never with
-   * `unmerged`, which removes the worktree of work not merged.
+   * How a workspace's work ended, when cleaning it up loses nothing, or what it would lose (decision
+   * 1374); of the person's, and while Hive is off, merged or not, as before.
    */
-  async function cleanLimit(branches: readonly string[], unmerged: boolean) {
-    if (unmerged) return 'unmerged: true cleans up work that is not merged: the person decides';
-    const { workspaces } = await ws().list();
-    const kept: string[] = [];
-    for (const branch of branches) {
-      const facts = await hiveOf(services.orchestrator, branch);
-      const merged = workspaces.find((w) => w.branch === branch)?.merged === true;
-      if (typeof facts === 'string') kept.push(facts);
-      else if (!merged) kept.push(`${branch} is not merged: the person decides`);
+  async function endedOf(w: WorkspaceSummary): Promise<WorkEnded | WorkLeft> {
+    if (w.merged) return { how: 'merged' };
+    return drivenBy(w) ? ws().cleanable(w.branch) : 'not-merged';
+  }
+
+  /**
+   * A clean-up's limit (NU10, decisions 1124, 1374): only a workspace Hive drives whose work is
+   * merged, landed or answered, so that nothing is lost; asked of git at the act.
+   */
+  async function cleanLimit(branch: string): Promise<string | undefined> {
+    const facts = await hiveOf(services.orchestrator, branch);
+    if (typeof facts === 'string') return facts;
+    const ended = await ws().cleanable(branch);
+    if (typeof ended !== 'string') return undefined;
+    return ended === 'loose-commit'
+      ? `${branch}'s worktree is at a commit no branch holds: the person decides`
+      : `${branch} is not merged: the person decides`;
+  }
+
+  /**
+   * `unmerged: true` removes the worktree of work not merged: never at once. Where the call would go
+   * at once without it, it is refused: it would wait for the person for nothing (decision 1374).
+   */
+  async function unmergedLimit(
+    of: readonly { branch: string; ended: WorkEnded | WorkLeft }[],
+  ): Promise<AtOnce> {
+    const limits = await Promise.all(of.map(({ branch }) => cleanLimit(branch)));
+    if (limits.some((limit) => limit !== undefined)) {
+      return { limit: 'unmerged: true cleans up work that is not merged: the person decides' };
     }
-    return kept.length > 0 ? kept.join('; ') : undefined;
+    const ended = of.map(
+      (w) => `${w.branch} (${typeof w.ended === 'string' ? 'ended' : endedWords(w.ended)})`,
+    );
+    throw new ToolProblem(
+      `unmerged: true is not needed for ${ended.join(', ')}: call it without unmerged: true, and it goes at once, without the person's Confirm`,
+    );
   }
 
   return { reads, asking };

@@ -1936,6 +1936,7 @@ describe('symbiote view: workspaces (V18)', () => {
       }
       return Promise.resolve({ workspace: summary });
     },
+    cleanable: () => Promise.resolve('not-merged' as const),
     clean: (request) => {
       cleaned.push(request);
       return Promise.resolve({ finished: C });
@@ -4178,6 +4179,7 @@ describe('/api/nucleus/start-confirm (NU8, decisions 782, 783)', () => {
         hive: () => Promise.resolve(null),
         paused: () => Promise.resolve(null),
         lands: () => 'queue' as const,
+        restarts: () => 1,
       };
     };
     const post = (server: ViewServer, body: string, headers: Record<string, string> = PAGE) =>

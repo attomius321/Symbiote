@@ -233,10 +233,14 @@ describe('with no prompts set (V28)', () => {
     );
     expect(DEFAULT_PROMPTS['hive.start']).not.toContain('So commit everything');
     expect(DEFAULT_PROMPTS['hive.check']).toContain(
-      'Fix the cause and run the tests that failed, and the ones your fix touches, until they ' +
+      'fix the cause and run the tests that failed, and the ones your fix touches, until they ' +
         `pass. Then commit and end your turn: ${again}`,
     );
     expect(DEFAULT_PROMPTS['hive.review']).toContain(`Then commit and end your turn: ${again}`);
+    // Decision 1392: one mistake, found by four reviews in a row in four places.
+    expect(DEFAULT_PROMPTS['hive.review']).toContain(
+      'look for the same mistake in the rest of your change',
+    );
     for (const key of ['hive.start', 'hive.check', 'hive.review'] as const) {
       expect(DEFAULT_PROMPTS[key]).not.toMatch(/run the check yourself|Then run the check/);
     }
@@ -493,7 +497,7 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
   });
 
   it("tells Alpha Ceph what Hive does: Hive's text at the end (V86, decision 751)", () => {
-    const hive = hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3 });
+    const hive = hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3, restarts: 1 });
     expect(hive).toMatch(/^Hive mode is on\. Every workspace you start now is Hive's/);
     expect(hive).toContain('for up to 3 rounds');
     expect(hive).not.toMatch(/\{\w+\}/);
@@ -515,7 +519,7 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
   });
 
   it("tells Alpha Ceph how to orchestrate, over the base text's Confirm rule, and when to stop (NU10, decision 1127)", () => {
-    const hive = hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3 });
+    const hive = hiveNucleusText(DEFAULT_PROMPTS, { rounds: 3, restarts: 1 });
     expect(hive).not.toContain('do not approve, merge or clean up a Hive workspace');
     expect(hive).toContain(
       'For those tools this replaces what your instructions above say of Confirms and of acting only when the person said so',
@@ -525,8 +529,13 @@ describe("Nucleus's name in its prompt (Alpha Ceph, decision 685)", () => {
       "Run a merge's check again once",
       "Accept the merger's resolution only after reading its regions",
       'Land a ready merge',
-      'Clean up workspaces once landed',
+      'Clean up workspaces once landed or answered',
       'Leave it to the person',
+      // What a restart tells the agent by itself (1390), and when a machine's failure is over (1367).
+      'what was open then: send it none of that',
+      'when its check kept failing with nothing changed and what it needed is back',
+      // A small defect goes to no agent: only what Alpha Ceph says of it reaches the person (1393).
+      'Small defects that a later review named (small) went to no agent',
     ]) {
       expect(hive).toContain(step);
     }
@@ -574,7 +583,7 @@ describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 
   const QUEUE = /issue queue/;
 
   it('says nothing of the queue with the label watch off, and leaves no placeholder', () => {
-    const off = hiveNucleusText(text, { rounds: 3 });
+    const off = hiveNucleusText(text, { rounds: 3, restarts: 1 });
     expect(off).not.toMatch(QUEUE);
     expect(off).not.toMatch(/\{\w+\}/);
     expect(off).toMatch(/If start_from_issue refuses, say why to the person\.$/);
@@ -582,8 +591,12 @@ describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 
   });
 
   it('tells Alpha Ceph the queue starts work itself, with the watch on: the label and how many at once', () => {
-    const on = hiveNucleusText(text, { rounds: 3, queue: { label: 'symbiote', atOnce: 1 } });
-    const off = hiveNucleusText(text, { rounds: 3 });
+    const on = hiveNucleusText(text, {
+      rounds: 3,
+      restarts: 1,
+      queue: { label: 'symbiote', atOnce: 1 },
+    });
+    const off = hiveNucleusText(text, { rounds: 3, restarts: 1 });
     expect(on.startsWith(`${off}\n\n`)).toBe(true);
     const paragraph = on.slice(off.length + 2);
     expect(paragraph).toMatch(QUEUE);
@@ -595,20 +608,36 @@ describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 
     expect(paragraph).toContain('queue: true');
     expect(paragraph).toMatch(/never call start_from_issue for it/);
     expect(paragraph).toContain('overview');
-    expect(hiveNucleusText(text, { rounds: 3, queue: { label: 'ready', atOnce: 3 } })).toContain(
-      'at most 3 workspaces from issues',
+    expect(
+      hiveNucleusText(text, { rounds: 3, restarts: 1, queue: { label: 'ready', atOnce: 3 } }),
+    ).toContain('at most 3 workspaces from issues');
+  });
+
+  it('says how many restarts each kind of stop gets, and to go on with the others while an ask waits (decision 1370)', () => {
+    const of = (restarts: number) => hiveNucleusText(text, { rounds: 3, restarts });
+    expect(of(1)).toContain("each kind of stop gets 1 restart without the person's Confirm");
+    expect(of(4)).toContain("each kind of stop gets 4 restarts without the person's Confirm");
+    expect(of(0)).toContain("each kind of stop gets no restart without the person's Confirm");
+    expect(of(4)).toContain('Restarts without you');
+    expect(of(1)).toContain(
+      "While a call waits for the person's Confirm, go on with the other workspaces",
     );
+    // A project's own text takes it too.
+    const own = { ...text, 'hive.nucleus': 'At most {restarts}.' };
+    expect(hiveNucleusText(own, { rounds: 3, restarts: 2 })).toBe('At most 2 restarts.');
   });
 
   it("reaches a project's own text: {queue} filled, or the paragraph at its end without it", () => {
     const own = { ...text, 'hive.nucleus': 'Hive is on.' };
     const queue = { label: 'symbiote', atOnce: 1 };
     const paragraph = fillPrompt(text['hive.queue'], { label: 'symbiote', atOnce: '1 workspace' });
-    expect(hiveNucleusText(own, { rounds: 3 })).toBe('Hive is on.');
-    expect(hiveNucleusText(own, { rounds: 3, queue })).toBe(`Hive is on.\n\n${paragraph}`);
+    expect(hiveNucleusText(own, { rounds: 3, restarts: 1 })).toBe('Hive is on.');
+    expect(hiveNucleusText(own, { rounds: 3, restarts: 1, queue })).toBe(
+      `Hive is on.\n\n${paragraph}`,
+    );
     const placed = { ...text, 'hive.nucleus': 'Hive is on.\n\n{queue}\n\nBe brief.' };
-    expect(hiveNucleusText(placed, { rounds: 3 })).toBe('Hive is on.\n\nBe brief.');
-    expect(hiveNucleusText(placed, { rounds: 3, queue })).toBe(
+    expect(hiveNucleusText(placed, { rounds: 3, restarts: 1 })).toBe('Hive is on.\n\nBe brief.');
+    expect(hiveNucleusText(placed, { rounds: 3, restarts: 1, queue })).toBe(
       `Hive is on.\n\n${paragraph}\n\nBe brief.`,
     );
   });
@@ -618,7 +647,11 @@ describe('Alpha Ceph and the issue queue (fix/alpha-ceph-follows-hive, decision 
     dirs.push(repo.root);
     const prompts = (await promptSettingsService(await openRepo(repo.root)).prompts()).prompts;
     const of = (key: string) => prompts.find((p) => p.key === key);
-    expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual(['rounds', 'queue']);
+    expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual([
+      'rounds',
+      'restarts',
+      'queue',
+    ]);
     expect(of('hive.queue')).toMatchObject({ group: 'Hive', title: 'Issue queue' });
     expect(of('hive.queue')?.placeholders.map((p) => p.name)).toEqual(['label', 'atOnce']);
   });
@@ -726,6 +759,7 @@ describe("Nucleus's prompt (V35, NU1)", () => {
       'hive.classify',
       'hive.start',
       'hive.issue',
+      'hive.again',
       'hive.check',
       'hive.review',
       'hive.commit',
@@ -888,6 +922,8 @@ describe("Hive's prompts (HV2, decision 657)", () => {
       ['hive.start', 'Start'],
       // HV10: added after Start for a workspace from an issue.
       ['hive.issue', 'Start from an issue'],
+      // Decision 1390: at the end of the start prompt of a writer started again.
+      ['hive.again', 'Start again'],
       ['hive.check', 'Check failed'],
       ['hive.review', 'Defects proven'],
       ['hive.commit', 'Not committed'],
@@ -909,8 +945,13 @@ describe("Hive's prompts (HV2, decision 657)", () => {
     expect(readPrompts(without).text['hive.review']).toBe(DEFAULT_PROMPTS['hive.review']);
     expect(of('hive.start')?.placeholders.map((p) => p.name)).toEqual(['check', 'rounds']);
     expect(of('hive.issue')?.placeholders.map((p) => p.name)).toEqual(['number', 'url']);
+    expect(of('hive.again')?.placeholders.map((p) => p.name)).toEqual(['work', 'why', 'open']);
     // V86: what Alpha Ceph is told of Hive, in a project's config as `prompts.hive.nucleus`.
-    expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual(['rounds', 'queue']);
+    expect(of('hive.nucleus')?.placeholders.map((p) => p.name)).toEqual([
+      'rounds',
+      'restarts',
+      'queue',
+    ]);
     expect(
       readPrompts(withConfig({ prompts: { hive: { nucleus: 'Hive is on.' } } })).text,
     ).toMatchObject({ 'hive.nucleus': 'Hive is on.' });
@@ -930,13 +971,19 @@ describe("Hive's prompts (HV2, decision 657)", () => {
       round: '1',
       rounds: '3',
       command: 'pnpm check',
+      failed: 'failed twice in a row',
       output: 'FAIL a.test.ts',
     });
     expect(text).toBe(
-      'Symbiote ran the check on feature/one at abc1234 (round 1 of 3): `pnpm check` failed. ' +
-        'Its last lines:\n\n```\nFAIL a.test.ts\n```\n\n' +
-        'Fix the cause and run the tests that failed, and the ones your fix touches, until they ' +
-        'pass. Then commit and end your turn: Symbiote runs the whole check again.',
+      'Symbiote ran the check on feature/one at abc1234 (round 1 of 3): `pnpm check` failed ' +
+        'twice in a row. Its last lines:\n\n```\nFAIL a.test.ts\n```\n\n' +
+        'Say first whether your change causes it.\n\n' +
+        '- If it does: fix the cause and run the tests that failed, and the ones your fix ' +
+        'touches, until they pass. Then commit and end your turn: Symbiote runs the whole check ' +
+        'again.\n' +
+        '- If it does not (a service of this machine that does not answer, no space left, a test ' +
+        'your change cannot reach): change nothing, say why in a few lines, and end your turn. ' +
+        'Symbiote runs the check again on the same commit, after a while if it fails again.',
     );
   });
 });

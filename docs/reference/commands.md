@@ -318,14 +318,14 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 
 | Tools | What they do | Asks you |
 |---|---|---|
-| `overview` | What needs you: workspaces that wait or are ready (a merged one is only counted), merges that wait; asks that lapsed, and what became of them; while Hive [watches a label](configuration.md#watching-a-label), the issue queue (each issue's state and what it waits for) | |
-| `workspaces`, `workspace`, `thread` | The workspaces; one workspace with its brief, its worktree's folder, commits and files; its agent's thread | |
+| `overview` | What needs you: workspaces that wait or are ready (a merged one is only counted), those [Hive](#what-the-tools-say-of-hive) stopped or whose request waits for your merge, merges that wait; asks that lapsed, and what became of them; while Hive [watches a label](configuration.md#watching-a-label), the issue queue (each issue's state and what it waits for) | |
+| `workspaces`, `workspace`, `thread` | The workspaces; one workspace with its brief, its worktree's folder, commits and files; its agent's thread. Of one Hive drives, [where Hive is with it](#what-the-tools-say-of-hive) too | |
 | `activity` | A workspace's activity (or, with `nucleus: true`, Nucleus's) as [an exported activity](#an-exported-activity): its newest messages within 60 KB | |
 | `start_options`, `start_workspace` | What a start takes here; a start, or with `workspaces` up to 10 in one **Confirm**. The request names the model, the effort and Claude Code's permission mode each starts with. `permissionMode` (`default` for Ask, `acceptEdits` or `auto`) sets one start's mode; without it the start takes [the one in Settings](configuration.md#the-settings-file-symbioteconfigjson). Refused for Codex, which has no such mode. While Hive mode is on, every start runs in `auto` | Yes, to start; not Nucleus's start while [Start workspaces without a Confirm](configuration.md#starting-workspaces-without-a-confirm) or Hive mode is on |
 | `suggest_settings` | Suggested settings for a brief, as **Suggest Settings** on the New Workspace page: a model, an effort level, plan first and why. It runs one turn of the agent's small model and starts nothing | |
 | `classify_issue` | Classifies an issue by its number, as **Classify** on the Issues page: take, ask or refuse, the reasons, and for a take the work and the brief it would start. It runs one turn of the classifier on your subscription (Opus at `high`, about $0.03), records the decision and starts nothing. Only with Hive mode on and [`hive.issues.about`](configuration.md#classifying-an-issue) written | |
 | `start_from_issue` | Starts a Hive workspace from an issue the classifier took on its current text, as **Start in Hive** on the Issues page: the brief, branch, model and effort from the decision; `from` a branch other than the default. Refused with Hive off, for an issue not taken, a closed issue, a held take, an issue in the issue queue (the queue starts it), or one with a workspace open. See [Starting work from an issue](configuration.md#starting-work-from-an-issue) | Yes, but not Nucleus's while Hive mode is on |
-| `reply`, `stop_agent`, `restart_agent` | Send a message to a workspace's agent; stop it; start it again | Yes, to start again, unless [Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) lets it go at once |
+| `reply`, `stop_agent`, `restart_agent` | Send a message to a workspace's agent; stop it; start it again. While Hive checks or reviews the workspace, a message would stop that: `reply` refuses, says how long it has run, and sends with `stop: true` | Yes, to start again, unless [Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator) lets it go at once |
 | `clean_workspace` | Clean a workspace up, or with `branches` up to 20 in one **Confirm** | Yes, unless Alpha Ceph as orchestrator lets it go at once |
 | `review`, `finish_review` | A branch's change as Symbiote's graph; a verdict on it. An approval queues its merge in the same **Confirm**, as **Approve** then **Merge into** do on the page; `merge: false` records the verdict alone, and `into` and `strategy` are as `queue_merge`'s | Yes, for a verdict, unless Alpha Ceph as orchestrator lets it go at once |
 | `merges`, `merge_log` | The merge queue; a merge's log | |
@@ -333,7 +333,7 @@ agent finds on your `PATH`. If `symbiote` is only an alias, write the full comma
 | `mark_merged` | Marks merged work in the docs, as `mark-merged.mjs` and the "Docs: merged" commit do by hand: the commands `merged` names in [`symbiote/config.json`](configuration.md#the-settings-file-symbioteconfigjson), run at the default branch's tip in Symbiote's cache, one commit, moved onto the branch and pushed as the merger does. Listed only where the repository names those commands; refused while a merge into the branch is under way | Yes, unless Alpha Ceph as orchestrator lets it go at once |
 | `set_up_repository` | Sets up a new project, as [**Set Up Project**](../guide/pages.md#set-up-a-new-project) does: the first commit, with `message`; with `github: "private"` or `"public"`, a GitHub repository in your account, named by `name` or as the folder; the push. The request names the files' count, what stays out of the commit, the repository and the push. Listed only while there is no commit or no `origin`. It works in the repository `symbiote view` serves, and does not run `git init` | Yes, always |
 | `usage`, `code_map` | Your subscriptions' usage; where the code is, by folder | |
-| `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most | |
+| `wait` | Waits until a workspace's agent or a merge changes state, 10 minutes at most. While Hive mode is on, [until something is someone's turn](#waiting-for-hive), 25 minutes at most for Alpha Ceph | |
 
 Each tool says whether it only reads (MCP's `readOnlyHint`), so your agent's client can run the
 reads without asking you. An argument a tool does not take is refused before anything runs: `wait`
@@ -349,7 +349,10 @@ one and it is declined. One that cannot be done is shown with why, and is never 
 that name exists, for example, or files are not committed. **Confirm 2** does the two that are
 ticked, in order, and each row says how it went. If all went well, the request disappears. If one
 failed, it stays with each one's outcome until you click **Close**. The agent gets the same, one
-line each: started (or cleaned), failed and why, declined, or can't.
+line each: started (or cleaned), failed and why, declined, or can't. When Alpha Ceph may clean up
+only some of the workspaces it names [at once](configuration.md#alpha-ceph-as-orchestrator), those
+are cleaned up, and the **Confirm** lists only the rest. Without your answer, the rest are
+`waiting`.
 
 If you do not answer within 10 minutes, the agent is told that nothing was done yet. The request
 stays for 24 hours, and says that nobody answered it. **Confirm** then checks it again and does it,
@@ -366,4 +369,61 @@ Only Nucleus's calls can go without a **Confirm**. In Hive mode, Nucleus is call
 
 Each tool's description and Symbiote's instructions to Nucleus say what goes at once, and its answer
 has `withoutConfirm`: `setting`, `hive` or `orchestrator`. When a call asks although its group is
-on, the request says why under its words: "Asked because: …".
+on, the request says why under its words: "Asked because: …". If you decline or do not answer, the
+tool's answer says why too.
+
+### What the tools say of Hive
+
+While Hive mode is on, `workspaces` and `workspace` give each workspace Hive drives a `hive`:
+
+- `step`, `round` and `rounds`: what Hive does with it now, and in which of how many rounds.
+- `stop`, `stopped` and `note`, when Hive stopped: the kind of stop, when, and why in words.
+- `runs`: the check or the review that runs now, and since when.
+- `check` and `review`: the last ones, each with the commit it was of. A review says how many
+  findings are `proven` (their test failed on Symbiote's rerun) and how many `unproven` (Symbiote
+  could prove them neither way). A review with an `unproven` finding is not a pass. `small` counts
+  the [small defects](configuration.md#the-running-reviewer) it named and left as they are.
+- `landing`, `request` and `pause`, when there is one.
+
+`workspace` adds every review in counts, the last review's findings, each with its `outcome`
+(`proven`, `unproven` or `dropped`) and `why`, the small defects that its reviews left (`small`), and
+`open`: what Hive had asked of the agent, or was about to ask, when it stopped.
+
+`restart_agent` answers what Symbiote [tells an agent](configuration.md#what-hive-does-with-a-workspace) of
+Hive's that is started again (`told`), so that nobody sends it the same.
+
+`overview` counts these workspaces by Hive's step. It says that one needs you only when Hive stopped
+it, or when Hive waits for you: for your merge of its request, or for your checkout.
+
+While Hive mode is on, each time in the tools' answers is by your machine's clock, with its offset
+from UTC: `2026-12-30T07:20:10+02:00`.
+
+### Waiting for Hive
+
+While Hive mode is on, `wait` ends when something is someone's turn or is over:
+
+- Hive stopped a workspace, landed it, has a spike's answer, or waits for you.
+- A merge that Hive did not queue landed, failed, is ready, or needs someone.
+- The agent of a workspace that Hive does not drive changed state.
+
+It does not end at each turn of a writer's or each step of a merge: Hive and the merger take those.
+
+Alpha Ceph hears of each stop once, even one that comes while it does something else. Symbiote keeps
+what its conversation was told, by `wait` or by a tool that lists it, and `wait` answers at once with
+what it was not told. After `symbiote view` restarts, `wait` says the stops there are once more. Your
+own agent, through `symbiote mcp`, hears of what comes while its `wait` runs.
+
+**Alpha Ceph keeps a `wait` running** once you turned on a group of
+[Alpha Ceph as orchestrator](configuration.md#alpha-ceph-as-orchestrator). Each time a turn of its
+ends, a hook in its settings asks Symbiote. Hive works on a workspace, or has news Alpha Ceph was not
+told of, and none of its `wait`s runs: then the turn goes on until it calls `wait`. After two minutes
+Claude Code moves the call to the background, and its answer starts Alpha Ceph's next turn. This
+`wait` takes 25 minutes at most, so a quiet stretch costs Alpha Ceph one short turn every 25 minutes.
+
+Nobody waits in these cases, until Alpha Ceph's next turn, which then hears of what it missed:
+
+- A usage limit, an error or your Esc ended its turn: Claude Code runs no such hook then.
+- `symbiote view` restarted while its `wait` ran.
+- [The issue queue](configuration.md#the-issue-queue) started a workspace after Alpha Ceph's last
+  turn, when Hive had nothing else to do.
+- Nucleus runs on Codex, which has no such hook.

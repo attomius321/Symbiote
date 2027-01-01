@@ -99,8 +99,9 @@ export function workspaceTrunk({ repo }: Pick<WorkspacesContext, 'repo'>) {
 
   /**
    * What became of a finished workspace's branch (V77): the commit it ended at (decision 565),
-   * when git has it, and whether the default branch `into` holds it — a branch with no commit of
-   * its own (its end its base) is not merged.
+   * when git has it, and whether the default branch `into` holds it, or the branch Hive landed it
+   * in held it then (decision 1375) — a branch with no commit of its own (its end its base) is not
+   * merged.
    */
   async function endedAt(
     where: ReviewPlace,
@@ -118,7 +119,8 @@ export function workspaceTrunk({ repo }: Pick<WorkspacesContext, 'repo'>) {
     const named = endOf(workspace, kept, review ? approvedHead(review.verdicts) : null);
     // In the default branch first: a commit it holds is one git has, so most ends cost one run
     // (V77: 299 ms for the person's 97 before, two runs each). A name git lacks is not merged.
-    let merged = workspace.merged === true;
+    const landed = workspace.landed;
+    let merged = workspace.merged === true || landed !== undefined;
     let inTrunk = named !== null && named !== workspace.base && recent?.has(named) === true;
     if (named && named !== workspace.base && !inTrunk) {
       for (const tip of new Set(await trunkOf(refs))) {
@@ -131,7 +133,9 @@ export function workspaceTrunk({ repo }: Pick<WorkspacesContext, 'repo'>) {
     merged ||= inTrunk;
     const end = named && (inTrunk || named === kept || (await hasCommit(named))) ? named : null;
     const at = end ? { end } : {};
-    if (merged) return { outcome: 'merged', ...(into ? { into } : {}), ...at };
+    const holder = landed ?? into;
+    if (merged) return { outcome: 'merged', ...(holder ? { into: holder } : {}), ...at };
+    if (workspace.answered) return { outcome: 'answered', ...at };
     return { outcome: kept ? 'kept' : 'gone', ...at };
   }
 

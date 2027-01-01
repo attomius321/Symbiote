@@ -16,6 +16,31 @@ export type HiveStep =
   'writing' | 'checking' | 'reviewing' | 'landing' | 'stuck' | 'landed' | 'answered';
 
 /**
+ * Why Hive stopped a workspace, in a word (HV11, decision 1072): `check` (decision 1367) is a
+ * check that fails where the writer changed nothing: the machine's, or the project's own.
+ */
+export type HiveStop =
+  | 'rounds'
+  | 'budget'
+  | 'asked'
+  | 'failed'
+  | 'request-closed'
+  | 'landing'
+  | 'unseen'
+  | 'sandbox'
+  | 'check';
+
+/**
+ * What Hive had asked of the writer, or was about to ask, when it stopped (decision 1366): the
+ * message by its prompt's key. A writer started again is told it.
+ */
+export interface HiveOpen {
+  key: string;
+  text: string;
+  at: string;
+}
+
+/**
  * A landing Hive tried (HV4, decisions 767–769): its approval queued through the merge queue, and
  * how it ended. In flight while it has no `outcome`.
  */
@@ -188,13 +213,29 @@ export interface HiveSandboxSetting {
 }
 
 /**
+ * What the running reviewer's commands and Symbiote's runs of its tests reach besides the review's
+ * own folder (`hive.reviewer.reach`, decision 1380): nothing, or what the project's check reaches:
+ * this machine's network, its local servers and its programs' sockets, Docker's among them.
+ */
+export type HiveReviewReach = 'confined' | 'check';
+
+/** `GET /api/hive/reviewer/reach`: the project's; a workspace from an issue is confined whatever it says. */
+export interface HiveReachSetting {
+  reach: HiveReviewReach;
+}
+
+/**
  * Hive holds its next start of an agent (HV5, decisions 797–800): a window of Claude's subscription
  * at or over the threshold (`usage`), until it resets; or usage that could not be read for 15 min
  * (`unknown`), until a read succeeds. Kept in Hive's record of each workspace it held (`paused`).
  */
 export interface HivePause {
-  /** `trust` (HV7a, decision 1098): Claude Code does not trust `folder`; a writer's start waits. */
-  reason: 'usage' | 'unknown' | 'trust';
+  /**
+   * `trust` (HV7a, decision 1098): Claude Code does not trust `folder`; a writer's start waits.
+   * `check` (1365, 1368): the check failed again where nothing changed, `why` its command; this
+   * workspace's next check, or landing, waits `until` then.
+   */
+  reason: 'usage' | 'unknown' | 'trust' | 'check';
   /** The window over the threshold: its length (300: 5 hours, 10,080: a week), a model's scope. */
   minutes?: number;
   scope?: string;
@@ -204,7 +245,7 @@ export interface HivePause {
   pauseAt: number;
   /** When Hive goes on: the window's reset; absent when not known. */
   until?: string;
-  /** Why usage is not known: the read's words. */
+  /** Why usage is not known: the read's words; for `check`, the command that failed. */
   why?: string;
   /** The folder Claude Code does not trust (`trust`). */
   folder?: string;
@@ -228,12 +269,15 @@ export interface HiveSpend {
 
 /**
  * `GET /api/hive/pacing` (HV5, decisions 797–801): the threshold (`false`: Hive does not pause by
- * usage), the budget per workspace (null: none), whether usage is read (`SYMBIOTE_USAGE=off`: no),
- * and Hive's pause now, if any.
+ * usage), the budget per workspace (null: none), the rounds before Hive stops one (1358), Alpha
+ * Ceph's restarts for one kind of stop without a Confirm (1359), whether usage is read
+ * (`SYMBIOTE_USAGE=off`: no), and Hive's pause now, if any.
  */
 export interface HivePacingSetting {
   pauseAt: number | false;
   budget: number | null;
+  rounds: number;
+  restarts: number;
   read: boolean;
   pause?: HivePause;
 }
@@ -335,6 +379,11 @@ export interface HiveReview {
   /** The reviewer's summary, and what it ran. */
   summary?: string;
   ran?: string;
+  /**
+   * The small defects it named in what an earlier review went through, a line each: no findings, and
+   * not sent to the writer (decision 1393). Absent where it named none.
+   */
+  minor?: string[];
   error?: string;
   /** The model and level it was asked on. */
   model?: string;
@@ -349,6 +398,8 @@ export interface HiveCheckStep {
   command: string;
   ok: boolean;
   ms: number;
+  /** It failed at first, after this long, and ran once more (decision 1360): `ok` and `ms` are that run's. */
+  first?: number;
 }
 
 /** A check Hive ran on a workspace's branch (decision 654). */
@@ -441,12 +492,19 @@ export interface WorkspaceHive {
   /** Hive's last check. */
   check?: HiveCheck;
   /**
-   * Hive's last running review (HV3): its round, commit, verdict, how many findings it kept and how
-   * many are not proven (absent: none).
+   * Hive's last running review (HV3): its round, commit, verdict, how many findings it kept, how
+   * many are not proven, and how many small ones it named (decision 1393; each absent: none).
    */
-  review?: Pick<HiveReview, 'round' | 'at' | 'verdict'> & { kept: number; unproven?: number };
+  review?: Pick<HiveReview, 'round' | 'at' | 'verdict'> & {
+    kept: number;
+    unproven?: number;
+    minor?: number;
+  };
   /** Why it stopped for the person, or what it landed without (no check found). */
   note?: string;
+  /** Stopped: the kind of stop, and when (decision 1361). */
+  stop?: HiveStop;
+  stopped?: string;
   /** What it runs now, while Hive is on and checks or reviews (decision 697). */
   live?: HiveLive;
   /** Hive is off: the step waits for it (decision 655). */
@@ -499,6 +557,10 @@ export interface WorkspaceHiveDetail {
   /** The commit checked and reviewed: the one Land approves. */
   checked?: string;
   note?: string;
+  /** Stopped: the kind of stop (decision 1361). */
+  stop?: HiveStop;
+  /** What was open when it stopped, until the writer's next turn ends (decision 1366). */
+  open?: HiveOpen;
   checks: HiveCheck[];
   reviews: HiveReview[];
   /** What it runs now, while Hive is on and checks or reviews (decision 697). */

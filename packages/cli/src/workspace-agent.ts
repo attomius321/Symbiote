@@ -8,7 +8,9 @@ import {
   defaultBranch,
   listRefs,
   EFFORT_LEVEL,
+  git,
   MODEL_ID,
+  worktreeStatus,
   type AgentEfforts,
   type AgentKind,
   type AgentModels,
@@ -16,8 +18,9 @@ import {
 } from '@symbiote/core';
 import { copyHook } from './agent-hook-copy.js';
 import { readPrompts } from './prompts.js';
-import { fillPrompt } from './prompt-text.js';
-import { HIVE_ROUNDS } from './hive-record.js';
+import { fillPrompt, withoutLine } from './prompt-text.js';
+import { readPacingConfig } from './hive-pacing.js';
+import { openIn, readHive } from './hive-record.js';
 import { projectCheck } from './merge-config.js';
 import type { Codex } from './codex.js';
 import {
@@ -27,7 +30,7 @@ import {
   modelProblem,
   modelWordProblem,
 } from './agent-levels.js';
-import { agentSettings, type ClaudeCode } from './claude-code.js';
+import { agentSettings, type ClaudeCode, type SessionOptions } from './claude-code.js';
 import { documentsDir } from './workspace-documents.js';
 import {
   startedAs,
@@ -44,6 +47,8 @@ import type { ReviewPlace } from './reviews.js';
 import { writeFileWhole } from './file-write.js';
 import { prepareWriter } from './writer-reach.js';
 import type { WorkspacesContext } from './workspace-context.js';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** An agent found for a workspace: Claude Code or Codex (V20a). */
 export type FoundAgent = { kind: 'claude'; claude: ClaudeCode } | { kind: 'codex'; codex: Codex };
@@ -157,6 +162,22 @@ export function workspaceAgent({
     return { settings, strictMcpConfig: true };
   }
 
+  /** What a Claude Code session of `workspace` is started with, its settings written. */
+  async function sessionOptions(
+    where: ReviewPlace,
+    workspace: WorkspaceFile,
+    permissionMode: PermissionMode,
+    how: StartedAs,
+  ): Promise<SessionOptions> {
+    return {
+      name: workspace.branch,
+      permissionMode,
+      addDir: symbioteFolder(where),
+      ...(await sessionSettings(where, workspace)),
+      ...startedAs(how),
+    };
+  }
+
   /**
    * What `{hive}` becomes for a workspace Hive drives (HV2): Hive's start text with the check it
    * will run, from the commit the workspace started at.
@@ -168,7 +189,7 @@ export function workspaceAgent({
       check: check
         ? check.commands.map((command) => `\`${command}\``).join(', then ')
         : 'none is set or found, so the person checks it',
-      rounds: String(HIVE_ROUNDS),
+      rounds: String(readPacingConfig(root).rounds),
     });
     if (!workspace.issue) return start;
     // A workspace from an issue (HV10): where its brief came from, what its sandbox reaches.
@@ -179,8 +200,59 @@ export function workspaceAgent({
     return `${start}\n\n${issue}`;
   }
 
-  /** The prompt a workspace's agent is given. */
-  async function promptOf(where: ReviewPlace, workspace: WorkspaceFile): Promise<string> {
+  /** What the branch of `workspace` holds since its start, in words; none when it holds nothing. */
+  async function workOn({ base, worktree }: WorkspaceFile): Promise<string | undefined> {
+    const since = `${base}..HEAD`;
+    const [count, last, files] = await Promise.all([
+      git(worktree, ['rev-list', '--count', '--first-parent', since]),
+      git(worktree, ['log', '-1', '--first-parent', '--format=%s', since]),
+      worktreeStatus(worktree),
+    ]);
+    const commits = Number(count);
+    const words = [
+      ...(commits > 0
+        ? [
+            `${plural(commits, 'commit')} since ${base.slice(0, 7)}, ` +
+              `${commits > 1 ? 'the last ' : ''}“${last.trim()}”`,
+          ]
+        : []),
+      ...(files.length > 0 ? [`${plural(files.length, 'file')} not committed`] : []),
+    ];
+    return words.length > 0 ? words.join(', and ') : undefined;
+  }
+
+  /**
+   * What an agent started again in a Hive workspace is told after its brief (decision 1390): the
+   * work its branch holds, why Hive stopped, and what the agent before it was last asked and had
+   * not done. None where nothing was done and nothing is open.
+   */
+  async function againText(
+    where: ReviewPlace,
+    workspace: WorkspaceFile,
+  ): Promise<string | undefined> {
+    if (!workspace.hive) return undefined;
+    const record = await readHive(where, workspace.branch).catch(() => null);
+    const work = await workOn(workspace).catch(() => undefined);
+    const open = record ? openIn(record) : undefined;
+    if (!work && !open) return undefined;
+    const note = record?.step === 'stuck' ? record.note : undefined;
+    let template = readPrompts(root).text['hive.again'];
+    if (!note) template = withoutLine(template, 'why');
+    if (!open) template = withoutLine(template, 'open');
+    return fillPrompt(template, {
+      work: work ?? 'nothing yet',
+      why: `Hive stopped it: ${note}.`,
+      open: `What it was last asked, and had not done:\n\n${open?.text}`,
+    }).trimEnd();
+  }
+
+  /** The prompt a workspace's agent is given; `again`, one started after another. */
+  async function promptOf(
+    where: ReviewPlace,
+    workspace: WorkspaceFile,
+    { again = false }: { again?: boolean } = {},
+  ): Promise<string> {
+    const more = again ? await againText(where, workspace) : undefined;
     return workspacePrompt(
       workspace,
       {
@@ -190,6 +262,7 @@ export function workspaceAgent({
         into: await defaultBranch(repo, await listRefs(repo)),
         documents: documentsDir(where, workspace.branch),
         ...(workspace.hive ? { hive: await hiveText(workspace) } : {}),
+        ...(more ? { again: more } : {}),
       },
       readPrompts(root).text,
     );
@@ -262,8 +335,9 @@ export function workspaceAgent({
     agent: FoundAgent | null,
     permissionMode: PermissionMode,
     how: StartedAs,
+    { again = false }: { again?: boolean } = {},
   ): Promise<string> {
-    const prompt = await promptOf(where, workspace);
+    const prompt = await promptOf(where, workspace, { again });
     const level = startedAs(how);
     if (!agent) {
       workspace.agent = null;
@@ -283,12 +357,8 @@ export function workspaceAgent({
         await writeRecord(where, workspace);
         const result = await agent.claude.start({
           cwd: workspace.worktree,
-          name: workspace.branch,
           prompt,
-          permissionMode,
-          addDir: symbioteFolder(where),
-          ...(await sessionSettings(where, workspace)),
-          ...level,
+          ...(await sessionOptions(where, workspace, permissionMode, level)),
         });
         workspace.agent = result.ok
           ? {
@@ -347,6 +417,7 @@ export function workspaceAgent({
   return {
     settingsFile,
     sessionSettings,
+    sessionOptions,
     found,
     defaultAgent,
     modelFor,

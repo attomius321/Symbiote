@@ -1,7 +1,13 @@
 // What turning Hive mode on or off concerns, in words (HV4, decisions 771, 772): the workspaces
 // in normal mode that keep it off, and what Hive off does to each Hive workspace in flight and,
 // since HV13b, to the issues in its queue (decision 1112). Pure.
-import type { HiveLandsBy, HivePacingSetting, HiveState, HiveStep } from '@symbiote/core';
+import type {
+  HiveLandsBy,
+  HivePacingSetting,
+  HiveReviewReach,
+  HiveState,
+  HiveStep,
+} from '@symbiote/core';
 import { plural } from '../ui/plural.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -100,6 +106,18 @@ export const LANDS_BY: readonly { value: HiveLandsBy; label: string }[] = [
   { value: 'request', label: 'Pull Request' },
 ];
 
+/** What the running reviewer reaches, the two choices of Hive Mode's section (decision 1380). */
+export const REACHES: readonly { value: HiveReviewReach; label: string }[] = [
+  { value: 'confined', label: 'Confined' },
+  { value: 'check', label: 'Like the Check' },
+];
+
+/** What the choice in force means, and what the other would let a reviewer do. */
+export const reachHelp = (reach: HiveReviewReach) =>
+  reach === 'check'
+    ? 'Its commands and its tests have this machine’s network, its servers and Docker, as the check has. It is told to touch only what it starts, but it could also change containers it did not start. An issue’s work is always reviewed confined.'
+    : 'Its commands and its tests have no network, no server of this machine and no Docker: what needs one is only read. Like the check, it would have them all, and could also change containers it did not start.';
+
 /** The thresholds Settings offers (HV5, decision 797); 90 % is the default. */
 const PAUSE_AT = [50, 60, 70, 80, 90, 95, 100];
 
@@ -114,6 +132,25 @@ export function pauseChoices(current: number | false): { value: string; label: s
     ...listed.map((n) => ({ value: String(n), label: n === 90 ? '90 % (default)' : `${n} %` })),
   ];
 }
+
+/** The rounds, and Alpha Ceph's restarts, Settings offers (decisions 1358, 1359). */
+const ROUNDS = [1, 2, 3, 4, 5, 6, 8, 10];
+const RESTARTS = [0, 1, 2, 3, 5, 10];
+
+/** Settings' choices of a count, the project's own among them; the default says so. */
+function countChoices(offered: readonly number[], current: number, by: number) {
+  const listed = offered.includes(current) ? offered : [...offered, current].sort((a, b) => a - b);
+  return listed.map((n) => ({
+    value: String(n),
+    label: `${n === 0 ? 'None' : n}${n === by ? ' (default)' : ''}`,
+  }));
+}
+
+/** Settings' choices for `hive.rounds`: 5 unless set. */
+export const roundChoices = (current: number) => countChoices(ROUNDS, current, 5);
+
+/** Settings' choices for `hive.restarts`: 1 unless set. */
+export const restartChoices = (current: number) => countChoices(RESTARTS, current, 1);
 
 /** What the threshold does, or why nothing pauses Hive (HV5, decisions 797, 799). */
 export function pauseAtWords(setting: Pick<HivePacingSetting, 'pauseAt' | 'read'>): string {
@@ -189,13 +226,12 @@ export const checkSource = (source: string) =>
 export function hiveReadiness({
   state,
   pacing,
-  rounds,
 }: {
   state:
     | (Pick<HiveState, 'normal' | 'check'> & Partial<Pick<HiveState, 'untrusted' | 'nucleus'>>)
     | null;
-  pacing: (Pick<HivePacingSetting, 'pauseAt' | 'budget'> & Partial<HivePacingSetting>) | null;
-  rounds: number;
+  pacing:
+    (Pick<HivePacingSetting, 'pauseAt' | 'budget' | 'rounds'> & Partial<HivePacingSetting>) | null;
 }): { items: ReadyItem[]; ready: boolean } {
   const check: ReadyItem = !state
     ? { key: 'check', mark: 'fail', text: 'A check is set', detail: 'reading…', reading: true }
@@ -236,7 +272,7 @@ export function hiveReadiness({
     detail: [
       !pacing || pacing.pauseAt === false ? 'no pause' : `pauses at ${pacing.pauseAt} %`,
       pacing?.budget != null ? `$${pacing.budget.toFixed(2)} a workspace` : 'no budget',
-      plural(rounds, 'round'),
+      ...(pacing ? [plural(pacing.rounds, 'round')] : []),
     ].join(', '),
   };
   const access: ReadyItem = {

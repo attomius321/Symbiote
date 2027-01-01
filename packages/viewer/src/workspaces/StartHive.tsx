@@ -126,7 +126,7 @@ export function HiveHow({
       </Group>
       <Group title="Limits">
         <Row name="Rounds">
-          <span className="start-value">3</span>
+          <span className="start-value">{pacing?.rounds}</span>
         </Row>
         <Row name="Budget">
           <span className="start-value">

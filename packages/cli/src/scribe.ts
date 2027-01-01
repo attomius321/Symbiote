@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import type { GitRepo, PromptKey } from '@symbiote/core';
 import type { LibraryService } from './library.js';
 import { readPrompts } from './prompts.js';
-import { fillPrompt } from './prompt-text.js';
+import { fillPrompt, withoutLine } from './prompt-text.js';
 import { readWorkspaceConfig } from './workspaces.js';
 import { pageAgent, type PageAgentOptions, type PageAgent } from './page-agent.js';
 import { type PageAgentSpec } from './page-agent-context.js';
@@ -35,9 +35,7 @@ export function scribePrompt(
   const library = values.library
     ? fillPrompt(prompts.library, { folder: values.library, skills: values.skills }).trimEnd()
     : '';
-  const template = library
-    ? prompts.scribe
-    : prompts.scribe.replace(/^\{library\}(?:\n\n?|$)/m, '');
+  const template = library ? prompts.scribe : withoutLine(prompts.scribe, 'library');
   return fillPrompt(template, {
     request: '',
     skills: values.skills,

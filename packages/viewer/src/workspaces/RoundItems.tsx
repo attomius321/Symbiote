@@ -335,6 +335,19 @@ export function ReviewItem({
       {review.findings.map((finding, i) => (
         <Defect key={i} branch={branch} round={review.round} finding={finding} />
       ))}
+      {review.minor && (
+        <ul className="group run-group" aria-label="Small defects, left as they are">
+          {review.minor.map((line) => (
+            <li key={line} className="group-row run-defect">
+              <IdleIcon />
+              <span className="run-subject">
+                {line}
+                <span className="run-about">Small, not sent to the agent</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {(log || review.ran) && (
         <ul className="group run-group" aria-label="What it did">
           {log && (

@@ -49,8 +49,11 @@ is.
 | `hive.lands` | `queue` | How [Hive](#hive-mode) lands a workspace: `queue`, through the merge queue into the branch it started from; or `request`, through a pull request (GitHub) or merge request (GitLab) that you merge. See [Landing through a pull or merge request](#landing-through-a-pull-or-merge-request). Set it in Settings' **Hive Mode** page. |
 | `hive.usage.pauseAt` | `90` | A whole percent from 1 to 100: while any window of your Claude subscription is at it or above, [Hive](#hive-mode) starts no agent until that window resets. `false`: Hive does not pause by usage. See [Pacing: usage and budget](#pacing-usage-and-budget). Set it in Settings' **Hive Mode** page. |
 | `hive.budget` | none | Dollars a workspace Hive drives may spend, by Claude Code's own count: its agent's sessions and its running reviews. Reached, Hive stops the workspace. See [Pacing: usage and budget](#pacing-usage-and-budget). |
+| `hive.rounds` | `5` | How many rounds a workspace gets before [Hive](#hive-mode) stops it, 1 to 20. A failed check, or a review that found a defect, takes one. A change holds from the next round, for workspaces under way too. Set it in Settings' **Hive Mode** page, row **Rounds per workspace**. |
+| `hive.restarts` | `1` | How many times Alpha Ceph may start a workspace's agent again without your **Confirm** for each kind of stop, 0 to 20. See [Alpha Ceph as orchestrator](#alpha-ceph-as-orchestrator). Raise it before you leave a night's work to Hive. Set it in Settings' **Hive Mode** page, row **Restarts without you**. |
 | `hive.reviewer.model` | `opus` | The model [Hive's running reviewer](#the-running-reviewer) is asked on. Set it in Settings' **Hive Mode** page, under **Running reviewer**. |
 | `hive.reviewer.effort` | `high` | The effort level the running reviewer is asked at, if its model takes it. |
+| `hive.reviewer.reach` | `confined` | What the running reviewer's commands and tests reach on this machine: `confined`, no network, no server and no Docker; or `check`, all that `merge.checks` reaches. See [What the reviewer reaches](#what-the-reviewer-reaches). Set it in Settings' **Hive Mode** page, row **What it reaches**. |
 | `hive.issues.watch` | off | The [label watch](#watching-a-label): `{ "on": true, "label": "symbiote", "every": 60 }`. While Hive is on, Hive reads `origin`'s open issues with the label every `every` seconds (30 to 3,600) and lets in an issue whose label someone with write access set. `label` has 1 to 50 characters, no comma, and is none of `hive.issues.labels`. Set it in Settings' **Hive Mode** page, rows **Label watch**, **Watched label** and **Read every**. |
 | `hive.issues.atOnce` | `1` | How many workspaces from issues may be open at once, 1 to 5, before [the queue](#the-issue-queue) starts another: Hive's starts and yours, a stopped one too. Set it in Settings' **Hive Mode** page, row **Issues at once**. |
 | `hive.issues.startBelowBar` | `false` | `true`: [the queue](#the-issue-queue) starts every take with no click before the classifier meets [the precision bar](#the-precision-bar) in this repository. Set it in Settings' **Hive Mode** page, row **Start below the bar**, which says what it accepts. |
@@ -129,15 +132,16 @@ and leaves any other brace as text:
 | `hive.classify` | [The classifier's](#classifying-an-issue) instructions, its system prompt: how it takes, asks or refuses an issue and writes the brief. The project's card and the issue are its message; the answer's shape and Symbiote's rules around it are Symbiote's | none |
 | `hive.start` | What `{hive}` becomes in the first prompt of a workspace [Hive](#hive-mode) drives. Without Hive, the line that holds `{hive}` is left out; a start prompt without `{hive}` gets it at its end | `{check}`, `{rounds}` |
 | `hive.issue` | Added after `hive.start` for a workspace [started from an issue](#starting-work-from-an-issue): where the brief came from, that the issue is anyone's text, what the sandbox reaches, and what never goes into code or messages | `{number}`, `{url}` |
-| `hive.check` | What Hive sends the agent when the check fails | `{output}` (required), `{command}`, `{branch}`, `{at}`, `{round}`, `{rounds}` |
+| `hive.again` | Added at the end of the start prompt when a Hive workspace's agent is started again: what its branch holds, why Hive stopped it, and what the agent before it was asked and had not done. The line that holds `{why}` or `{open}` is left out when there is nothing to say | `{work}`, `{why}`, `{open}` |
+| `hive.check` | What Hive sends the agent when the check fails | `{output}` (required), `{command}`, `{failed}`, `{branch}`, `{at}`, `{round}`, `{rounds}` |
 | `hive.review` | What Hive sends the agent when the [running reviewer](#the-running-reviewer) reported defects: each defect, whether Symbiote's rerun proved it, its test's command and files, and the last lines of that rerun | `{findings}` (required), `{count}`, `{branch}`, `{at}`, `{round}`, `{rounds}`, `{folder}` |
 | `hive.commit` | What Hive sends the agent when it ended a turn with files not committed, or no commit | `{what}`, `{branch}` |
 | `hive.resume` | What Hive sends an agent it stopped, once Hive is on again | none |
 | `hive.land` | What Hive sends the agent when a landing failed: a conflict with the branch it lands in, the check failing on the merge, or that branch moved past a fast-forward | `{why}` (required), `{branch}`, `{at}`, `{into}`, `{merge}`, `{merges}` |
 | `hive.plan` | Hive's OK to a plan the agent wrote first, in place of yours | none |
 | `hive.decide` | What Hive sends an agent that asks you a question or for a permission: no one answers in Hive mode, so it decides | none |
-| `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, which you cannot change. In Settings it is the **Reviewer** page; its model and effort are on the **Hive Mode** page | none |
-| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{queue}` |
+| `hive.reviewer` | The running reviewer's instructions, its system prompt. Symbiote adds the answer it reads after them, and to the message with the change [what the reviewer reaches](#what-the-reviewer-reaches): you cannot change these. In Settings it is the **Reviewer** page; its model and effort are on the **Hive Mode** page | none |
+| `hive.nucleus` | What Alpha Ceph is told of Hive: added at the end of its instructions while Hive is on, for each conversation that starts as Alpha Ceph | `{rounds}`, `{restarts}` (as "1 restart"), `{queue}` |
 | `hive.queue` | What `{queue}` in `hive.nucleus` becomes while the [label watch](#watching-a-label) is on: that the issue queue starts workspaces itself, that they are Hive's, and that a queued issue is the queue's to start. With the watch off, the line holding `{queue}` goes. A `hive.nucleus` of your own without `{queue}` gets it at its end | `{label}`, `{atOnce}` (as "1 workspace") |
 
 Settings lists Hive's prompts, in a group of their own, only while Hive is on. Settings lists what
@@ -225,7 +229,7 @@ you. The choice stays yours, per repository.
 
 **Turning it on** asks first. The question says what Hive will do, then what it checks before it
 starts: a check is set (`merge.checks`, or one Symbiote finds in the repository), no workspace
-started in normal mode is open, the limits (the usage pause, the budget, 3 rounds), and that its
+started in normal mode is open, the limits (the usage pause, the budget, the rounds), and that its
 agents get full access to this machine. **Turn On Hive** stays off while no check is set or a
 workspace in normal mode is open, and the question names those workspaces: land or clean them up
 first. **Turning it off** asks first while Hive works
@@ -236,7 +240,7 @@ While Hive is on, the app keeps the background, the theme and the accent colour 
 **Hive** beside the project's name says that it is on. States have the same colours in both modes:
 green for passed or landed, red for failed or stopped. Work in progress has a grey wheel.
 
-![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), the usage at which it pauses, and a budget per workspace](../images/hive-settings.png)
+![Settings' Hive Mode page: how Hive lands (the merge queue or a pull request), its limits (the usage at which it pauses, a budget, the rounds and the restarts), and the running reviewer's model and what it reaches](../images/hive-settings.png)
 
 While Hive is on, Nucleus is called **Alpha Ceph**, on every page and in its own words. Alpha Ceph's
 instructions end with what Hive does with the workspaces it starts (`hive.nucleus`) and, while the
@@ -269,7 +273,10 @@ other agent, no permission choice and no **Plan first**, and Nucleus's starts ar
    before it ends a turn. A plan the agent writes first gets Hive's OK (`hive.plan`). A question,
    or a permission it asks for, gets "no one answers in Hive mode: decide yourself"
    (`hive.decide`); after 3 such answers, Hive stops, and a message you send the agent then
-   counts them again. An agent that failed or never started is started again once.
+   counts them again. An agent that failed or never started is started again once. Whoever starts
+   an agent again (Hive, you or Alpha Ceph), its prompt has the brief and, at its end, the work its
+   branch holds, why Hive stopped, and what was still open, such as the review's defects
+   (`hive.again`).
 2. **Symbiote runs the check** when the agent ends a turn with commits and nothing left
    uncommitted. The check is `merge.checks`, else the one Symbiote finds (see
    [the settings file](#the-settings-file-symbioteconfigjson)). It runs in the workspace's
@@ -277,12 +284,13 @@ other agent, no permission choice and no **Plan first**, and Nucleus's starts ar
    Symbiote asks it to commit instead. A spike that ends without commits is answered: its report
    is the answer, and there is nothing to land.
 3. **A failed check goes back to the agent**: the command and its last 60 lines. That is the next
-   round.
+   round. A command that fails runs once more first, at once: only a second failure counts. See
+   also [a check that fails with nothing changed](#a-check-that-fails-with-nothing-changed).
 4. **A passed check is reviewed** by the [running reviewer](#the-running-reviewer), on the same
    commit. The defects it reports go back to the agent, each with its failing test: the agent adds
    the test and makes it pass, or says in one line why it is wrong. That is the next round too.
-5. **After 3 rounds**, Hive stops, and the workspace's page says why. It names each defect whose
-   test Symbiote could not run.
+5. **After its rounds**, 5 unless `hive.rounds` says otherwise, Hive stops, and the workspace's
+   page says why. It names each reported defect that is not proven.
 6. **A check that passed and a review that found nothing land it.** Hive approves that commit in
    your review file, marked as Hive's (`"via": "hive"`, shown as **Approved by Hive**), and queues
    it in the merge queue, into the branch the workspace started from. The queue brings that
@@ -300,7 +308,8 @@ branch moved past. Hive takes its merge out of the queue, so other merges go on,
 agent to merge that branch into its own and fix it, or to say why its branch does not cause it
 (a flaky test, say): then the same commit lands again, with only the merge's check run again. The
 rounds start again. After 2 such merges, a third failure stops the workspace, with why. A branch
-that has diverged from its remote stops it at once: Hive never forces or rebases.
+that has diverged from its remote stops it at once: Hive never forces or rebases. A command that
+fails on the merge runs once more too, before it counts.
 
 **Your checkout.** Where the branch it lands in is checked out (your main checkout, usually),
 landing fast-forwards it there, as **Merge into** does. If your uncommitted changes are in the way,
@@ -355,7 +364,7 @@ each turn: the request never shows a commit the check or the review has not pass
   the forge, and Hive reads nothing while it is off. Once Hive is on again, it reads the request
   again. If you merged it meanwhile, the workspace is landed then.
 
-The workspace's inspector shows its round, such as **Round 2 of 3**. A message you send the agent
+The workspace's inspector shows its round, such as **Round 2 of 5**. A message you send the agent
 while Hive is stopped starts its rounds again, and Hive's 3 answers in your place. Hive never
 force-pushes, rebases or deletes work.
 
@@ -364,20 +373,49 @@ Hive checks and reviews a commit once:
 - **A commit already checked is not checked again.** If a turn ends on a commit where the check
   (the same commands) passed, Hive goes straight to the review. If the reviewer approved that
   commit too, Hive lands it again at once. So a question you ask at landing costs no
-  check. A check that failed on a commit runs again, in case it was flaky.
+  check.
 - **A branch being landed is left to the landing.** Once the branch is in the merge queue, or
   merged, Hive sends its agent nothing more and stops a check or review that runs.
-- **A turn Hive cannot see stops it.** Hive reads the agent's turns from what its hooks record. If
-  no prompt is recorded within a minute of Hive's message, or Claude Code took the message into a
-  copy of the session (whose hooks record nothing), Hive stops and the workspace's page says why,
-  for example "The writer's turn cannot be seen: no prompt recorded after Hive's message at 17:00
-  UTC".
+- **A turn nobody recorded is still read.** Hive reads the agent's turns from what its hooks
+  record. If a minute passes after Hive's message with no prompt recorded, Hive waits until the
+  agent is at rest, then looks at its branch. A new commit is checked, and uncommitted files are
+  asked to be committed, as after any other turn. If there is neither, Hive sends its message once
+  more. Only then does it stop, and the workspace's page says why, for example "The writer's turn
+  cannot be seen: no prompt recorded after Hive's message at 17:00, sent twice, and nothing new on
+  its branch".
+
+#### A check that fails with nothing changed
+
+A check can fail for a reason that no change of the agent's causes: a database that does not answer,
+a port still taken, a full disk. The agent then says so and ends its turn with nothing new. The
+rules below apply when a check fails again on such a commit. They take no round:
+
+- **Hive waits before the next check**: 10 minutes, then 20, then 40. The workspace says **Paused**,
+  which command fails, and when it runs again.
+- **The agent gets the failure again only if it reads differently.** Hive compares the command and
+  its last 60 lines, and ignores the numbers in them, such as times and ports.
+- **Once the check passes, the round is given back** that its first failure took.
+- **A fifth failure stops the workspace**, with the kind of stop `check`: "the check failed 5 times on
+  the same commit, with nothing changed". Look at what the check needs on this machine, then send the
+  agent a message.
+- **A new commit, or your message to the agent, ends the wait at once.**
+
+The check on a merge follows the same rules: Hive waits, then lands the same commit again. It counts
+no merge for that.
+
+**What a check leaves running is stopped** when its command ends: a server it started in the
+background would hold its port against the next check. Symbiote stops a process only when its working
+folder is in the folder the check ran in, and its environment has that check's mark
+(`SYMBIOTE_CHECK_RUN`). The merge queue's checks are cleaned up the same way. On Linux only. A
+container that a check started keeps running, because Docker runs it: have the check stop it.
+
+#### What you see
 
 In Hive mode the sidebar has four groups: **In flight** (writing, checking, reviewing, landing, or
 paused), **Stopped**, **Landed today** (since midnight, your time, each with when) and **Earlier**,
 folded until you open it. Each row in flight has two lines: the workspace's title and its time, then
 its branch and its step, such as **Checking 4 of 4, round 2**. A stopped one says why in a few
-words, such as **3 of 3 rounds**. While Hive checks or reviews, the middle of the workspace's
+words, such as **5 of 5 rounds**. While Hive checks or reviews, the middle of the workspace's
 toolbar says what runs now, with its time:
 
 - **The check**: which of its commands runs, its place among them, and the time since that command
@@ -392,18 +430,18 @@ round has the steps **Write**, **Check**, **Review** and **Land**:
 - **Write** lists the writer's commits, with the lines they added and removed. A merge of the start
   branch in is one line, not the commits it brought. Its time counts from when the writer took
   Hive's message, without a pause or a wait for a merge.
-- **Check** lists each command with its time, and the last lines of the one that runs. Click a
-  command to open its log at that command.
+- **Check** lists each command with its time, and the last lines of the one that runs. **Second try**
+  marks one that failed and ran once more. Click a command to open its log at that command.
 - **Review** has the review's model, time, cost and summary. While it runs, you see what the
   reviewer says and calls. Once it ended, the same is under **What it ran**. Each defect shows its
-  test, the command and Symbiote's own run of it. One whose test could not run says **Not proven**,
-  and why. The **Thread** view shows the reviews too, beside the writer's work.
+  test, the command and Symbiote's own run of it. One whose test gave no answer says
+  **Not proven**, and why. The **Thread** view shows the reviews too, beside the writer's work.
 - **Land** says where the workspace landed and what was pushed, or why a landing failed.
 
 An older round is one line that says how it ended. Click it to open the round. A message after a
 stop starts a new run, and so does a landing that Hive sends back to the writer. The rounds of a run
 count from 1. Each earlier run is one line under the rounds, such as **Run 1**,
-**Stopped after 3 rounds**.
+**Stopped after 5 rounds**.
 
 If Hive stopped the workspace, the view starts with why, and with **Message the Writer**. That
 button opens the box of the **Thread** view, and a message you send there starts the rounds again.
@@ -425,15 +463,18 @@ none of the agent's context:
   writes in that folder, in the repository or in your home folder goes into a throwaway layer. The
   layer is deleted when the review ends, whatever the end, so the agent's work and your caches stay
   as they were.
+- **With temporary folders of its own**: it neither sees nor changes what other programs keep in
+  `/tmp`, or in the folder that `TMPDIR` names.
 - **Told** the brief, the branch's change, the check's result and, from round 2, the defects the
-  last round reported and the agent's report.
-- **Confined**: Claude Code's sandbox runs every command it runs, with no network but its own. Edits
-  outside the workspace's folder are refused, and nothing is asked. It reads none of your settings
-  files or the project's: no hooks, plugins or MCP servers.
+  last round reported and the agent's report. What it is asked to look at is below.
+- **Confined**: its commands have no network, no server of this machine and no Docker, unless you
+  [let them reach what the check does](#what-the-reviewer-reaches). Edits outside the workspace's
+  folder are refused, and nothing is asked. It reads none of your settings files or the project's:
+  no hooks, plugins or MCP servers.
 - **Reporting only what a test shows**: each defect with a failing test of its own, the command that
   runs it, and the test's name.
 - **Checked by Symbiote**: each test runs again in the same folder, through a new layer with only
-  the reviewer's test files added. It has no network there, no Docker and no other service.
+  the reviewer's test files added. It reaches there what the reviewer reached.
 
 Symbiote's own run of the test decides what becomes of a defect:
 
@@ -443,7 +484,24 @@ Symbiote's own run of the test decides what becomes of a defect:
 | Cannot run there, or its output does not name it | **Not proven** | Sends it to the agent all the same, and says that it is not proven |
 | Passes | **Dropped** | Nothing |
 
-Hive lands a commit once a review of it leaves no defect proven or not proven.
+Hive lands a commit once a review of it leaves no defect proven or not proven. Symbiote runs the
+tests of the first 20 defects of a review, the most serious ones; any past them is not proven.
+
+A branch's first review goes through all of the change and reports every defect it can show. The
+reviews after it look at less, so that a big change gets through its rounds:
+
+| A later review looks at | And reports |
+|---|---|
+| The defects of the review before | Each one that is not fixed, in every place that has it |
+| What the agent committed since that review | Every defect it can show |
+| The rest of the change | Only a serious defect: data lost or corrupted, someone let in who should not be, an ordinary case that stops a person, something the brief asks for left out |
+
+A small defect that a later review sees in the rest of the change does not go to the agent. The
+review names it, and you find it under that review in the workspace's **Run** view and in the text
+of Hive's approval, or of the pull or merge request. To have it fixed, write a new goal for it.
+
+If the branch's history was written anew since the last review, the next one goes through all of it
+again.
 
 Some systems refuse such a layer, such as Linux before 5.11, or Ubuntu where its AppArmor rules hold
 bubblewrap back. There the review works in a copy: a clone at the commit, with what git ignores in
@@ -452,7 +510,7 @@ copied, and a test that needs it is not proven. The review's log says when it wa
 
 It is asked on Opus at high effort unless Settings' **Hive Mode** page, under **Running reviewer**,
 says otherwise. One review takes minutes and, by Claude Code's own count, about as much as the
-agent's work on the goal; it stops after 30 minutes or $5. Its output is kept in Symbiote's cache,
+agent's work on the goal; it stops after 45 minutes or $10. Its output is kept in Symbiote's cache,
 `hive-reviews/`, and what it runs, as it runs, in the review's log beside Hive's record.
 
 If the review cannot run, Hive lands the workspace on its check alone, and the approval says it
@@ -467,6 +525,45 @@ was not reviewed:
 Hive runs the agent in Claude Code's `auto` permission mode, whatever the **New Goal** page or the
 settings file say: Claude Code's own classifier refuses a risky action instead of asking. What it
 still asks, Hive answers (`hive.decide`).
+
+#### What the reviewer reaches
+
+A confined reviewer's commands reach no program that already runs on your machine, such as Docker or
+a database. Code that needs one, the reviewer can only read. To let it run such code, set
+`hive.reviewer.reach` to `check`, or pick **Like the Check** in Settings' **Hive Mode** page, row
+**What it reaches**. The next review reads the setting. Symbiote's own runs of the reviewer's tests
+reach the same.
+
+| | `confined`, the default | `check` |
+|---|---|---|
+| The network, and servers on this machine | No | Yes |
+| Docker, and other programs that answer on a socket | No | Yes |
+| What is installed in the workspace and in your home folder | Yes | Yes |
+| What it writes in files | Thrown away | Thrown away |
+| How often a test must fail to prove a defect | Once | Twice in a row |
+
+A test can also fail because its server was slow to start, so with `check` one failure proves
+nothing. If the test passes the second time, the defect is not proven. Of the sockets in `/tmp`, the
+reviewer has only those that an environment variable names, such as `DOCKER_HOST`.
+
+`check` gives the reviewer the reach that `merge.checks` already has when it runs the agent's code.
+Before you pick it, know that:
+
+- **It could change containers it did not start**, because it can use Docker. It is told to touch
+  only what it starts, to name that `symbiote-review-…`, and to remove it. Nothing enforces this. A
+  review stopped halfway can leave such containers behind.
+- **It could send what it reads.** Its commands can read the files you can, your sign-in files
+  among them, and they have the network. A confined reviewer's commands can send nothing.
+- **What a container writes in a mounted folder stays.** Docker sees the workspace's real folder,
+  without what the reviewer wrote in its layer. The reviewer is told to copy files into a container
+  instead of mounting them.
+
+Two reviews are always confined: one of a workspace [from an issue](#starting-work-from-an-issue),
+which anyone may have written, and one in a copy.
+
+The test of a confined reviewer may prove nothing, for example because it needs a database. The
+reason shown with the defect then says that the test ran confined, and names this setting where it
+would help.
 
 ### Pacing: usage and budget
 
@@ -871,12 +968,13 @@ A workspace Hive drives has `"hive": true` in its record. Hive writes its step i
 `symbiote/hive/<branch>.json` and what it did, one line an event, in `symbiote/hive/<branch>.jsonl`:
 
 ```json
-{ "branch": "feature/halve", "step": "landing", "round": 2, "rounds": 3, "checked": "4f1c…" }
+{ "branch": "feature/halve", "step": "landing", "round": 2, "rounds": 5, "checked": "4f1c…" }
 ```
 
 The steps are `writing` (the agent's turn), `checking`, `reviewing`, `landing` (asked of you),
-`stuck` (after 3 rounds) and `landed`. A workspace whose next agent waits for usage has `paused`,
-and `spent` keeps its agent's cost as Hive last read it. The record also keeps each check's result
+`stuck` (Hive stopped: `stop` says the kind, `note` why) and `landed`. A workspace whose next agent
+waits for usage, or whose next check waits, has `paused`, and `spent` keeps its agent's cost as Hive
+last read it. The record also keeps each check's result
 and the last lines of its output, and each review with its findings. The tests of the defects a
 review proved are kept in `symbiote/hive/<branch>/r<round>/`, where the agent reads them.
 `symbiote/hive/runner.lock` names the process that drives the repository.
@@ -945,20 +1043,24 @@ A call acts at once only when all of these hold. Otherwise it waits for your **C
 
 | Tool | Acts at once only when |
 |---|---|
-| `restart_agent` | Hive stopped the workspace: once for each kind of stop. Never past a stop for its budget, a host the sandbox refused, a landing Hive gave up or a closed request. Refused while Hive's usage pause holds. |
+| `restart_agent` | Hive stopped the workspace: as many times for each kind of stop as **Restarts without you** says, in **Settings** → **Hive Mode** → **Limits** (`hive.restarts`, 0 to 20, 1 unless set; with 0 every restart asks). Never past a stop for its budget, a host the sandbox refused, a landing Hive gave up or a closed request. Refused while Hive's usage pause holds. |
 | `finish_review` (approve), `queue_merge` | Hive stopped the workspace, at the commit its check passed on, which its running reviewer did not ask to change. The merge is queued as Hive's, so Hive's landing rules hold. Not when Hive lands through a pull or merge request. A request for changes or a comment acts at once. |
 | `land_merge` | The merge is ready. |
 | `merge_resolution` | An approve: the resolution's check passed. Asking the merger again acts at once. |
 | `recheck_merge`, `retry_merge` | Once for each merge and commit, while `symbiote view` runs. |
 | `remove_merge` | The merge failed or landed. |
-| `clean_workspace` | The workspace is merged. Never with `unmerged: true`. |
+| `clean_workspace` | Nothing is lost by it. The workspace is merged; or Hive landed it in the branch it started from, and git shows its commits there; or Hive answered it, as a task that only looks, and it has no commit. Never while its worktree has files not committed, or a commit that no branch holds. Of several in one call, those within the limit are cleaned up at once, and only the rest ask. `unmerged: true` always asks; where it is not needed, the call is refused and says so. |
 | `mark_merged` | As always: not while a merge into that branch is under way. |
 
-Symbiote never force-pushes, and a clean-up never deletes a branch that is not merged.
+Symbiote never force-pushes. A clean-up deletes a branch only when git shows its commits in another
+one: the default branch, or for a workspace of Hive's the branch it landed in or started from.
 
 - **Alpha Ceph knows.** Each tool's description, Symbiote's instructions and Alpha Ceph's own
   prompt (`prompts.hive.nucleus`) say what acts at once, within which limit, and when to stop and
   leave it to you. Each answer says `withoutConfirm` when it acted at once.
+- **Alpha Ceph watches.** While Hive works on a workspace, it keeps a `wait` running, so that each
+  stop reaches it. A hook in its settings (`symbiote/nucleus-settings.json`) asks for one that is
+  missing. See [Waiting for Hive](commands.md#waiting-for-hive).
 - **Each action is recorded.** Nucleus's **Activity** view shows "Done without a Confirm", with
   its group and what became of it. A Confirm asked although its group was on says why.
 - **Only you change it.** No MCP tool reads or changes it. Symbiote keeps it in
@@ -980,7 +1082,7 @@ agents run as you and can run `curl`. Three keys, made at each start, keep its w
 | Key | Who has it | What it lets through |
 |---|---|---|
 | The page key | The page Symbiote opened: its window, the tab it opened, the address it printed, a tab of the projects window. Traded once for the `#k=` at the address's end, then kept in that browser. | Every change the page makes, the list of what waits for your **Confirm**, and your answer to it. |
-| The bridge key | `symbiote mcp` and Nucleus's bridge, from the server's record in the cache. | Symbiote's tools (`/api/mcp`) only: no change of the page's, no answer to a **Confirm**. |
+| The bridge key | `symbiote mcp`, Nucleus's bridge and Alpha Ceph's hook, from the server's record in the cache. | Symbiote's tools (`/api/mcp`), and whether Alpha Ceph is to [wait for Hive](commands.md#waiting-for-hive) (`/api/mcp/watch`): no change of the page's, no answer to a **Confirm**. |
 | Nucleus's key | Nucleus's bridge alone, in its environment, from its MCP file in the cache. | A tool call counted as Nucleus's, which **Start workspaces without a Confirm** lets start at once with Hive off. While Hive is on, the key is not enough: see [Alpha Ceph's own process](#alpha-cephs-own-process). |
 
 A request without the right key is refused (403). An agent's hooks tell `symbiote view` that they
@@ -1023,8 +1125,9 @@ calls that could go without a **Confirm** are checked.
 
 Measured on Claude Code 2.1.325, this stops `symbiote mcp --as nucleus`, a copied key, and another
 Claude Code session given Nucleus's MCP file. It also stops a session started with Alpha Ceph's
-session ID (`claude -p --session-id`). Claude Code's sandbox, which issue writers and the running
-reviewer run in, cannot reach `127.0.0.1` at all.
+session ID (`claude -p --session-id`). Issue writers and a confined running reviewer cannot reach
+`127.0.0.1` at all. A running reviewer that [reaches what the check
+does](#what-the-reviewer-reaches) can, as the check itself can.
 
 What a program running as you could still do:
 
@@ -1175,6 +1278,7 @@ Outside the repository, Symbiote writes these:
 | `GITHUB_API_URL`, `GITLAB_API_URL` | The forge's API address, for a self-hosted GitHub or GitLab. |
 | `SYMBIOTE_FORGE` | `github` or `gitlab`, as `--forge` does. |
 | `SYMBIOTE_HIVE_REQUEST_MS` | How often Hive reads a pull or merge request it waits on, in milliseconds. Default: 60000. |
+| `SYMBIOTE_CHECK_RUN` | Symbiote sets it, never you: the mark of the check a command runs in, for Hive's checks and the merge queue's. A process that still has it once the command has ended is stopped, if it works in the check's folder. |
 | `SYMBIOTE_ASK_MS` | How long a tool's **Confirm** waits before it lapses, in milliseconds. Default: 600000 (10 minutes). The viewer's end-to-end tests shorten it. |
 | `SYMBIOTE_NUCLEUS_KEY` | Nucleus's key. Symbiote sets it in the environment of Nucleus's bridge alone: with it, the bridge's calls are Nucleus's. Given to `symbiote view`, it is that run's key instead of a new one (the end-to-end tests set it); Symbiote takes it out of its environment, so nothing it starts inherits it. See [What keeps other programs out](#what-keeps-other-programs-out). |
 | `SYMBIOTE_PAGE_KEY` | The page key of a `symbiote view`, `diff` or `pr` run instead of a new one. The end-to-end tests set it. Symbiote takes it out of its environment, so nothing it starts inherits it. |

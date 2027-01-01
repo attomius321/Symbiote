@@ -40,8 +40,9 @@ describe('what became of a finished workspace (V77, V119)', () => {
   const merged = row({ branch: 'a', finished: local('2026-12-16T13:20:00') });
   const kept = row({ ...merged, outcome: 'kept', into: undefined });
   const gone = row({ ...merged, outcome: 'gone', into: undefined });
+  const answered = row({ ...merged, outcome: 'answered', into: undefined });
 
-  it('in a row: merged and when, its branch kept, or not merged', () => {
+  it('in a row: merged and when, answered, its branch kept, or not merged', () => {
     const at = merge({ branch: 'a', at: local('2026-12-16T13:14:00') });
     expect(outcomeWord(merged, at)).toBe('Merged 13:14');
     // Cleaned up another day, which is the row's day: the merge's own is said.
@@ -51,6 +52,7 @@ describe('what became of a finished workspace (V77, V119)', () => {
     expect(outcomeWord(merged, undefined)).toBe('Merged');
     expect(outcomeWord(kept, undefined)).toBe('Branch kept');
     expect(outcomeWord(gone, undefined)).toBe('Not merged');
+    expect(outcomeWord(answered, undefined)).toBe('Answered');
   });
 
   it('in a sentence: into what, when and as which commit, else when it was cleaned up', () => {
@@ -66,6 +68,10 @@ describe('what became of a finished workspace (V77, V119)', () => {
     );
     expect(outcomeText({ ...gone, ...before }, undefined, NOW)).toBe(
       'Not merged. Finished yesterday at 09:12',
+    );
+    // Hive's look-only task (decision 1375): it had nothing to merge.
+    expect(outcomeText({ ...answered, ...before }, undefined, NOW)).toBe(
+      'Answered, with no commit. Finished yesterday at 09:12',
     );
   });
 

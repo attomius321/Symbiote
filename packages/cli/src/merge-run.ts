@@ -220,17 +220,33 @@ export function mergeRun(
     let output = '';
     for (const command of check.commands) {
       log.step('check', command);
-      const begun = Date.now();
-      // A runner that does not stream gives its output at the end.
-      let streamed = false;
-      const result = await runCheck(command, worktree, (chunk) => {
-        streamed = true;
-        log.out(chunk);
-      });
-      if (!streamed) log.out(result.output);
+      const once = async () => {
+        const begun = Date.now();
+        // A runner that does not stream gives its output at the end.
+        let streamed = false;
+        const ran = await runCheck(command, worktree, (chunk) => {
+          streamed = true;
+          log.out(chunk);
+        });
+        if (!streamed) log.out(ran.output);
+        return { ...ran, ms: Date.now() - begun };
+      };
+      let result = await once();
+      // Hive's landing: a failure counts once it came twice, as in its own check (decision 1368).
+      let first: number | undefined;
+      if (hive && result.code !== 0 && !result.timedOut) {
+        first = result.ms;
+        log.out('\nIt failed. Symbiote runs it once more before it counts.\n\n');
+        result = await once();
+      }
       log.end(result.code === 0);
       output += result.output;
-      steps.push({ command, ms: Date.now() - begun, ok: result.code === 0 });
+      steps.push({
+        command,
+        ms: result.ms,
+        ok: result.code === 0,
+        ...(first !== undefined ? { first } : {}),
+      });
       if (result.code !== 0) {
         await set(id, {
           state: resolved ? 'needs-you' : 'failed',

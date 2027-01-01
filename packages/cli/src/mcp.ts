@@ -24,7 +24,14 @@ import type {
   McpAsking,
   Prepared,
 } from './mcp-context.js';
-import { AnswerRefused, lapsedText, mcpConfirm } from './mcp-confirm.js';
+import {
+  AnswerRefused,
+  declinedText,
+  lapsedText,
+  mcpConfirm,
+  type BatchDone,
+  type Recording,
+} from './mcp-confirm.js';
 import { mcpLookup } from './mcp-lookup.js';
 import {
   ToolProblem,
@@ -35,6 +42,7 @@ import {
   actsAtOnce,
   type Args,
   type StartWithoutConfirm,
+  waitWithHive,
 } from './mcp-tools.js';
 import { ORCHESTRATED } from './orchestrator.js';
 import type { Peer, Proof } from './nucleus-proof.js';
@@ -44,6 +52,9 @@ import { mcpReviews } from './mcp-reviews.js';
 import { mcpMerges } from './mcp-merges.js';
 import { mcpIssues } from './mcp-issues.js';
 import { mcpSetup } from './mcp-setup.js';
+import { mcpWatch } from './mcp-watch.js';
+import type { AtOnce } from './mcp-limits.js';
+import { localTimes } from './mcp-times.js';
 
 /** The protocol version answered to a client that names none. */
 const LATEST_PROTOCOL = '2025-06-18';
@@ -58,6 +69,24 @@ const POLL_MS = 2_000;
 const ANSWER_MS = 30_000;
 /** How long a lapsed ask is kept on the person's bar for a late yes (MC3, decision 994). */
 const KEEP_MS = 24 * 60 * 60_000;
+
+/** A call that goes without the person's Confirm: why, by which group, and what its limit gave it. */
+type Goes = Pick<AtOnce, 'act' | 'split'> & { why: WithoutConfirm; group?: OrchestratorGroup };
+
+/** A batch's way to the person (MC3). */
+type Batch = Extract<Prepared, { items: unknown }>;
+
+/** A tool's answer; null when its caller is gone. */
+type Answered = { text: string; isError?: true } | null;
+
+/** One call of a tool that asks: whose, where it is recorded, and its way to be checked again. */
+interface Call {
+  name: string;
+  caller: McpCaller;
+  signal: AbortSignal;
+  recording: Recording | null;
+  prepare: (args: Args, until: AbortSignal) => Promise<Prepared>;
+}
 
 /** An ask or a write the server cannot take: its status and why. */
 export class McpRefused extends Error {
@@ -86,6 +115,11 @@ export interface SymbioteMcp {
     signal?: AbortSignal,
     peer?: Peer,
   ): Promise<McpResponse | null>;
+  /**
+   * What Alpha Ceph's Stop hook tells it before a turn of `session`'s ends (decision 1373): to call
+   * `wait`; without `ask` the turn ends. `again`: a Stop hook has kept the turn going already.
+   */
+  watch(session: string, again: boolean): Promise<{ ask?: string }>;
   /** The asks waiting for the person, oldest first. */
   asks(): McpAsks;
   /**
@@ -133,6 +167,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
   const missingNow = () =>
     services.setup?.missing().catch(() => undefined) ?? Promise.resolve(undefined);
   const tools = MCP_TOOLS.filter(available);
+  /** Whether Hive mode is on now; a read that fails is off. */
+  const hiveOn = () => options.hive?.().catch(() => false) ?? Promise.resolve(false);
   const ctx: McpContext = {
     services,
     options,
@@ -146,6 +182,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     held,
     lapsed,
     exclusive,
+    hiveOn,
+    watch: mcpWatch({ services, hiveOn, now }),
   };
   const confirm = mcpConfirm(ctx);
   const { ask, recorder } = confirm;
@@ -189,12 +227,12 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     return name === 'start_from_issue' && why !== 'hive' ? undefined : why;
   }
 
-  /** Whether Hive mode is on now; a read that fails is off. */
-  const hiveOn = () => options.hive?.().catch(() => false) ?? Promise.resolve(false);
-
   /** The person's groups now (NU10); none when there is no orchestrator or its read fails. */
   const groupsNow = (): Promise<OrchestratorGroups | undefined> =>
     services.orchestrator?.groups().catch(() => undefined) ?? Promise.resolve(undefined);
+
+  /** Restarts that go without a Confirm for each kind of stop now (decision 1370). */
+  const restartsNow = () => services.orchestrator?.restarts() ?? 0;
 
   /** Why a call is not proven Alpha Ceph's own, in the Confirm's words; undefined once proven. */
   const unproven = async (proof: () => Promise<Proof>) => {
@@ -213,10 +251,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     caller: McpCaller,
     prepared: Prepared,
     proof: () => Promise<Proof>,
-  ): Promise<
-    | { why: WithoutConfirm; group?: OrchestratorGroup; act?: () => Promise<unknown> }
-    | { because?: string }
-  > {
+  ): Promise<Goes | { because?: string }> {
     if (caller.via !== 'nucleus') return {};
     const started = await startsAtOnce(name, caller);
     if (started) {
@@ -232,7 +267,12 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       ? await prepared.atOnce()
       : { limit: 'it has no limit to act within' };
     if (at.limit) return { because: at.limit };
-    return { why: 'orchestrator', group, ...(at.act ? { act: at.act } : {}) };
+    return {
+      why: 'orchestrator',
+      group,
+      ...(at.act ? { act: at.act } : {}),
+      ...(at.split ? { split: at.split } : {}),
+    };
   }
 
   /** A tool's call: its value, or its problem in words; Nucleus's recorded (NU2). */
@@ -242,11 +282,126 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     caller: McpCaller,
     signal: AbortSignal,
     proof: () => Promise<Proof>,
-  ): Promise<{ text: string; isError?: true } | null> {
+  ): Promise<Answered> {
     const recording = recorder(name, args, caller);
     const done = await answerOf(name, args, caller, signal, recording, proof);
     recording?.ended(done);
     return done;
+  }
+
+  /** An answer's JSON; while Hive is on, its times by the machine's clock (decision 1379). */
+  const written = async (value: unknown) =>
+    JSON.stringify(value, (await hiveOn()) ? localTimes : undefined);
+
+  /**
+   * Does a call that goes without a Confirm, recorded with why (NU8, NU10): a batch's results, or
+   * the fields of what it did.
+   */
+  async function goAtOnce(
+    { name, recording }: Call,
+    prepared: Prepared,
+    { why, group, act }: Goes,
+  ): Promise<Record<string, unknown>> {
+    const skipped = recording?.skipped(name, prepared, why, group);
+    if ('items' in prepared) {
+      const { results } = await confirm.runBatch(null, prepared, undefined);
+      if (skipped) {
+        recording?.done(skipped, { items: confirm.recordedItems(results, prepared.did) });
+      }
+      return { results };
+    }
+    const value = await (act ?? prepared.act)();
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : { result: value };
+  }
+
+  /**
+   * Asks the person for `args`'s call, prepared as `prepared`, and does it on their yes: what they
+   * answered, then what it did.
+   */
+  async function askPerson(
+    { name, caller, signal, recording, prepare }: Call,
+    args: Args,
+    prepared: Prepared,
+    because: string | undefined,
+  ): Promise<
+    { answer: 'no' | 'expired' | 'gone' } | { answer: 'yes'; value: unknown; batch?: BatchDone }
+  > {
+    const {
+      answer: answered,
+      done,
+      ask: held,
+    } = ask(name, prepared, caller, signal, {
+      // A late yes prepares the call again: checked as it is then (MC3, decision 994).
+      again: () => prepare(args, closing.signal),
+      recording,
+      ...(because ? { because } : {}),
+    });
+    recording?.asked(held);
+    try {
+      const { answer, items } = await answered;
+      recording?.answered(held, answer);
+      if (answer !== 'yes') return { answer };
+      if (!('items' in prepared)) return { answer, value: await prepared.act() };
+      const batch = await confirm.runBatch(heldOf(held.id), prepared, items);
+      recording?.done(held, { items: confirm.recordedItems(batch.results, prepared.did) });
+      return { answer, value: { results: batch.results }, batch };
+    } finally {
+      done();
+    }
+  }
+
+  /**
+   * A batch of which only some may go at once (decision 1376): those are done, then the rest asked
+   * for alone. Its answer has each branch's outcome, in the call's order, and the person's answer to
+   * the rest; an error only when nothing was done.
+   */
+  async function goInParts(
+    call: Call,
+    args: Args,
+    whole: Batch,
+    goes: Goes,
+    split: NonNullable<AtOnce['split']>,
+  ): Promise<Answered> {
+    const { because } = split;
+    const asks = { ...args, ...split.asks };
+    // Both checked before anything is done.
+    const first = await call.prepare({ ...args, ...split.goes }, call.signal);
+    const rest = await call.prepare(asks, call.signal);
+    const outcomes = new Map<unknown, Record<string, unknown>>();
+    const { results } = await goAtOnce(call, first, goes);
+    for (const result of results as BatchDone['results']) {
+      const done = result.outcome === whole.did ? { withoutConfirm: goes.why } : {};
+      outcomes.set(result.branch, { ...result, ...done });
+    }
+    let left: Record<string, unknown> = {};
+    let note: string | undefined;
+    try {
+      const asked = await askPerson(call, asks, rest, because);
+      switch (asked.answer) {
+        case 'gone':
+          return null;
+        case 'no':
+          left = { outcome: 'declined' };
+          note = declinedText(rest.words, because);
+          break;
+        case 'expired':
+          left = { outcome: 'waiting' };
+          note = lapsedText(rest.words, because);
+          break;
+        case 'yes':
+          for (const result of asked.batch?.results ?? []) outcomes.set(result.branch, result);
+      }
+    } catch (error) {
+      // Another ask of its own waits: the rest is not asked, what went at once is done.
+      left = { outcome: 'not-asked', error: (error as Error).message };
+    }
+    const all = whole.items.map(({ name }) => outcomes.get(name) ?? { branch: name, ...left });
+    return {
+      text: await written({ results: all, ...(note ? { note } : {}) }),
+      ...(all.some((r) => r.outcome === whole.did) ? {} : { isError: true as const }),
+    };
   }
 
   async function answerOf(
@@ -256,7 +411,7 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
     signal: AbortSignal,
     recording: ReturnType<typeof recorder>,
     proof: () => Promise<Proof>,
-  ): Promise<{ text: string; isError?: true } | null> {
+  ): Promise<Answered> {
     try {
       // An argument its schema does not name: refused before anything runs (decision 997).
       const named = Object.keys(tools.find((t) => t.name === name)?.inputSchema.properties ?? {});
@@ -271,60 +426,42 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         const value = await read(args, caller, signal);
         // A text is the answer itself (V84's Markdown); anything else, its JSON.
         if (signal.aborted) return null;
-        return { text: typeof value === 'string' ? value : JSON.stringify(value) };
+        return { text: typeof value === 'string' ? value : await written(value) };
       }
-      const prepare = asking[name];
-      if (!prepare) throw new ToolProblem(`unknown tool: ${name}`);
-      const prepared = await prepare(args, caller, signal);
-      const said = prepared.words;
+      const asks = asking[name];
+      if (!asks) throw new ToolProblem(`unknown tool: ${name}`);
+      const call: Call = {
+        name,
+        caller,
+        signal,
+        recording,
+        prepare: (some, until) => asks(some, caller, until),
+      };
+      const prepared = await call.prepare(args, signal);
       const decided = await decide(name, caller, prepared, proof);
       if ('why' in decided) {
-        const { why, group } = decided;
-        const skipped = recording?.skipped(name, prepared, why, group);
-        if ('items' in prepared) {
-          const out = await confirm.runBatch(null, prepared, undefined);
-          if (skipped) {
-            recording?.done(skipped, { items: confirm.recordedItems(out.results, prepared.did) });
-          }
-          return { text: JSON.stringify({ results: out.results, withoutConfirm: why }) };
+        const { split, why } = decided;
+        if (split && 'items' in prepared) {
+          return await goInParts(call, args, prepared, decided, split);
         }
-        const value = await (decided.act ?? prepared.act)();
-        const fields =
-          value && typeof value === 'object' && !Array.isArray(value) ? value : { result: value };
-        return { text: JSON.stringify({ ...fields, withoutConfirm: why }) };
+        const did = await goAtOnce(call, prepared, decided);
+        return { text: await written({ ...did, withoutConfirm: why }) };
       }
-      const because = decided.because;
-      // A late yes prepares the call again: checked as it is then (MC3, decision 994).
-      const again = () => prepare(args, caller, closing.signal);
-      const {
-        answer: answered,
-        done,
-        ask: held,
-      } = ask(name, prepared, caller, signal, {
-        again,
-        recording,
-        ...(because ? { because } : {}),
-      });
-      recording?.asked(held);
-      try {
-        const { answer, items } = await answered;
-        recording?.answered(held, answer);
-        if (answer === 'gone') return null;
-        if (answer === 'no') {
-          return { text: `The person declined: ${said}. Nothing was done.`, isError: true };
-        }
-        if (answer === 'expired') return { text: lapsedText(said), isError: true };
-        if ('items' in prepared) {
-          const out = await confirm.runBatch(heldOf(held.id), prepared, items);
-          recording?.done(held, { items: confirm.recordedItems(out.results, prepared.did) });
+      const said = prepared.words;
+      const { because } = decided;
+      const asked = await askPerson(call, args, prepared, because);
+      switch (asked.answer) {
+        case 'gone':
+          return null;
+        case 'no':
+          return { text: declinedText(said, because), isError: true };
+        case 'expired':
+          return { text: lapsedText(said, because), isError: true };
+        case 'yes':
           return {
-            text: JSON.stringify({ results: out.results }),
-            ...(out.none ? { isError: true as const } : {}),
+            text: await written(asked.value),
+            ...(asked.batch?.none ? { isError: true as const } : {}),
           };
-        }
-        return { text: JSON.stringify(await prepared.act()) };
-      } finally {
-        done();
       }
     } catch (error) {
       if (signal.aborted) return null;
@@ -352,6 +489,8 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
       const groups = await groupsNow();
       for (const tool of tools.filter(listedNow)) {
         const group = ORCHESTRATED[tool.name];
+        // No restart set to go without a Confirm: it asks, as it says (decision 1370).
+        if (tool.name === 'restart_agent' && restartsNow() === 0) continue;
         if (group && groups?.[group]) orchestrated.set(tool.name, group);
       }
     }
@@ -412,12 +551,16 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         // NU10 (decision 1127): what acts at once as orchestrator, each within its limit.
         const acts =
           orchestrated.size > 0
-            ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why. `
+            ? `As orchestrator, ${[...orchestrated.keys()].join(', ')} act at once on workspaces Hive drives, each within the limit its description gives, without the person's Confirm (Hive mode is on, and they turned on Alpha Ceph as orchestrator in Symbiote's Settings): say first in one line what you do. Past its limit a call waits for a Confirm, and its answer says why: go on with the other workspaces meanwhile. `
             : '';
+        // Its Stop hook asks for a `wait` that is missing (decision 1373).
+        const watches = (await ctx.watch.keeps(caller))
+          ? "While Hive works on a workspace, keep one wait running, so that each stop of Hive's reaches you. "
+          : '';
         const waits =
           why || acts
-            ? `${starts}${acts}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
-            : `The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
+            ? `${starts}${acts}${watches}The ${acts ? 'other ' : ''}tools that start an agent again, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`
+            : `${watches}The tools that start an agent, record a verdict, act on a merge, mark merged work or clean up wait for the person's Confirm in Symbiote, 10 minutes at most: say first in one line what you will ask.${lapse}`;
         return reply(id, {
           protocolVersion:
             typeof p.protocolVersion === 'string' ? p.protocolVersion : LATEST_PROTOCOL,
@@ -438,6 +581,14 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         const fromIssue = why === 'hive' ? why : undefined;
         // Listed while there is something to set up; called later, it says there is nothing (NU11).
         const missing = await missingNow();
+        // What ends a `wait` while Hive is on, and how long it may take (decisions 1372, 1373).
+        const waiting = (await hiveOn())
+          ? waitWithHive({
+              most: await ctx.watch.most(caller),
+              nucleus: caller.via === 'nucleus',
+              keeps: await ctx.watch.keeps(caller),
+            })
+          : undefined;
         const offered = (tool: ToolSpec) =>
           listedNow(tool) &&
           (tool.name !== 'set_up_repository' ||
@@ -457,10 +608,11 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
               description: at
                 ? description.replace(ASKS, STARTS_AT_ONCE[at])
                 : group
-                  ? description.replace(ASKS, actsAtOnce(name, group))
+                  ? description.replace(ASKS, actsAtOnce(name, group, restartsNow()))
                   : description,
               inputSchema,
               annotations,
+              ...(name === 'wait' ? waiting : {}),
             };
           }),
         });
@@ -481,6 +633,12 @@ export function symbioteMcp(services: McpServices, options: McpOptions = {}): Sy
         content: [{ type: 'text', text: done.text }],
         ...(done.isError ? { isError: true } : {}),
       });
+    },
+
+    async watch(session, again) {
+      // Whatever goes wrong lets the turn end.
+      const ask = await ctx.watch.ask(session, again).catch(() => undefined);
+      return ask ? { ask } : {};
     },
 
     asks: () => ({ asks: [...held.values()].map((h) => h.ask) }),

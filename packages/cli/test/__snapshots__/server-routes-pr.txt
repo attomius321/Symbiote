@@ -28,6 +28,7 @@ GET /api/hive/pacing → 404 not found
 GET /api/hive/reviewer/efforts → 404 not found
 GET /api/hive/reviewer/effort → 404 not found
 GET /api/hive/reviewer/model → 404 not found
+GET /api/hive/reviewer/reach → 404 not found
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 404 not found
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 404 not found
 GET /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 404 not found
@@ -77,6 +78,7 @@ GET /api/diffs/stop → 404 not found
 GET /api/mcp → 404 not found
 GET /api/mcp/asks → 404 not found
 GET /api/mcp/answer → 404 not found
+GET /api/mcp/watch?session=s1 → 404 not found
 GET /api/mcp/nope → 404 not found
 GET /api/nucleus/start-confirm → 404 not found
 GET /workspaces → 404 not found
@@ -221,6 +223,7 @@ POST /api/hive/pacing → 405 method not allowed
 POST /api/hive/reviewer/efforts → 405 method not allowed
 POST /api/hive/reviewer/effort → 405 method not allowed
 POST /api/hive/reviewer/model → 405 method not allowed
+POST /api/hive/reviewer/reach → 405 method not allowed
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb → 405 method not allowed
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ → 405 method not allowed
 POST /diff/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/api/graph → 405 method not allowed
@@ -270,6 +273,7 @@ POST /api/diffs/stop → 405 method not allowed
 POST /api/mcp → 405 method not allowed
 POST /api/mcp/asks → 405 method not allowed
 POST /api/mcp/answer → 405 method not allowed
+POST /api/mcp/watch?session=s1 → 405 method not allowed
 POST /api/mcp/nope → 405 method not allowed
 POST /api/nucleus/start-confirm → 405 method not allowed
 POST /workspaces → 405 method not allowed

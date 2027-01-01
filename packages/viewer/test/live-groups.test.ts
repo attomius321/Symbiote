@@ -70,7 +70,7 @@ const part = (entries: IssueQueueEntry[]): LiveHive => {
     wires: [],
     watch: { on: true, every: 30 },
     queue,
-    limits: { pauseAt: 90, budget: null, read: true },
+    limits: { pauseAt: 90, budget: null, rounds: 3, restarts: 1, read: true },
   };
 };
 const NOW = Date.parse('2026-11-15T16:00:00.000Z');

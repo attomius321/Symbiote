@@ -837,8 +837,9 @@ export interface RunningWorkspaces extends Running, Opens {
    */
   slowStarts(ms: number): void;
   /**
-   * From now on every resume starts a copy without the original's settings, as Claude Code does
-   * for a session whose process still runs (fix/hive-runner-flaws): its hooks record nothing.
+   * From now on every resume without options starts a copy without the original's settings, as
+   * Claude Code does for a session it still counts as running (fix/hive-runner-flaws): its hooks
+   * record nothing. One with a start's options is a copy that has them, as ever.
    */
   copies(): void;
   /** A workspace's worktree folder. */
@@ -931,8 +932,9 @@ function keepCache(cache: string): void {
  * waits for its first (`blocked` and idle, V50). `agents --json` lists the sessions, `auth status`
  * a Pro subscription. As the real one did in the V18c spike, a session runs the hooks of the
  * `--settings` file it started with (`SessionStart`, `UserPromptSubmit`; `SessionEnd` when
- * stopped), `--bg --resume <session> "<text>"` continues a stopped session under its ID and
- * copies a live one (without its settings), and `rm` removes one. Its state lives in `dir`.
+ * stopped), `--bg --resume <session> "<text>"` continues a stopped session under its ID, copies a
+ * live one (without its settings), and with `--settings` makes a copy that has them; `rm` removes
+ * one. Its state lives in `dir`.
  */
 /**
  * Claude Code's answer to `initialize` (V47), as 2.1.310 gave it: its own default first (Symbiote
@@ -1090,7 +1092,14 @@ if (args[0] === '--bg' && args[1] === '--resume') {
     process.stderr.write('No conversation found with session ID: ' + id + '\\n');
     process.exit(1);
   }
-  if (session.status || existsSync(join(dir, 'copies'))) {
+  const settings = option('--settings');
+  if (settings) {
+    // Options on a resume: a copy that has them, whose hooks record it (2.1.358).
+    const copy = started({ cwd: process.cwd(), name: option('--name'), settings });
+    hooks(copy, { hook_event_name: 'SessionStart', source: 'fork' });
+    hooks(copy, { hook_event_name: 'UserPromptSubmit', prompt: text });
+    process.stdout.write('note: background session ' + session.id + ' keeps its own saved options, so the flags you passed started a copy as ' + copy.id + '.\\n');
+  } else if (session.status || existsSync(join(dir, 'copies'))) {
     // Running (or told to copy): a copy, which keeps none of the original's options.
     const copy = started({ cwd: process.cwd(), name: session.name });
     process.stdout.write('note: session ' + session.id + ' is already running in the background, so this started a copy as ' + copy.id + '.\\n');

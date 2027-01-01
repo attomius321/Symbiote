@@ -7,7 +7,6 @@ import type {
   HiveLandingSetting,
   HivePacingSetting,
   WorkKind,
-  WorkspaceDay,
   WorkspaceHive,
 } from '@symbiote/core';
 import { TurnOffHive } from '../settings/HiveOff.js';
@@ -163,7 +162,7 @@ export function HiveOverview() {
         </section>
         <Inspector state={side} label="The day" className="overview-side" min={300}>
           <Today figures={figures} read={day !== null} />
-          <Limits pacing={pacing} landing={landing} reviewer={reviewer} day={day} />
+          <Limits pacing={pacing} landing={landing} reviewer={reviewer} />
           <section className="inspector-section" aria-label="Earlier today">
             <h2 className="section-head">
               Earlier today
@@ -421,25 +420,21 @@ function Limits({
   pacing,
   landing,
   reviewer,
-  day,
 }: {
   pacing: HivePacingSetting | null;
   landing: HiveLandingSetting | null;
   reviewer: AgentLevels | null;
-  day: WorkspaceDay | null;
 }) {
   const report = useUsage();
   const now = useNow();
   const claude = report?.subscriptions.find((s) => s.agent === 'claude');
   const pauseAt = pacing?.pauseAt;
-  // Hive's round cap as its records say it (HV2): no setting holds it.
-  const rounds = day?.hive[0]?.rounds;
   const facts: [string, string | null][] = [
     [
       'Budget',
       pacing && (pacing.budget === null ? 'None' : `${dollars(pacing.budget)} a workspace`),
     ],
-    ['Rounds', rounds === undefined ? null : `${rounds} at most`],
+    ['Rounds', pacing && `${pacing.rounds} at most`],
     ['Reviewer', reviewerWords(reviewer)],
     ['Lands by', landing && (landing.by === 'request' ? 'A pull request' : 'The merge queue')],
   ];

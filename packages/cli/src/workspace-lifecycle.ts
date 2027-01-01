@@ -6,24 +6,21 @@ import {
   addWorktree,
   AGENT_KINDS,
   branchNameProblem,
-  commitsBetween,
+  deleteLandedBranch,
   deleteMergedBranch,
-  isAncestor,
-  isCommit,
   listRefs,
   PERMISSION_MODES,
   removeWorktree,
   uncommittedFiles,
   userEmail,
   WorktreeRefused,
-  type RefList,
 } from '@symbiote/core';
 import { readPrompts } from './prompts.js';
 import { firstRecord, hiveEvent, readHive, writeHive } from './hive-record.js';
 import { codexState, serverState } from './codex.js';
 import { AGENT_NAMES } from './agent-levels.js';
 import { agentState, newestSession } from './claude-code.js';
-import { pauseEvent, transcriptSpend } from './hive-pacing.js';
+import { pauseEvent, readPacingConfig, transcriptSpend } from './hive-pacing.js';
 import { issueOrigin, MAX_BRIEF } from './workspace-brief.js';
 import { onServer } from './workspace-codex.js';
 import { documentsDir, placeDocuments, removeDocuments, uploadsOf } from './workspace-documents.js';
@@ -36,12 +33,14 @@ import {
   type WorkspaceFile,
 } from './workspace-record.js';
 import { startPoint, workOf, worktreeFolder } from './workspace-start.js';
+import { wakeSession } from './session-wake.js';
 import { removeWriter } from './writer-reach.js';
 import { prepareSymbioteFolder, type ReviewPlace } from './reviews.js';
 import { appendSent, readThread, readThreadEnd, real } from './thread.js';
 import { writerSpent } from './workspace-history.js';
 import type { WorkspacesContext, Workspaces } from './workspace-context.js';
 import type { WorkspaceTrunk } from './workspace-trunk.js';
+import { workspaceEnding } from './workspace-ending.js';
 import type { WorkspaceAgent } from './workspace-agent.js';
 import type { WorkspaceSummaries } from './workspace-summary.js';
 import type { WorkspaceOpen } from './workspace-open.js';
@@ -62,6 +61,7 @@ export function workspaceLifecycle(
     place,
     repo,
     root,
+    settleMs,
     shellsByBranch,
     stopWaitMs,
     terminals,
@@ -81,6 +81,7 @@ export function workspaceLifecycle(
     | 'place'
     | 'repo'
     | 'root'
+    | 'settleMs'
     | 'shellsByBranch'
     | 'stopWaitMs'
     | 'terminals'
@@ -89,6 +90,7 @@ export function workspaceLifecycle(
     | 'viaCodex'
   >,
   {
+    mainOf,
     trunkOf,
     agentOf,
     defaultAgent,
@@ -98,10 +100,10 @@ export function workspaceLifecycle(
     modelFor,
     processEnded,
     promptOf,
-    sessionSettings,
+    sessionOptions,
     summary,
     openShells,
-  }: Pick<WorkspaceTrunk, 'trunkOf'> &
+  }: Pick<WorkspaceTrunk, 'mainOf' | 'trunkOf'> &
     Pick<
       WorkspaceAgent,
       | 'agentOf'
@@ -112,7 +114,7 @@ export function workspaceLifecycle(
       | 'modelFor'
       | 'processEnded'
       | 'promptOf'
-      | 'sessionSettings'
+      | 'sessionOptions'
     > &
     Pick<WorkspaceSummaries, 'summary'> &
     Pick<WorkspaceOpen, 'openShells'>,
@@ -127,18 +129,11 @@ export function workspaceLifecycle(
     };
   }
 
-  /** Whether a workspace's commits are all in the default branch. */
-  async function isMerged(workspace: WorkspaceFile, refs: RefList): Promise<boolean> {
-    const tip = refs.branches.find((b) => b.name === workspace.branch)?.sha;
-    if (!tip || !(await isCommit(repo, workspace.base))) return false;
-    if ((await commitsBetween(repo, workspace.base, tip, 1)).count === 0) return false;
-    for (const end of await trunkOf(refs)) if (await isAncestor(repo, tip, end)) return true;
-    return false;
-  }
+  const { endingOf, isLoose } = workspaceEnding({ repo }, { mainOf, trunkOf });
 
   const ops: Pick<
     Workspaces,
-    'start' | 'startAgent' | 'stopAgent' | 'reply' | 'noteSent' | 'prompt' | 'clean'
+    'start' | 'startAgent' | 'stopAgent' | 'reply' | 'noteSent' | 'prompt' | 'cleanable' | 'clean'
   > = {
     async start(request) {
       const work = workOf(request);
@@ -236,7 +231,8 @@ export function workspaceLifecycle(
       const pause = hiving ? await hivePacing?.hold() : null;
       // Hive's record before its writer starts (decision 652): its first turn from now on.
       if (hiving) {
-        const first = firstRecord(workspace.branch, workspace.created);
+        const { rounds } = readPacingConfig(root);
+        const first = firstRecord(workspace.branch, workspace.created, rounds);
         await writeHive(where, pause ? { ...first, paused: pause, unstarted: true } : first);
         await hiveEvent(where, workspace.branch, workspace.created, 'started');
         if (pause) {
@@ -274,7 +270,8 @@ export function workspaceLifecycle(
       }
       const mode = workspace.agent?.permissionMode ?? config().permissionMode;
       // The level and the model it was started on: the person chose them for this work (V30b, V47).
-      const prompt = await launch(where, workspace, agent, mode, startedAs(workspace.agent ?? {}));
+      const how = startedAs(workspace.agent ?? {});
+      const prompt = await launch(where, workspace, agent, mode, how, { again: true });
       return started(where, workspace, prompt);
     },
 
@@ -351,9 +348,16 @@ export function workspaceLifecycle(
         throw new WorkspaceRefused(`its worktree is gone: ${workspace.worktree}`, 409);
       }
       // A session that wakes reads its settings file again, and does not start without it; an
-      // issue's writer's own is written again too (HV10). No flag is given: the session keeps the
-      // options it started with, and a flag starts a copy (Claude Code 2.1.325's own words).
-      if (workspace.agent?.hooks) await sessionSettings(where, workspace);
+      // issue's writer's own is written again too (HV10). It keeps the options it started with; a
+      // copy in its place gets the same (decision 1362).
+      const options = workspace.agent?.hooks
+        ? await sessionOptions(
+            where,
+            workspace,
+            workspace.agent.permissionMode ?? config().permissionMode,
+            workspace.agent,
+          )
+        : undefined;
       const session = newestSession(workspace, await agent.sessions(), real);
       if (!session?.sessionId || !session.id) {
         throw new WorkspaceRefused(
@@ -380,17 +384,26 @@ export function workspaceLifecycle(
           );
         }
       }
+      // A session its thread has nothing of, where it has another's, is itself a copy without the
+      // hooks: its conversation goes on in one that has them (decision 1362).
+      const thread = options ? await readThread(symbioteFolder(where), branch, Infinity) : [];
+      const adopt = thread.length > 0 && !thread.some((e) => e.session === session.sessionId);
       await note(session.sessionId);
-      const resumed = await agent.resume({
+      const resumed = await wakeSession(agent, {
         sessionId: session.sessionId,
         cwd: workspace.worktree,
         text,
+        adopt,
+        ...(options ? { options } : {}),
+        ...(alive ? { settleMs } : {}),
       });
       if (!resumed.ok) throw new WorkspaceRefused(resumed.error, 502);
       const refs = await listRefs(repo);
       const sessions = await agent.sessions();
       const newest = newestSession(workspace, sessions, real);
-      const copy = newest && newest.sessionId !== session.sessionId ? newest.id : undefined;
+      // One it did not name is found by the list, as before 2.1.358's words were read.
+      const other = newest && newest.sessionId !== session.sessionId ? newest.id : undefined;
+      const copy = resumed.copy ?? (resumed.adopted ? undefined : other);
       return {
         workspace: await summary(where, workspace, refs, await trunkOf(refs), sessions),
         ...(copy ? { copy } : {}),
@@ -409,15 +422,30 @@ export function workspaceLifecycle(
       });
     },
 
+    async cleanable(branch) {
+      const where = await place();
+      const workspace = await readRecord(where, branch);
+      const found = await endingOf(where, workspace, await listRefs(repo));
+      if (!found) return 'not-merged';
+      return (await isLoose(workspace)) ? 'loose-commit' : found.ended;
+    },
+
     async clean({ branch, unmerged }) {
       const where = await place();
       const workspace = await readRecord(where, branch);
       const refs = await listRefs(repo);
-      const merged = await isMerged(workspace, refs);
+      const { ended, held } = (await endingOf(where, workspace, refs)) ?? {};
       const tip = refs.branches.find((b) => b.name === workspace.branch)?.sha;
-      if (!merged && !unmerged) {
+      if (!ended && !unmerged) {
         throw new WorkspaceRefused(
           `${branch} is not merged into the default branch: clean up anyway to remove its worktree and keep the branch`,
+          409,
+        );
+      }
+      // Hive's may go with nobody asked: a commit that only its worktree names never does.
+      if (workspace.hive && (await isLoose(workspace))) {
+        throw new WorkspaceRefused(
+          `${branch}'s worktree is at a commit no branch holds: put it on a branch first`,
           409,
         );
       }
@@ -465,16 +493,21 @@ export function workspaceLifecycle(
       workspace.finished = now().toISOString();
       // Where its branch ended (V77, decision 566): History reads it once the branch is gone.
       if (tip) workspace.tip = tip;
-      if (merged) workspace.merged = true;
+      if (ended?.how === 'merged') workspace.merged = true;
+      if (ended?.how === 'landed') workspace.landed = ended.into;
+      if (ended?.how === 'answered') workspace.answered = true;
       await writeRecord(where, workspace);
-      if (merged) {
-        try {
-          await deleteMergedBranch(repo, workspace.branch);
-        } catch (error) {
-          // Not deleted: the record is open again, as it was before the branch was tried.
-          await writeRecord(where, open);
-          throw error;
+      try {
+        if (ended?.how === 'merged') await deleteMergedBranch(repo, workspace.branch);
+        // Its commits, if any, are in the branch it landed in: git is asked again as it goes.
+        // Asked for as not merged, it stays, as the ask said.
+        else if (held?.length && !unmerged) {
+          await deleteLandedBranch(repo, workspace.branch, held);
         }
+      } catch (error) {
+        // Not deleted: the record is open again, as it was before the branch was tried.
+        await writeRecord(where, open);
+        throw error;
       }
       // Its documents go with its worktree; the record keeps their names (V40).
       if (workspace.documents) await removeDocuments(where, workspace.branch);

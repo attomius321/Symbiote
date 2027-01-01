@@ -12,7 +12,7 @@ import type {
   WorkspaceCommit,
   WorkspaceHiveDetail,
 } from '@symbiote/core';
-import { clockWords } from './hive-live.js';
+import { clockWords, tryWords } from './hive-live.js';
 import {
   costWords,
   foundBy,
@@ -125,6 +125,9 @@ function writerWords(
 const defects = (n: number) => (n === 1 ? 'a defect' : plural(n, 'defect'));
 const testsOf = (n: number) => (n === 1 ? 'its test' : 'their tests');
 const moreUnproven = (n: number) => (n > 0 ? `, ${n} more not proven` : '');
+/** The small defects a review named and did not send to the agent (decision 1393). */
+const smallLeft = ({ minor }: HiveReview) =>
+  minor?.length ? `, ${plural(minor.length, 'small one')} left` : '';
 
 /** What a round came to: the review's verdict, else the check's. */
 function cameTo(
@@ -141,7 +144,7 @@ function cameTo(
         return {
           name: `Review reported ${defects(unproven.length)}`,
           state: 'warning',
-          words: `Not proven, ${testsOf(unproven.length)} could not run`,
+          words: `Not proven, ${testsOf(unproven.length)} gave no answer`,
           ...cost,
           says: unproven[0].defect,
         };
@@ -154,7 +157,14 @@ function cameTo(
         ...(proven[0] ? { says: proven[0].defect } : {}),
       };
     case 'approved':
-      return { name: 'Review approved it', state: 'ok', words: 'No defect proven', ...cost };
+      return {
+        ...{
+          name: 'Review approved it',
+          state: 'ok',
+          words: `No defect proven${smallLeft(review)}`,
+        },
+        ...cost,
+      };
     case 'failed':
     case 'unavailable':
       if (check && !check.ok) break;
@@ -367,7 +377,7 @@ export function checkRows(check: HiveCheck): RunCommand[] {
   const ran = steps.map((step): RunCommand => ({
     command: step.command,
     mark: step.ok ? 'passed' : 'failed',
-    time: clockWords(step.ms),
+    time: tryWords(step, clockWords(step.ms)),
   }));
   const rest = (check.commands ?? []).slice(steps.length);
   return [...ran, ...rest.map((command): RunCommand => ({ command, mark: 'skipped' }))];
@@ -376,16 +386,25 @@ export function checkRows(check: HiveCheck): RunCommand[] {
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const sentence = (text: string) => capital(text.replace(/[.\s]+$/, '')) + '.';
 
-/** Why Hive stopped a workspace (decision 865): its round cap, its budget, else its note. */
+/**
+ * Why Hive stopped a workspace (decision 865): its round cap, its budget, a check that fails with
+ * nothing changed, else its note; by the kind of stop (1361), an older record's by its rounds.
+ */
 export function stopWords(
-  detail: Pick<WorkspaceHiveDetail, 'step' | 'round' | 'rounds' | 'note'>,
+  detail: Pick<WorkspaceHiveDetail, 'step' | 'round' | 'rounds' | 'note' | 'stop'>,
 ): { title: string; why: string } | null {
   if (detail.step !== 'stuck') return null;
-  const note = detail.note ?? 'Hive cannot go on';
+  const { stop, note = 'Hive cannot go on' } = detail;
   if (note.startsWith('its spend reached its budget')) {
     return { title: 'Hive stopped at its budget', why: sentence(note) };
   }
-  if (detail.round >= detail.rounds && detail.rounds > 0) {
+  if (stop === 'check') {
+    return {
+      title: 'Hive stopped: its check keeps failing',
+      why: `${sentence(note)} Look at what it needs on this machine, then message the writer.`,
+    };
+  }
+  if (stop ? stop === 'rounds' : detail.round >= detail.rounds && detail.rounds > 0) {
     return {
       title: `Hive stopped after ${plural(detail.rounds, 'round')}`,
       why: `${sentence(note)} Each failure went back to the writer, and nothing landed.`,
@@ -425,11 +444,11 @@ export function reviewStep(review: HiveReview | undefined, check: HiveCheck | un
   const step = (state: ItemState, words: string): RunStep => ({ state, words, end });
   switch (review.verdict) {
     case 'approved':
-      return step('ok', 'No defect proven');
+      return step('ok', `No defect proven${smallLeft(review)}`);
     case 'changes': {
       if (proven.length === 0 && unproven.length > 0) {
         const reported = `Reported ${defects(unproven.length)}`;
-        return step('warning', `${reported}, ${testsOf(unproven.length)} could not run`);
+        return step('warning', `${reported}, ${testsOf(unproven.length)} gave no answer`);
       }
       const tests = proven.length === 1 ? 'a failing test' : 'failing tests';
       return step(

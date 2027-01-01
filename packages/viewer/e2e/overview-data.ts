@@ -604,7 +604,7 @@ export function hiveMocks(
       hive: records,
     },
     usage: usage(now, 41, budgetReached ? 92 : 63),
-    pacing: { pauseAt: 90, budget: 5, read: true },
+    pacing: { pauseAt: 90, budget: 5, rounds: 3, restarts: 1, read: true },
     landing: { by: 'queue', token: false },
     reviewer: {
       agents: [

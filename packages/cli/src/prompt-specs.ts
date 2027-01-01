@@ -257,7 +257,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       'prompt without {hive}.',
     placeholders: [
       { name: 'check', about: 'the check Symbiote runs: its commands, or that none is set' },
-      { name: 'rounds', about: 'how many rounds before Hive stops for the person: 3' },
+      { name: 'rounds', about: 'how many rounds before Hive stops: hive.rounds, 5 unless set' },
     ],
     max: MAX_LINE,
   },
@@ -272,6 +272,28 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     ],
     max: MAX_LINE,
   },
+  'hive.again': {
+    group: 'Hive',
+    title: 'Start again',
+    about:
+      'Added at the end of the start prompt when a Hive workspace’s agent is started again: the work its branch holds, and what was still open.',
+    placeholders: [
+      {
+        name: 'work',
+        about: 'what the branch holds: its commits, its last one, and the files not committed',
+      },
+      {
+        name: 'why',
+        about: 'why Hive stopped the workspace; without a stop, its line is left out',
+      },
+      {
+        name: 'open',
+        about:
+          'what the agent was last asked and had not done, such as the review’s defects; with nothing open, its line is left out',
+      },
+    ],
+    max: MAX_LINE,
+  },
   'hive.check': {
     group: 'Hive',
     title: 'Check failed',
@@ -279,6 +301,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     placeholders: [
       { name: 'output', about: 'the last lines of the check’s output', required: true },
       { name: 'command', about: 'the command that failed' },
+      { name: 'failed', about: '“failed twice in a row” or “did not end within 60 minutes”' },
       { name: 'branch', about: 'the workspace’s branch' },
       { name: 'at', about: 'the commit checked, short' },
       { name: 'round', about: 'the writer’s round' },
@@ -344,7 +367,7 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     title: 'Defects proven',
     about:
       'What Hive sends the writer when its running reviewer reported defects: each one’s test, its ' +
-      'command and files, and the last lines of Symbiote’s rerun; those Symbiote could not run apart.',
+      'command and files, and the last lines of Symbiote’s rerun; those not proven apart.',
     placeholders: [
       {
         name: 'findings',
@@ -366,8 +389,8 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
     group: 'Hive',
     title: 'Reviewer',
     about:
-      'The running reviewer’s system prompt, appended to Claude Code’s; the brief, the change and ' +
-      'the check’s result follow in its prompt.',
+      'The running reviewer’s system prompt, appended to Claude Code’s; the brief, the change, the ' +
+      'check’s result and what it reaches follow in its prompt.',
     placeholders: [],
     max: MAX_TEXT,
     fixed: HIVE_REVIEW_ANSWER,
@@ -379,7 +402,12 @@ export const SPECS: Readonly<Record<PromptKey, PromptSpec>> = {
       'What Alpha Ceph is told of Hive, at its instructions’ end while Hive mode is on: given to ' +
       'each conversation that starts as Alpha Ceph.',
     placeholders: [
-      { name: 'rounds', about: 'how many rounds before Hive stops for the person: 3' },
+      { name: 'rounds', about: 'how many rounds before Hive stops: hive.rounds, 5 unless set' },
+      {
+        name: 'restarts',
+        about:
+          'how many restarts each kind of stop gets without your Confirm, as “1 restart”: hive.restarts, 1 unless set',
+      },
       {
         name: 'queue',
         about: 'the prompt Issue queue while the label watch is on; else its line goes',

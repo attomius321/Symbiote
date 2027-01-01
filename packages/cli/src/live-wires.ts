@@ -105,9 +105,10 @@ function hiveEnds(
           ? ['write', 'limits']
           : ['hive', 'write'];
     case 'paused':
+      if (data.reason === 'check') return ['hive', 'check'];
       return data.reason === 'trust' ? ['hive', 'write'] : ['limits', 'write'];
     case 'goes-on':
-      return ['limits', 'write'];
+      return data.reason === 'check' ? ['hive', 'check'] : ['limits', 'write'];
     case 'request-opened':
     case 'request-updated':
       return ['request', 'forge'];
@@ -121,6 +122,13 @@ function hiveEnds(
       return null;
   }
 }
+
+/** The station a pause holds, by the step its record stands at; its writer's start otherwise. */
+const HELD_AT: Partial<Record<HiveFile['step'], LiveEnd>> = {
+  checking: 'check',
+  reviewing: 'review',
+  landing: 'land',
+};
 
 /** An issue's event that draws a wire: its two ends. */
 function issueEnds(kind: string): [LiveEnd, LiveEnd] | null {
@@ -241,13 +249,13 @@ export function liveWires(input: LiveInput, now: number): LiveHive {
     }
     const pause = input.on ? shownPause(record) : undefined;
     if (pause) {
-      const station = record.step === 'reviewing' ? 'review' : 'write';
-      const from: LiveEnd = pause.reason === 'trust' ? 'hive' : 'limits';
+      const from: LiveEnd =
+        pause.reason === 'trust' || pause.reason === 'check' ? 'hive' : 'limits';
       wire(
         `${record.branch}@paused@${pause.since}`,
         'paused',
         group,
-        [from, station],
+        [from, HELD_AT[record.step] ?? 'write'],
         pauseWords(pause.reason),
         pause.since,
         true,

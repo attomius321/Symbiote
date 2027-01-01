@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { IssueRecord, LiveShared, WorkspaceSummary } from '@symbiote/core';
 import { moment, type LiveMoment } from '../e2e/live-data.js';
 import { liveWiresAt } from '../src/live/live-age.js';
-import { liveCard, liveCardReads, type LiveCard } from '../src/live/live-card.js';
+import { checkLines, liveCard, liveCardReads, type LiveCard } from '../src/live/live-card.js';
 import { liveGroups } from '../src/live/live-groups.js';
 import { HIVE_PICK, type LivePick } from '../src/live/hive-live-spec.js';
 import type { LiveSaid } from '../src/live/live-spec.js';
@@ -414,6 +414,37 @@ describe('a forming group', () => {
     expect(read.jumps).toEqual([
       { kind: 'issue', label: 'Issue #14', href: '/issues?number=14', keys: 'o' },
       { kind: 'forge', label: 'Issue on GitHub', href: record.url, external: true, keys: '⇧O' },
+    ]);
+  });
+});
+
+describe('a check that fails with nothing changed (decision 1365)', () => {
+  const held: NonNullable<WorkspaceSummary['hive']>['pause'] = {
+    ...{ reason: 'check', why: 'npm test', pauseAt: 0 },
+    since: '2026-11-14T13:00:00.000Z',
+  };
+
+  it('is not held by the limits', () => {
+    const m = moment('hv12-130240');
+    const workspaces = m.workspaces.workspaces.map((w) =>
+      w.hive?.pause ? { ...w, hive: { ...w.hive, pause: held } } : w,
+    );
+    const at = { ...m, workspaces: { ...m.workspaces, workspaces } };
+    const input = baseInput(at, Date.parse(m.at));
+    const card = liveCard({ ...input, pick: { kind: 'participant', name: 'limits' } });
+    expect(labels(card)).not.toContain('Held until usage allows');
+  });
+
+  it('says which command ran a second time', () => {
+    const m = moment('hv13b-151724');
+    const { hive } = workspaceOf(m, I13);
+    if (!hive) throw new Error('no Hive');
+    const still = { ...hive };
+    delete still.live;
+    const steps = [{ command: 'npm test', ok: true, ms: 160, first: 170 }];
+    const check = { round: 1, at: 'a'.repeat(40), ok: true, ms: 330, steps };
+    expect(checkLines({ ...still, check }, null, 0).lines).toEqual([
+      { words: 'npm test', mark: 'passed', end: { words: 'Second try, 0.16 s', tone: 'idle' } },
     ]);
   });
 });

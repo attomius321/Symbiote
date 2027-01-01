@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, execSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -155,11 +155,11 @@ async function startHive(page: Page) {
 }
 
 /** The project's check (`merge.checks`). */
-const setChecks = (checks: string[]) => {
+const setChecks = (checks: string[], hive?: Record<string, unknown>) => {
   mkdirSync(join(symbiote.repo, 'symbiote'), { recursive: true });
   writeFileSync(
     join(symbiote.repo, 'symbiote', 'config.json'),
-    JSON.stringify({ merge: { checks } }),
+    JSON.stringify({ merge: { checks }, ...(hive ? { hive } : {}) }),
   );
 };
 
@@ -223,7 +223,7 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   await forged.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
   // Told which tools act at once: its own process only.
   expect(await own.description('clean_workspace')).toContain(
-    "Acts at once, without the person's Confirm, for merged workspaces Hive drives",
+    "Acts at once, without the person's Confirm, for workspaces Hive drives that are merged",
   );
   expect(await forged.description('clean_workspace')).toContain("Waits for the person's Confirm");
 
@@ -259,17 +259,95 @@ test("Alpha Ceph's own clean-up goes at once and is recorded; the same call from
   ).toContainText('Alpha Ceph as orchestrator, Clean-ups');
 });
 
-test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it again at once; the program's call asks", async ({
+test('Alpha Ceph cleans up at once what landed in the branch it started from, and an answered spike, each with its branch; of several, only the rest asks', async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  symbiote = await serveWorkspaces();
+  setChecks(['true']);
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: symbiote.repo, encoding: 'utf8' }).trim();
+  const branches = () => git('for-each-ref', '--format=%(refname:short)', 'refs/heads').split('\n');
+  // A branch that is not the default one, with a commit the default one does not have.
+  git('branch', 'release', git('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'Release'));
+  await page.goto(`${symbiote.url}git`);
+  // The person's own workspace, started in normal mode and merged into the default branch.
+  const mine = 'fix/mine';
+  await post(page, '/api/workspaces', { branch: mine, brief: 'Mine.', planFirst: false });
+  symbiote.commit(mine, 'mine.ts', 'export const mine = 1;\n', 'Mine');
+  git('merge', '-q', '--no-ff', '-m', 'Merge fix/mine', mine);
+  await hive(page, true);
+  await post(page, '/api/hive/orchestrator', { group: 'cleanups', on: true });
+  const own = await alphaCeph(page);
+  await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  const start = async (kind: string, branch: string, from?: string) => {
+    const done = await own.call('start_workspace', {
+      kind,
+      title: branch,
+      branch,
+      parts: kind === 'spike' ? { question: 'Why?' } : { goal: 'Return a / 2.' },
+      planFirst: false,
+      ...(from ? { from } : {}),
+    });
+    expect(done.isError, done.text).toBe(false);
+  };
+
+  await start('feature', BRANCH, 'release');
+  const tip = symbiote.commit(BRANCH, 'half.ts', 'export const half = 2;\n', 'Halve');
+  symbiote.report(BRANCH, 'Done: half.ts.');
+  await expect.poll(() => record().step, { timeout: 60_000 }).toBe('landed');
+  // In git: in the branch it started from, not in the default one.
+  expect(git('branch', '--contains', tip, '--format=%(refname:short)').split('\n')).toEqual([
+    BRANCH,
+    'release',
+  ]);
+
+  const both = own.call('clean_workspace', { branches: [mine, BRANCH] });
+  await expect(ask(page).locator('.ask-item-branch')).toHaveText([mine], POLL);
+  await expect(ask(page)).toContainText(`Asked because: ${mine} is not a workspace Hive drives`);
+  // Asked of the person's alone: Hive's is gone by now, its commit where it landed.
+  expect(existsSync(symbiote.folder(BRANCH))).toBe(false);
+  expect(branches()).not.toContain(BRANCH);
+  expect(git('branch', '--contains', tip, '--format=%(refname:short)')).toBe('release');
+  expect(existsSync(symbiote.folder(mine))).toBe(true);
+  await ask(page).getByRole('button', { name: 'Decline' }).click();
+  const { isError, value } = await both;
+  expect(isError).toBe(false);
+  expect(value.results).toEqual([
+    { branch: mine, outcome: 'declined' },
+    { branch: BRANCH, outcome: 'cleaned', withoutConfirm: 'orchestrator' },
+  ]);
+  expect(branches()).toContain(mine);
+
+  // A question answered: no commit, a clean folder.
+  const spike = 'spike/why';
+  await start('spike', spike, 'release');
+  symbiote.report(spike, 'Because of the cache.');
+  const answered = join(symbiote.repo, 'symbiote', 'hive', 'spike', 'why.json');
+  const step = () => (JSON.parse(readFileSync(answered, 'utf8')) as { step: string }).step;
+  await expect.poll(step, { timeout: 30_000 }).toBe('answered');
+  const cleaned = await own.call('clean_workspace', { branch: spike });
+  expect(cleaned.value, cleaned.text).toMatchObject({ withoutConfirm: 'orchestrator' });
+  await expect(ask(page)).toHaveCount(0);
+  expect(existsSync(symbiote.folder(spike))).toBe(false);
+  expect(branches()).not.toContain(spike);
+
+  // Each time by the machine's clock, with its offset (decision 1379).
+  const said = (await own.call('workspaces')).text;
+  expect(said).toMatch(/"created":"[\d-]+T[\d:]+[+-]\d\d:\d\d"/);
+  expect(said).not.toMatch(/\d\dZ"/);
+});
+
+test("a writer whose rounds ran out: Alpha Ceph starts it again at once; the program's call asks", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   symbiote = await serveWorkspaces();
-  setChecks(['test -f fixed.txt']);
+  // One round (decision 1358): the first failed check stops it.
+  setChecks(['test -f fixed.txt'], { rounds: 1 });
   await page.goto(`${symbiote.url}git`);
   await hive(page, true);
   await startHive(page);
-  // From here on Claude Code takes every message into a copy, whose hooks record nothing.
-  symbiote.copies();
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
   await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
@@ -292,6 +370,77 @@ test("a writer Hive stopped for a turn it could not see: Alpha Ceph starts it ag
   await expect(
     page.locator('.activity-group.kind-confirm', { hasText: 'Done without a Confirm' }),
   ).toContainText('Alpha Ceph as orchestrator, Agents', POLL);
+});
+
+/**
+ * What Alpha Ceph's hooks answer Claude Code when a turn ends: each one it waits for, run as Claude
+ * Code runs it, from the settings file Symbiote wrote.
+ */
+function turnEnds(again = false): string | null {
+  const folder = join(symbiote.repo, 'symbiote');
+  const { sessionId } = JSON.parse(readFileSync(join(folder, 'nucleus.json'), 'utf8')) as {
+    sessionId: string;
+  };
+  const settings = JSON.parse(readFileSync(join(folder, 'nucleus-settings.json'), 'utf8')) as {
+    hooks: { Stop: { hooks: { command: string; async?: boolean }[] }[] };
+  };
+  const input = JSON.stringify({
+    hook_event_name: 'Stop',
+    session_id: sessionId,
+    cwd: symbiote.repo,
+    stop_hook_active: again,
+  });
+  const waited = settings.hooks.Stop.flatMap((entry) => entry.hooks).filter((h) => !h.async);
+  expect(waited).toHaveLength(1);
+  const said = waited.map((hook) => execSync(hook.command, { input, encoding: 'utf8' })).join('');
+  if (said === '') return null;
+  const { hookSpecificOutput: out } = JSON.parse(said) as {
+    hookSpecificOutput: { hookEventName: string; additionalContext: string };
+  };
+  expect(out.hookEventName).toBe('Stop');
+  return out.additionalContext;
+}
+
+test('a stop nobody waited for reaches Alpha Ceph: its turn does not end before it calls wait, which answers at once', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  symbiote = await serveWorkspaces();
+  // One round (decision 1358): the first failed check stops it.
+  setChecks(['test -f fixed.txt'], { rounds: 1 });
+  await page.goto(`${symbiote.url}git`);
+  await hive(page, true);
+  await startHive(page);
+  symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
+  symbiote.report(BRANCH, 'Done: half.ts.');
+  await expect.poll(() => record().step, { timeout: 40_000 }).toBe('stuck');
+  const own = await alphaCeph(page);
+  await own.request('initialize', { clientInfo: { name: 'claude-code', version: '2' } });
+  // No group on: it acts on nothing by itself, and its turns end as before.
+  expect(turnEnds()).toBeNull();
+  await post(page, '/api/hive/orchestrator', { group: 'agents', on: true });
+  expect(turnEnds()).toContain(`Hive has news you were not told of: ${BRANCH}.`);
+
+  const heard = await own.call('wait');
+  expect(heard.value).toMatchObject({
+    changed: [{ workspace: BRANCH, hive: { step: 'stuck', stop: 'rounds' } }],
+  });
+  // Told, and Hive works on nothing: the turn ends.
+  expect(turnEnds(true)).toBeNull();
+
+  // Started again, Hive works on it: a turn ends only with a `wait` running.
+  expect((await own.call('restart_agent', { branch: BRANCH })).isError).toBe(false);
+  expect(turnEnds()).toMatch(
+    /Hive works on feature\/halve \((started again|writing)\), and no wait of yours runs/,
+  );
+  // Asked once in a turn, whatever it does next.
+  expect(turnEnds(true)).toBeNull();
+  const waits = own.call('wait');
+  await expect.poll(() => turnEnds(), POLL).toBeNull();
+  // Its process killed, its bridge keeps no `wait` that would hear a stop for nobody.
+  own.child.kill('SIGKILL');
+  await expect.poll(() => turnEnds(), POLL).not.toBeNull();
+  void waits;
 });
 
 // fix/flaky-e2e-specs: a switch of Hive renews Nucleus's conversation after it is answered; a call

@@ -10,6 +10,7 @@ import {
   lastRoundNote,
   parseReviewAnswer,
   readReviewerConfig,
+  REVIEW_SCHEMA,
   reviewerArgs,
   reviewerSettings,
   reviewPrompt,
@@ -78,7 +79,7 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(after('--settings')).toBe('{"disableAllHooks":true}');
     expect(after('--permission-mode')).toBe('dontAsk');
     expect(after('--tools')).toBe('Bash,Read,Edit,Write,Grep,Glob');
-    expect(after('--max-budget-usd')).toBe('5');
+    expect(after('--max-budget-usd')).toBe('10');
     expect(args).toContain('--strict-mcp-config');
     expect(args).toContain('--no-session-persistence');
     expect(JSON.parse(after('--json-schema') ?? '')).toMatchObject({
@@ -122,6 +123,32 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(settings.sandbox).not.toHaveProperty('filesystem');
   });
 
+  it('sees none of the machine’s temporary files from a copy, but its own (decision 1383)', () => {
+    const settings = JSON.parse(
+      reviewerSettings({
+        ...{ writes: ['/tmp/own'], keeps: ['/tmp/claude'], hides: ['/tmp'] },
+        sees: ['/tmp/project/.git'],
+      }),
+    ) as { sandbox: Record<string, unknown> };
+    expect(settings.sandbox.filesystem).toEqual({
+      allowWrite: ['/tmp/own'],
+      denyWrite: ['/tmp/claude'],
+      denyRead: ['/tmp'],
+      allowRead: ['/tmp/project/.git'],
+    });
+  });
+
+  it('has our sandbox in place of its own where it reaches what the check does (decision 1382)', () => {
+    const folder = { writes: ['/home/ada', '/tmp'], keeps: ['/home/ada/.claude'] };
+    const settings = JSON.parse(reviewerSettings({ ...folder, reach: 'check' })) as Record<
+      string,
+      unknown
+    >;
+    // Claude Code's opens no socket and no port of the machine's. All else is as it was.
+    const confined = JSON.parse(reviewerSettings(folder)) as typeof settings;
+    expect(settings).toEqual({ ...confined, sandbox: { enabled: false } });
+  });
+
   it("reads the project's model and level, and leaves a word it does not take", () => {
     const root = folder();
     expect(readReviewerConfig(root)).toEqual({});
@@ -133,9 +160,14 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(readReviewerConfig(root)).toEqual({ model: 'sonnet', effort: 'max' });
     writeFileSync(
       join(root, 'symbiote', 'config.json'),
-      JSON.stringify({ hive: { reviewer: { model: 'rm -rf /', effort: 7 } } }),
+      JSON.stringify({ hive: { reviewer: { model: 'rm -rf /', effort: 7, reach: 'everything' } } }),
     );
     expect(readReviewerConfig(root)).toEqual({});
+    writeFileSync(
+      join(root, 'symbiote', 'config.json'),
+      JSON.stringify({ hive: { reviewer: { reach: 'check' } } }),
+    );
+    expect(readReviewerConfig(root)).toEqual({ reach: 'check' });
   });
 
   it('reads its answer, leaving out a finding without a defect', () => {
@@ -189,11 +221,11 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     expect(prompt).toContain('the second test is wrong because');
     // Nothing to install: it is where the check has just run.
     expect(prompt).toContain("a throwaway copy of the writer's folder at bbbbbbb");
-    expect(prompt).not.toContain('whose tests Symbiote could not run');
+    expect(prompt).not.toContain('gave no answer');
     expect(prompt.length).toBeLessThan(82_000);
   });
 
-  it('is told what the round before reported and Symbiote could not run', () => {
+  it('is told what the round before reported and Symbiote’s runs did not prove', () => {
     const about = { brief: 'b', branch: 'x', base: 'a', tip: 'b', diff: '', check: null };
     const one = { defect: 'uno', test: 't', command: 'sh t.sh', files: ['t.sh'] };
     const unproven = {
@@ -205,7 +237,9 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     };
     const alone = reviewPrompt({ ...about, before: { round: 1, findings: [unproven] } });
     expect(alone).toContain('In round 1, a reviewer reported these defects');
-    expect(alone).toContain('Symbiote could not run');
+    expect(alone).toContain(
+      'whose tests gave no answer. The writer was asked to check each by hand',
+    );
     expect(alone).toContain(
       '1. due\n   Test: t, run with `sh t.sh` (t.sh)\n   Not proven: exit 127',
     );
@@ -216,6 +250,79 @@ describe("the reviewer's run (decisions 676, 677)", () => {
     });
     expect(both).toContain('proved these defects with failing tests');
     expect(both.indexOf('1. uno')).toBeLessThan(both.indexOf('2. due'));
+  });
+});
+
+describe('what a review looks at (decisions 1391, 1392)', () => {
+  const about = {
+    ...{ brief: 'b', branch: 'feature/x', base: 'a'.repeat(40), tip: 'c'.repeat(40) },
+    ...{ diff: '+x', check: null },
+  };
+
+  it('the first one: all of the change, every defect at once, within its time', () => {
+    const prompt = reviewPrompt(about);
+    expect(prompt).toContain('This is the first review of this change');
+    expect(prompt).toContain('every defect you can show, not only the first few');
+    expect(prompt).toContain('the most serious first');
+    expect(prompt).toContain('look for the same mistake in the rest of the change');
+    expect(prompt).toContain('You have 45 minutes');
+    expect(prompt).not.toContain('An earlier review');
+  });
+
+  it('a later one: the defects before, what changed since, and elsewhere only what is serious', () => {
+    const prompt = reviewPrompt({
+      ...about,
+      since: {
+        at: 'b'.repeat(40),
+        commits: ['1111111 Keep the draft', '2222222 Merge main'],
+        files: ['src/draft.ts', 'test/draft.test.ts'],
+      },
+    });
+    expect(prompt).toContain('An earlier review went through this change at bbbbbbb');
+    expect(prompt).toContain('- 1111111 Keep the draft\n- 2222222 Merge main');
+    expect(prompt).toContain('src/draft.ts, test/draft.test.ts');
+    expect(prompt).toContain('git log -p --first-parent --diff-merges=cc bbbbbbb..ccccccc');
+    expect(prompt).toMatch(/only a serious defect/);
+    // What it leaves out is recorded, not silent (decision 1393).
+    expect(prompt).toContain('name it under "minor", in one line');
+    expect(HIVE_REVIEW_ANSWER).toContain('"minor"');
+    expect(REVIEW_SCHEMA.properties.minor).toEqual({ type: 'array', items: { type: 'string' } });
+    expect(REVIEW_SCHEMA.required).not.toContain('minor');
+    expect(prompt).toContain('You have 45 minutes');
+    expect(prompt).not.toContain('This is the first review');
+  });
+
+  it('a later one of the same commit says that the writer changed nothing', () => {
+    const since = { at: about.tip, commits: [], files: [] };
+    const prompt = reviewPrompt({ ...about, since });
+    expect(prompt).toContain('The writer has committed nothing since');
+    expect(prompt).not.toContain('git log');
+  });
+
+  it('lists the first commits and files of a long turn, and how many more there are', () => {
+    const many = (n: number, what: string) => Array.from({ length: n }, (_, i) => `${what}${i}`);
+    const prompt = reviewPrompt({
+      ...about,
+      since: { at: 'b'.repeat(40), commits: many(30, 'c'), files: many(90, 'f') },
+    });
+    expect(prompt).toContain('- c19\n- and 10 more');
+    expect(prompt).toContain('f59 and 30 more');
+    expect(prompt).not.toContain('c20');
+  });
+});
+
+describe('the small defects a review names and does not report (decision 1393)', () => {
+  const answer = (minor: unknown) =>
+    parseReviewAnswer({ summary: 's', ran: 'r', findings: [], minor })?.minor;
+
+  it('are read as lines: words alone, in one line each, twenty at most', () => {
+    expect(answer(['  The title\n is cut at 200 letters ', 3, '', null])).toEqual([
+      'The title is cut at 200 letters',
+    ]);
+    expect(answer(Array.from({ length: 30 }, (_, i) => `d${i}`))).toHaveLength(20);
+    expect(answer(['x'.repeat(900)])?.[0]).toHaveLength(400);
+    expect(answer([])).toBeUndefined();
+    expect(answer('one')).toBeUndefined();
   });
 });
 
@@ -245,7 +352,7 @@ describe("the writer's message (decision 679)", () => {
     expect(text).not.toContain('defect 2');
   });
 
-  it('gives what Symbiote could not run apart, with why, and what to do about it', () => {
+  it('gives what is not proven apart, with why, and what to do about it', () => {
     const files = new Map([
       ['t1.sh', 'exit 1\n'],
       ['t2.sh', 'docker run x\n'],
@@ -256,7 +363,7 @@ describe("the writer's message (decision 679)", () => {
       ...{ code: 127, output: 'docker: not found' },
     };
     const text = findingsText([unproven, finding(1)], files, '/k', 10_000);
-    const [proven = '', rest = ''] = text.split(/^Symbiote could not run/m);
+    const [proven = '', rest = ''] = text.split(/^The tests of these gave no answer/m);
     expect(proven).toContain('1. defect 1');
     expect(proven).not.toContain('defect 2');
     expect(rest).toContain('2. defect 2');
@@ -265,7 +372,7 @@ describe("the writer's message (decision 679)", () => {
     expect(rest).toContain('docker: not found');
     // Alone, it is all there is to say: nothing reads as proven.
     const alone = findingsText([unproven], files, '/k', 10_000);
-    expect(alone).toMatch(/^Symbiote could not run/);
+    expect(alone).toMatch(/^The tests of these gave no answer/);
     expect(alone).toContain('1. defect 2');
     // What it is to do comes first, so a cut at the end leaves it.
     expect(findingsText([unproven], files, '/k', 420)).toContain('say in one line why');
@@ -296,13 +403,13 @@ describe('why Hive stops after its last round (decision 1357)', () => {
   it('says what was proven, and names what was never run', () => {
     expect(lastRoundNote([proven], 3)).toBe('the reviewer proved defects in 3 rounds');
     expect(lastRoundNote([unproven('size L reads M.')], 3)).toBe(
-      'the reviewer still reports a defect whose test Symbiote could not run: size L reads M',
+      'the reviewer still reports a defect that is not proven: size L reads M',
     );
     expect(lastRoundNote([unproven('a'), unproven('b'), unproven('c')], 3)).toBe(
-      'the reviewer still reports 3 defects whose tests Symbiote could not run: a; b; and 1 more',
+      'the reviewer still reports 3 defects that are not proven: a; b; and 1 more',
     );
     expect(lastRoundNote([proven, unproven('due')], 3)).toBe(
-      'the reviewer proved defects in 3 rounds, and reports one whose test Symbiote could not run: due',
+      'the reviewer proved defects in 3 rounds, and reports one that is not proven: due',
     );
     const long = lastRoundNote([unproven(`${'word '.repeat(80)}end`)], 3);
     expect(long.length).toBeLessThan(230);

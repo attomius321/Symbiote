@@ -23,6 +23,7 @@ import {
   parseSetupRequest,
   parseHivePacing,
   parseModelChange,
+  parseReach,
   parseEffortChange,
   parseAboutChange,
   parseEventsListen,
@@ -403,6 +404,12 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
     if (reviewer && url.pathname === '/api/hive/reviewer/model') {
       return written(req, res, parseModelChange, (change) =>
         answer(res, () => reviewer.setModel(change)),
+      );
+    }
+    if (reviewer && url.pathname === '/api/hive/reviewer/reach') {
+      if (req.method === 'GET') return read(req, res, () => reviewer.reach());
+      return written(req, res, parseReach, (change) =>
+        answer(res, () => reviewer.setReach(change)),
       );
     }
     if (repository) return repositoryRoute(req, res, url, repository);

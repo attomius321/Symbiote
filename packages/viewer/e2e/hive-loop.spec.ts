@@ -103,7 +103,7 @@ test('Hive drives a workspace: the check, its failure sent back, Hive off and on
   symbiote.report(BRANCH, 'Done: half.ts.');
   await expect.poll(sent, { timeout: 20_000 }).toHaveLength(1);
   expect(sent()[0]).toContain('`test -f fixed.txt` failed');
-  expect(sent()[0]).toContain('(round 1 of 3)');
+  expect(sent()[0]).toContain('(round 1 of 5)');
   await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
 
   // Hive off mid-turn: the writer stopped, the step kept, the card says so.
@@ -142,7 +142,7 @@ async function startHive(page: Page, branch: string, title: string) {
   await expect(startPage(page)).toBeHidden();
 }
 
-test('a turn Hive cannot see: its message taken into a copy of the session, the card says why (decisions 719, 721)', async ({
+test('a message Claude Code takes into a copy of the session goes on in one Hive sees, and its work lands (decisions 721, 1362)', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -152,27 +152,26 @@ test('a turn Hive cannot see: its message taken into a copy of the session, the 
   await hive(page, true);
   await startHive(page, BRANCH, 'Halve it');
   // The settings name Symbiote's copy of its hook, in its cache: no deleted build takes it along.
-  const settings = readFileSync(join(symbiote.repo, 'symbiote', 'claude-settings.json'), 'utf8');
-  expect(settings).toContain(join(symbiote.cache, 'hooks'));
+  const settings = join(symbiote.repo, 'symbiote', 'claude-settings.json');
+  expect(readFileSync(settings, 'utf8')).toContain(join(symbiote.cache, 'hooks'));
 
   // From here on Claude Code takes every message into a copy, whose hooks record nothing.
   symbiote.copies();
   symbiote.commit(BRANCH, 'half.ts', 'export const half = (a: number) => a / 2;\n', 'Halve');
   symbiote.report(BRANCH, 'Done: half.ts.');
-  await expect.poll(sent, { timeout: 20_000 }).toHaveLength(1);
-  await expect.poll(() => record().step, { timeout: 10_000 }).toBe('stuck');
-  expect(record().message).toBeUndefined();
-  // The copy works on and finishes, unseen: the card says why Hive stopped, not "reading its turn".
+  // That copy is ended, and the same message goes into one started with the workspace's settings.
+  await expect.poll(sent, { timeout: 20_000 }).toHaveLength(2);
+  const [plain, adopted] = symbiote.calls().filter((call) => call.args[1] === '--resume');
+  expect(plain?.args).not.toContain('--settings');
+  expect(adopted?.args).toEqual(expect.arrayContaining(['--settings', settings, '--name', BRANCH]));
+  expect(sent()[1]).toBe(sent()[0]);
+  await expect.poll(() => record().message?.sent, { timeout: 10_000 }).toBe(true);
+  await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
+
+  symbiote.commit(BRANCH, 'fixed.txt', 'yes\n', 'Fix');
   symbiote.report(BRANCH, 'Done: fixed.txt.');
-  const stopped = page
-    .locator('.sidenav')
-    .getByRole('region', { name: 'Stopped', exact: true })
-    .locator(`.ws-row[data-branch="${BRANCH}"]`);
-  await expect(stopped.locator('.ws-row-state')).toContainText("The writer's turn cannot be seen", {
-    timeout: 20_000,
-  });
-  expect(record().note).toMatch(/a copy of its session, fake\d+, whose hooks record nothing\)$/);
-  expect(sent()).toHaveLength(1);
+  await expect(landed(page, BRANCH)).toBeVisible({ timeout: 40_000 });
+  expect(sent()).toHaveLength(2);
 });
 
 /** The project's check (`merge.checks`). */
@@ -375,11 +374,13 @@ test('Settings lists Hive’s prompts only while Hive is on', async ({ page }) =
   // Hive mode under This repository.
   await group.locator('.settings-fold-head').click();
   await expect(group.getByRole('button')).toHaveText([
-    'Hive12',
+    'Hive13',
     // The classifier's (HV9b): the first step of Hive's loop from an issue.
     'Classifier',
     'Start',
     'Start from an Issue',
+    // What an agent started again is told besides its brief (decision 1390).
+    'Start Again',
     'Check Failed',
     'Defects Proven',
     'Not Committed',
@@ -397,5 +398,5 @@ test('Settings lists Hive’s prompts only while Hive is on', async ({ page }) =
   await group.getByRole('button', { name: 'Check failed' }).click();
   await expect(
     page.locator('.settings-editor').getByRole('textbox', { name: 'Check failed prompt' }),
-  ).toHaveValue(/`\{command\}` failed/);
+  ).toHaveValue(/`\{command\}` \{failed\}/);
 });

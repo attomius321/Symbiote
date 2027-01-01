@@ -9,12 +9,20 @@ import type {
 } from '@symbiote/core';
 import {
   goesOnWords,
+  pauseShort,
   pauseWords,
   spendWords,
   stepWords,
   windowWords,
 } from '../src/workspaces/hive-rounds.js';
-import { budgetOf, budgetWords, pauseAtWords, pauseChoices } from '../src/settings/hive-switch.js';
+import {
+  budgetOf,
+  budgetWords,
+  pauseAtWords,
+  pauseChoices,
+  restartChoices,
+  roundChoices,
+} from '../src/settings/hive-switch.js';
 import { transitionNotice } from '../src/workspaces/transitions.js';
 import { allRows, workspaceGroups } from '../src/workspaces/workspace-groups.js';
 import { workspaceNext } from '../src/workspaces/workspace-next.js';
@@ -61,6 +69,24 @@ describe('the pause in words', () => {
     // A window that does not say when it resets.
     expect(pauseWords(pause({ until: undefined }), NOW)).toBe(
       'Paused: usage 92 % of the 5-hour window',
+    );
+  });
+
+  it('says what fails and when it is checked again, for a check that fails with nothing changed', () => {
+    const held = pause({
+      reason: 'check',
+      pauseAt: 0,
+      why: 'npm test',
+      until: iso(local(2026, 11, 2, 14, 15)),
+    });
+    expect(pauseWords(held, NOW)).toBe(
+      'Paused: npm test fails with nothing changed, it runs again at 14:15',
+    );
+    expect(pauseShort(held, NOW)).toBe('Paused, checks again at 14:15');
+    // A command long enough to hide the time.
+    const long = { ...held, why: `npx vitest run ${'packages/a/test '.repeat(8)}` };
+    expect(pauseWords(long, NOW)).toBe(
+      'Paused: the check fails with nothing changed, it runs again at 14:15',
     );
   });
 
@@ -223,6 +249,29 @@ describe("Settings' pacing", () => {
       '95',
       '100',
     ]);
+  });
+
+  it('offers rounds and restarts, their defaults named, the project’s own among them (1358, 1359)', () => {
+    expect(roundChoices(5).map((c) => c.label)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5 (default)',
+      '6',
+      '8',
+      '10',
+    ]);
+    expect(roundChoices(7).map((c) => c.value)).toContain('7');
+    expect(restartChoices(1).map((c) => c.label)).toEqual([
+      'None',
+      '1 (default)',
+      '2',
+      '3',
+      '5',
+      '10',
+    ]);
+    expect(restartChoices(4).map((c) => c.value)).toEqual(['0', '1', '2', '3', '4', '5', '10']);
   });
 
   it('says what the threshold does, or why nothing pauses Hive', () => {

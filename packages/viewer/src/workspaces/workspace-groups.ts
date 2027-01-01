@@ -146,7 +146,7 @@ export function hiveRowWords(workspace: WorkspaceSummary, now = Date.now()): Hiv
     const note = hive.note ?? 'Hive cannot go on';
     const detail = note.startsWith('its spend reached its budget')
       ? 'budget reached'
-      : hive.round >= hive.rounds
+      : (hive.stop ? hive.stop === 'rounds' : hive.round >= hive.rounds)
         ? `${hive.round} of ${hive.rounds} rounds`
         : note;
     return { word: 'Stopped', tone: 'fail', detail };

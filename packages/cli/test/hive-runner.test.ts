@@ -1,10 +1,8 @@
 // HV2: Hive's runner, driving workspaces started while Hive is on, with a fake Claude Code whose
 // sessions and hooks act as the real one's (a prompt recorded as a turn starts, a report as it
 // ends) and the project's real check, run as a shell would.
-import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
-  chmodSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -12,42 +10,25 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import {
-  openRepo,
-  type GitRepo,
-  type Graph,
-  type HiveLogLine,
-  type MergeEntry,
-} from '@symbiote/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRepo, tempDir, type TestRepo } from '../../core/test/helpers/git-repo.js';
-import { repositoryHive, type HiveRecord } from '../src/hive.js';
-import { hiveRunner, type HiveRunner } from '../src/hive-runner.js';
+import { dirname, join } from 'node:path';
+import { openRepo, type Graph, type HiveLogLine } from '@symbiote/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tempDir } from '../../core/test/helpers/git-repo.js';
 import { hiveLogPath } from '../src/hive-live.js';
 import {
   hiveEventsPath,
   hiveSummary,
   hiveTestsDir,
   readHive,
-  readHives,
   writeHive,
 } from '../src/hive-record.js';
 import { findReviewFolders, openCopy } from '../src/hive-folder.js';
-import type { ReviewDeps } from '../src/hive-review.js';
 import { hiveWorkspace } from '../src/hive-workspace.js';
-import { hiveRequests, type HiveRequests } from '../src/hive-request.js';
+import { hiveRequests } from '../src/hive-request.js';
 import { GitHubForge, GitLabForge, type Forge } from '@symbiote/forge';
 import { fakeForge, type FakeForge } from '../../forge/test/fake-forge.js';
-import { merger, type Merger } from '../src/merges.js';
-import {
-  branchReviews,
-  readReview,
-  reviewPath,
-  reviewPlace,
-  type ReviewPlace,
-} from '../src/reviews.js';
-import { activityPath, readThreadEnd, recordEvent } from '../src/thread.js';
+import { type ReviewPlace } from '../src/reviews.js';
+import { activityPath } from '../src/thread.js';
 import { appendIssueEvent, readIssueEvents } from '../src/issue-record.js';
 import {
   readRecord,
@@ -56,477 +37,31 @@ import {
   type WorkspaceFile,
   type WorkspaceRefused,
 } from '../src/workspace-record.js';
-import type { Workspaces } from '../src/workspace-context.js';
 import { workspaces } from '../src/workspaces.js';
-import type { AgentSession, ClaudeCode } from '../src/claude-code.js';
-
-const HOOK = '/opt/symbiote/dist/agent-hook.js';
-
-const repos: TestRepo[] = [];
-const folders: string[] = [];
-const runners: HiveRunner[] = [];
-let cache: string;
-beforeEach(() => {
-  vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
-  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
-  cache = tempDir();
-  folders.push(cache);
-});
-afterEach(async () => {
-  for (const runner of runners.splice(0)) await runner.close();
-  for (const repo of repos.splice(0)) repo.cleanup();
-  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
-  vi.unstubAllEnvs();
-});
-
-/** A clock that moves a second each time it is read: every record and hook in order. */
-function clock() {
-  let at = Date.parse('2026-10-31T10:00:00.000Z');
-  return () => new Date((at += 1000));
-}
-
-/** Whether a process (a check's group leader) is still there. */
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** Waits until `ready` holds, for up to 10 s. */
-async function until(ready: () => boolean | Promise<boolean>, what: string): Promise<void> {
-  for (let i = 0; i < 200; i++) {
-    if (await ready()) return;
-    await new Promise((done) => setTimeout(done, 50));
-  }
-  throw new Error(`timed out waiting for ${what}`);
-}
-
-/**
- * A fake Claude Code: a start or a resume is a working session whose prompt the hooks record, as
- * `UserPromptSubmit` does; `endTurn` commits (or leaves files) in the worktree and records the
- * report, as `Stop` does; a stop is a stopped session. As the real one (V18c spike, the honeycomb
- * workspace's copy on 2026-10-31): a resume of a session whose process still lives starts a copy
- * under a new ID, without the original's settings, so its hooks record nothing; `linger` keeps a
- * stopped session's process listed for that many more listings; `deafen` silences every hook (a
- * settings file whose hook is gone); `copies` makes every resume a copy; `drowse` leaves a resumed
- * session `working` with its process `idle`, its prompt recorded, until `wake`: what the real one
- * lists for a moment after a resume (feature/hive-pull-requests, 2026-11-02), and Symbiote reads
- * as an interrupted turn. `endTurn`'s `listed` is the state Claude Code lists once the turn ended:
- * `blocked`, or `working` as it wrote for chore/readme-remake's turn at 18:58:33 on 2026-11-02.
- */
-function fakeClaude(symbiote: string, now: () => Date) {
-  const listed: AgentSession[] = [];
-  /** Sessions whose hooks record nothing: the copies. */
-  const deaf = new Set<string>();
-  let allDeaf = false;
-  let lingering = 0;
-  let copying = false;
-  let drowsy = false;
-  /** Stopped sessions whose process is still listed, and for how many more listings. */
-  const ending = new Map<AgentSession, number>();
-  const hook = (session: AgentSession, input: Record<string, unknown>) =>
-    allDeaf || deaf.has(session.sessionId ?? '')
-      ? Promise.resolve()
-      : recordEvent(
-          symbiote,
-          { session_id: session.sessionId, cwd: session.cwd, ...input },
-          now().toISOString(),
-        );
-  const add = (cwd: string): AgentSession => {
-    const n = listed.length + 1;
-    const session: AgentSession = {
-      cwd,
-      kind: 'background',
-      startedAt: n,
-      id: `s${n}`,
-      sessionId: `session-${n}`,
-      state: 'working',
-      status: 'busy',
-    };
-    listed.push(session);
-    return session;
-  };
-  const start = vi.fn<ClaudeCode['start']>(async ({ cwd, prompt }) => {
-    const session = add(cwd);
-    await hook(session, { hook_event_name: 'UserPromptSubmit', prompt });
-    return { ok: true };
-  });
-  const resume = vi.fn<ClaudeCode['resume']>(async ({ sessionId, text }) => {
-    const session = listed.find((s) => s.sessionId === sessionId);
-    if (!session) return { ok: false, error: 'no such session' };
-    if (copying || session.status !== undefined) {
-      // A copy with the conversation, not the settings: it works, and nothing is recorded.
-      const copy = add(session.cwd);
-      deaf.add(copy.sessionId ?? '');
-      return { ok: true };
-    }
-    Object.assign(session, { state: 'working', status: drowsy ? 'idle' : 'busy' });
-    await hook(session, { hook_event_name: 'UserPromptSubmit', prompt: text });
-    return { ok: true };
-  });
-  const stop = vi.fn<ClaudeCode['stop']>((id) => {
-    for (const session of listed) {
-      if (session.id !== id) continue;
-      if (lingering > 0 && session.status !== undefined) {
-        ending.set(session, lingering);
-        continue;
-      }
-      session.state = 'stopped';
-      delete session.status;
-    }
-    return Promise.resolve({ ok: true });
-  });
-  const sessions = vi.fn<ClaudeCode['sessions']>(() => {
-    for (const [session, left] of ending) {
-      if (left > 0) {
-        ending.set(session, left - 1);
-        continue;
-      }
-      ending.delete(session);
-      session.state = 'stopped';
-      delete session.status;
-    }
-    return Promise.resolve(listed);
-  });
-  const claude: ClaudeCode = {
-    command: '/usr/bin/claude',
-    start,
-    startPageAgent: () => Promise.reject(new Error('Hive never starts a page agent')),
-    sessions,
-    stop,
-    resume,
-    remove: () => Promise.resolve({ ok: true }),
-    account: () => Promise.resolve('your Pro subscription'),
-    efforts: () => Promise.resolve(['low', 'medium', 'high']),
-    models: () => Promise.resolve([]),
-  };
-  /** The newest session in `worktree`. */
-  const sessionIn = (worktree: string) => listed.filter((s) => s.cwd === worktree).at(-1);
-  /** Ends the writer's turn: files written (committed unless `commit: false`), then its report. */
-  const endTurn = async (
-    worktree: string,
-    {
-      files = {},
-      commit = true,
-      listed = 'blocked',
-    }: { files?: Record<string, string>; commit?: boolean; listed?: 'blocked' | 'working' } = {},
-  ) => {
-    for (const [path, text] of Object.entries(files)) {
-      mkdirSync(dirname(join(worktree, path)), { recursive: true });
-      writeFileSync(join(worktree, path), text);
-    }
-    if (commit && Object.keys(files).length > 0) {
-      gitIn(worktree, 'add', '-A');
-      gitIn(worktree, 'commit', '-qm', `wrote ${Object.keys(files).join(', ')}`);
-    }
-    const session = sessionIn(worktree);
-    if (!session) throw new Error(`no session in ${worktree}`);
-    Object.assign(session, { state: listed, status: 'idle' });
-    await hook(session, { hook_event_name: 'Stop', last_assistant_message: 'Done.' });
-  };
-  return {
-    claude,
-    listed,
-    start,
-    resume,
-    stop,
-    sessions,
-    sessionIn,
-    endTurn,
-    /** A stopped session's process is listed for `listings` more listings. */
-    linger: (listings: number) => (lingering = listings),
-    /** From now on no hook records anything. */
-    deafen: () => (allDeaf = true),
-    /** Every resume starts a copy. */
-    copies: () => (copying = true),
-    /** From now on a resumed session lists `working` and `idle` until `wake`. */
-    drowse: () => (drowsy = true),
-    /** The newest session in `worktree` at work: its process busy. */
-    wake: (worktree: string) => Object.assign(sessionIn(worktree) ?? {}, { status: 'busy' }),
-  };
-}
-
-/** One run of the fake reviewer: the files it writes in its copy, then its answer or its failure. */
-interface ReviewerAnswer {
-  write?: Record<string, string>;
-  answer?: {
-    summary: string;
-    ran: string;
-    findings: { defect: string; test: string; command: string; files: string[] }[];
-  };
-  cost?: number;
-  /** Milliseconds before it answers: Hive off, a message or a killed runner meanwhile. */
-  sleep?: number;
-  /** Lines of its stream it prints at once, before it waits (Hive's live progress). */
-  stream?: unknown[];
-  /** A file it waits for before it answers. */
-  gate?: string;
-  stderr?: string;
-  exit?: number;
-}
-
-/** A run of the fake reviewer, as it recorded itself. */
-interface ReviewerCall {
-  args: string[];
-  cwd: string;
-  input: string;
-  pid: number;
-}
-
-/**
- * A fake Claude Code as Hive's running reviewer (HV3): a real program, run as `claude -p` is, that
- * answers each run with the next of its answers (the last again when none is left; an approval
- * when none was given) in `stream-json`, after writing its files into its copy. It records its
- * arguments, folder, prompt and pid.
- */
-function fakeReviewer(dir: string) {
-  mkdirSync(dir, { recursive: true });
-  const script = join(dir, 'claude');
-  writeFileSync(
-    script,
-    `#!/usr/bin/env node
-const fs = require('node:fs');
-const path = require('node:path');
-const dir = ${JSON.stringify(dir)};
-let input = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (chunk) => (input += chunk));
-process.stdin.on('end', () => {
-  const count = path.join(dir, 'count');
-  const n = Number(fs.existsSync(count) ? fs.readFileSync(count, 'utf8') : '0');
-  fs.writeFileSync(count, String(n + 1));
-  const file = path.join(dir, 'answers.json');
-  const answers = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
-  const a = answers[Math.min(n, answers.length - 1)] || {};
-  fs.appendFileSync(path.join(dir, 'calls.jsonl'), JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), input, pid: process.pid }) + '\\n');
-  for (const [name, text] of Object.entries(a.write || {})) {
-    fs.mkdirSync(path.dirname(name), { recursive: true });
-    fs.writeFileSync(name, text);
-  }
-  const answer = () => {
-    if (a.stderr) process.stderr.write(a.stderr + '\\n');
-    if (a.exit) process.exit(a.exit);
-    const out = a.answer || { summary: 'Nothing found.', ran: 'Its tests.', findings: [] };
-    console.log(JSON.stringify({ type: 'system', subtype: 'init', model: 'claude-fake' }));
-    console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: a.cost === undefined ? 0.5 : a.cost, result: JSON.stringify(out), structured_output: out }));
-  };
-  for (const line of a.stream || []) console.log(JSON.stringify(line));
-  const wait = () => (fs.existsSync(a.gate) ? answer() : setTimeout(wait, 50));
-  if (a.gate) wait();
-  else if (a.sleep) setTimeout(answer, a.sleep);
-  else answer();
-});
-`,
-  );
-  chmodSync(script, 0o755);
-  return {
-    script,
-    answers(list: ReviewerAnswer[]) {
-      writeFileSync(join(dir, 'answers.json'), JSON.stringify(list));
-    },
-    calls(): ReviewerCall[] {
-      const file = join(dir, 'calls.jsonl');
-      return existsSync(file)
-        ? readFileSync(file, 'utf8')
-            .split('\n')
-            .filter(Boolean)
-            .map((line) => JSON.parse(line) as ReviewerCall)
-        : [];
-    },
-  };
-}
-
-/** Where the tests' reviewer works: a copy, unconfined (the layer is `hive-folder.test.ts`'s). */
-const inCopy: ReviewDeps['folders'] = { open: openCopy() };
-
-/** Git in a worktree, as the writer (its own name: the repository has none). */
-const gitIn = (cwd: string, ...args: string[]) =>
-  execFileSync('git', ['-c', 'user.name=Writer', '-c', 'user.email=writer@example.com', ...args], {
-    cwd,
-    encoding: 'utf8',
-  }).trim();
-
-/** A repository with a commit, a git user, and `merge.checks` set to `checks`. */
-function repository(checks: string[]) {
-  const repo = createRepo();
-  repo.write({ 'src/a.ts': 'export const a = 1;\n' });
-  repo.commit('A');
-  repo.git('config', 'user.email', 'ada@example.com');
-  // The merge queue's merge commits (HV4) need a name too.
-  repo.git('config', 'user.name', 'Ada');
-  repos.push(repo);
-  folders.push(join(dirname(repo.root), `${basename(repo.root)}.worktrees`));
-  setChecks(repo, checks);
-  return repo;
-}
-
-/** The project's check (`merge.checks` in `symbiote/config.json`), not committed. */
-function setChecks(repo: TestRepo, checks: string[]) {
-  mkdirSync(join(repo.root, 'symbiote'), { recursive: true });
-  writeFileSync(
-    join(repo.root, 'symbiote', 'config.json'),
-    `${JSON.stringify({ merge: { checks } })}\n`,
-  );
-}
-
-interface Setup {
-  git: GitRepo;
-  where: ReviewPlace;
-  hive: HiveRecord;
-  service: Workspaces;
-  fake: ReturnType<typeof fakeClaude>;
-  reviewer: ReturnType<typeof fakeReviewer>;
-  /** Where the reviews' copies are, in Symbiote's cache. */
-  copies: string;
-  now: () => Date;
-  /** The merge queue's entries, as the runner reads them (decision 717). */
-  queue: MergeEntry[];
-  /** With `land` (HV4): the real merge queue Hive lands through. */
-  merges?: Merger;
-  runner: (options?: { pid?: number; unseenMs?: number; requestPollMs?: number }) => HiveRunner;
-  /** Turns Hive on or off as Settings does: the record, then this process's runner told. */
-  turn: (on: boolean, runner?: HiveRunner) => Promise<void>;
-  start: (branch: string, more?: { planFirst?: boolean; kind?: 'spike' }) => Promise<string>;
-}
-
-async function setup(
-  repo: TestRepo,
-  {
-    folders = inCopy,
-    stopWaitMs,
-    land = false,
-    requests,
-  }: {
-    folders?: ReviewDeps['folders'];
-    stopWaitMs?: number;
-    land?: boolean;
-    /** HV8: how Hive lands by request, with the fake forge. */
-    requests?: HiveRequests;
-  } = {},
-): Promise<Setup> {
-  const git = await openRepo(repo.root);
-  const now = clock();
-  const where = await reviewPlace(git, cache);
-  const hive = repositoryHive(git, cache, { now });
-  const fake = fakeClaude(symbioteFolder(where), now);
-  const reviewer = fakeReviewer(join(cache, 'fake-reviewer'));
-  const queue: MergeEntry[] = [];
-  // HV4: Hive lands through the real merge queue and records its approval in the branch's review.
-  const merges = land ? merger(git, cache, { now }) : undefined;
-  const reviews = land ? branchReviews(git, cache, { now }) : undefined;
-  const service = workspaces(git, cache, {
-    claude: () => Promise.resolve(fake.claude),
-    now,
-    env: { PATH: '/usr/bin' },
-    hook: HOOK,
-    node: '/usr/bin/node',
-    hive: () => hive.on(),
-    ...(stopWaitMs === undefined ? {} : { stopWaitMs }),
-  });
-  const runner = ({
-    pid,
-    unseenMs,
-    requestPollMs = 0,
-  }: { pid?: number; unseenMs?: number; requestPollMs?: number } = {}) => {
-    const made = hiveRunner(git, cache, {
-      hive,
-      workspaces: service,
-      now,
-      interval: 0,
-      merges: merges ? () => merges.list().then((l) => l.merges) : () => Promise.resolve(queue),
-      ...(merges && reviews
-        ? {
-            lander: { merges, reviews, ...(requests ? { requests } : {}) },
-            landRetryMs: 0,
-            requestPollMs,
-          }
-        : {}),
-      ...(pid ? { pid } : {}),
-      ...(unseenMs === undefined ? {} : { unseenMs }),
-      reviewer: {
-        claude: () => Promise.resolve(reviewer.script),
-        folders: () => Promise.resolve(folders),
-      },
-    });
-    runners.push(made);
-    return made;
-  };
-  return {
-    git,
-    where,
-    hive,
-    service,
-    fake,
-    reviewer,
-    copies: join(cache, 'worktrees', git.id, 'hive-review'),
-    now,
-    queue,
-    ...(merges ? { merges } : {}),
-    runner,
-    async turn(on, made) {
-      await hive.set(on);
-      made?.switched(on);
-    },
-    async start(branch, more = {}) {
-      const { workspace } = await service.start({
-        branch,
-        planFirst: more.planFirst ?? false,
-        ...(more.kind
-          ? { kind: more.kind, title: branch, parts: { question: 'Why?' } }
-          : { brief: `Write ${branch}.` }),
-      });
-      return workspace.worktree.path;
-    },
-  };
-}
-
-/** A bare `origin` with `main` pushed and tracked. */
-function origin(repo: TestRepo): string {
-  const remote = tempDir();
-  folders.push(remote);
-  repo.git('init', '--quiet', '--bare', remote);
-  repo.git('remote', 'add', 'origin', remote);
-  repo.git('push', '--quiet', '-u', 'origin', 'main');
-  return remote;
-}
-
-/** Looks, waits for what the look started and for the merge queue, until `done` holds. */
-async function settle(
-  runner: HiveRunner,
-  s: Setup,
-  done: () => Promise<boolean>,
-  what: string,
-): Promise<void> {
-  for (let i = 0; i < 40; i++) {
-    await runner.tick();
-    await runner.idle();
-    await s.merges?.idle();
-    if (await done()) return;
-  }
-  const record = JSON.stringify(
-    (await readHives(s.where)).map((r) => [r.branch, r.step, r.note, r.landings?.at(-1)]),
-  );
-  throw new Error(`did not settle: ${what}: ${record}`);
-}
-
-/** The branch's last verdict, as Symbiote keeps it in the person's review file. */
-async function lastVerdict(s: Setup, branch: string) {
-  const file = await readReview(reviewPath(s.where.dir, branch, s.where.reviewer));
-  return file?.verdicts.at(-1);
-}
-
-const stepOf = async (s: Setup, branch: string) => (await readHive(s.where, branch))?.step;
-
-const events = (where: ReviewPlace, branch: string) =>
-  existsSync(hiveEventsPath(where, branch))
-    ? readFileSync(hiveEventsPath(where, branch), 'utf8')
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => (JSON.parse(line) as { kind: string }).kind)
-    : [];
+import {
+  alive,
+  cache,
+  copiesLeft,
+  counted,
+  events,
+  folders,
+  gitIn,
+  HOOK,
+  inQueue,
+  lastVerdict,
+  ONE_FINDING,
+  ONE_TEST,
+  origin,
+  prompts,
+  repository,
+  runsOf,
+  setChecks,
+  settle,
+  type Setup,
+  setup,
+  stepOf,
+  until,
+} from './hive-harness.js';
 
 describe('Hive, on', () => {
   it('drives a workspace from its first turn to landing asked, then landed once merged', async () => {
@@ -885,20 +420,6 @@ describe('Hive off, on again, a killed runner', () => {
   });
 });
 
-/** A test the fake reviewer writes: it fails, naming itself, while one.txt does not say one. */
-const ONE_TEST =
-  'grep -qx one one.txt && echo "PASS one says one" || { echo "FAIL one says one"; exit 1; }\n';
-const ONE_FINDING = {
-  defect: 'one.txt says uno, not one',
-  test: 'one says one',
-  command: 'sh test/one.test.sh',
-  files: ['test/one.test.sh'],
-};
-
-/** The reviews' copies left in Symbiote's cache: none once a review ended. */
-const copiesLeft = (copies: string) =>
-  existsSync(copies) ? readdirSync(copies, { recursive: true }) : [];
-
 describe("Hive's running reviewer (HV3)", () => {
   it('a defect proven by a failing test reaches the writer; its fix passes the next review; landing asked', async () => {
     const repo = repository(['test -f one.txt']);
@@ -1048,8 +569,8 @@ describe("Hive's running reviewer (HV3)", () => {
     expect(review?.verdict).toBe('changes');
     expect(review?.findings.map((f) => [f.defect, f.kept, f.unproven, f.why])).toEqual([
       ['a', false, undefined, "its test passed on Symbiote's rerun"],
-      ['b', false, true, 'its command failed, but its output does not name "named"'],
-      ['c', false, true, 'its command could not run (exit 127)'],
+      ['b', false, true, expect.stringContaining('failed, but its output does not name "named"')],
+      ['c', false, true, expect.stringContaining('its command could not run (exit 127)')],
       ['d', false, true, 'test/missing.sh is not there'],
       ['e', false, true, '../out.sh is not a path in the repository'],
     ]);
@@ -1059,7 +580,7 @@ describe("Hive's running reviewer (HV3)", () => {
     });
     const text = s.fake.resume.mock.calls.at(-1)?.[0].text ?? '';
     expect(text).toContain('proved no defect with failing tests');
-    expect(text).toContain('Symbiote could not run the tests of these');
+    expect(text).toContain('The tests of these gave no answer');
     expect(text).toContain('1. b\n');
     expect(text).toContain('Not proven: its command could not run (exit 127)');
     expect(text).not.toContain('it is fine');
@@ -1104,7 +625,7 @@ describe("Hive's running reviewer (HV3)", () => {
     const stuck = await readHive(s.where, 'feature/unproven');
     expect(stuck).toMatchObject({ step: 'stuck', round: 3 });
     expect(stuck?.note).toBe(
-      'the reviewer still reports a defect whose test Symbiote could not run: one.txt says uno, not one',
+      'the reviewer still reports a defect that is not proven: one.txt says uno, not one',
     );
     expect(stuck?.reviews.map((r) => r.verdict)).toEqual(['changes', 'changes', 'changes']);
   });
@@ -1919,30 +1440,6 @@ describe("Hive's live progress", () => {
   });
 });
 
-/** A check that counts its runs in `file`. */
-const counted = (file: string) => `echo run >> '${file}'`;
-const runsOf = (file: string) =>
-  existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).length : 0;
-
-/** `branch` in the merge queue at `state` (decision 717). */
-const inQueue = (branch: string, head: string, state: MergeEntry['state']): MergeEntry => ({
-  id: 'm1',
-  branch,
-  head,
-  into: 'main',
-  title: `Merge ${branch}`,
-  state,
-  queued: '2026-10-31T10:00:00.000Z',
-  updated: '2026-10-31T10:00:00.000Z',
-});
-
-/** The prompts the writer's sessions recorded, with their session. */
-const prompts = async (where: ReviewPlace, branch: string) =>
-  (await readThreadEnd(symbioteFolder(where), branch)).flatMap((e) =>
-    e.kind === 'prompt' ? [{ session: e.session, text: e.text }] : [],
-  );
-
-// fix/hive-runner-flaws: three flaws seen in real records on 2026-10-31.
 describe('A check that passed is not run again on its commit (decision 716)', () => {
   it("the person's message at landing on an unchanged tip reaches the writer; the check and review are not run again", async () => {
     const runs = join(cache, 'runs.txt');
@@ -2034,7 +1531,8 @@ describe('A check that passed is not run again on its commit (decision 716)', ()
     await runner.tick();
     await runner.idle();
     expect(await readHive(s.where, 'feature/flaky')).toMatchObject({ step: 'landing', round: 2 });
-    expect(runsOf(runs)).toBe(2);
+    // Two tries of the check that failed (decision 1360), one of the check that passed.
+    expect(runsOf(runs)).toBe(3);
   });
 });
 
@@ -2184,7 +1682,7 @@ describe('A branch being landed: queued or merged (decision 717)', () => {
   });
 });
 
-describe('A turn Hive cannot see (decisions 718–720)', () => {
+describe("A session still ending when Hive's message comes (decision 720)", () => {
   it("a session still ending when Hive's message comes: Symbiote waits for it, and the message reaches it, not a copy", async () => {
     const repo = repository(['test -f fixed.txt']);
     const s = await setup(repo);
@@ -2228,114 +1726,6 @@ describe('A turn Hive cannot see (decisions 718–720)', () => {
     await runner.tick();
     expect((await readHive(s.where, 'feature/slow'))?.message?.sent).toBe(true);
     expect(s.fake.listed).toHaveLength(1);
-  });
-
-  it('no prompt recorded after its message: Hive stops with a note, not left waiting (the honeycomb workspace)', async () => {
-    const repo = repository(['test -f fixed.txt']);
-    const s = await setup(repo);
-    await s.turn(true);
-    const worktree = await s.start('feature/deaf');
-    const runner = s.runner({ unseenMs: 30_000 });
-    await s.fake.endTurn(worktree, { files: { 'a.txt': 'a\n' } });
-    // From here on its hooks record nothing.
-    s.fake.deafen();
-    await runner.tick();
-    await runner.idle();
-    const taken = await readHive(s.where, 'feature/deaf');
-    // Its session took the message, but no prompt was recorded: taken, not sent.
-    expect(taken).toMatchObject({ step: 'writing', round: 2, message: { key: 'hive.check' } });
-    expect(taken?.message?.taken).toBeDefined();
-    expect(taken?.message?.sent).toBeUndefined();
-    // The writer works on unseen, commits and finishes: Hive waits out its delay, then stops.
-    await s.fake.endTurn(worktree, { files: { 'fixed.txt': 'yes\n' } });
-    await runner.tick();
-    expect((await readHive(s.where, 'feature/deaf'))?.step).toBe('writing');
-    for (let i = 0; i < 60; i++) {
-      if ((await readHive(s.where, 'feature/deaf'))?.step !== 'writing') break;
-      await runner.tick();
-    }
-    const stuck = await readHive(s.where, 'feature/deaf');
-    expect(stuck).toMatchObject({ step: 'stuck', round: 2 });
-    expect(stuck?.note).toMatch(
-      /^the writer's turn cannot be seen: no prompt recorded after Hive's message at \d\d:\d\d UTC$/,
-    );
-    expect(stuck?.checks).toHaveLength(1);
-    expect((await s.service.list()).workspaces[0]?.hive).toMatchObject({
-      step: 'stuck',
-      note: stuck?.note,
-    });
-    expect(events(s.where, 'feature/deaf').slice(-3)).toEqual(['message', 'taken', 'stuck']);
-  });
-
-  it("a copy Claude Code starts in its session's place is noticed at once, by its ID", async () => {
-    const repo = repository(['test -f fixed.txt']);
-    const s = await setup(repo);
-    await s.turn(true);
-    const worktree = await s.start('feature/copied');
-    const runner = s.runner();
-    s.fake.copies();
-    await s.fake.endTurn(worktree, { files: { 'a.txt': 'a\n' } });
-    await runner.tick();
-    await runner.idle();
-    const stuck = await readHive(s.where, 'feature/copied');
-    expect(stuck).toMatchObject({ step: 'stuck', round: 2 });
-    expect(stuck?.note).toMatch(
-      /^the writer's turn cannot be seen: no prompt recorded after Hive's message at \d\d:\d\d UTC \(Claude Code took it into a copy of its session, s2, whose hooks record nothing\)$/,
-    );
-    // Hive leaves the copy be: it does not stop the writer.
-    expect(s.fake.stop).toHaveBeenCalledTimes(1);
-  });
-
-  it('a first turn whose hooks record nothing: noticed once its session works or ends, not while its card says it failed', async () => {
-    const repo = repository(['true']);
-    const s = await setup(repo);
-    await s.turn(true);
-    s.fake.deafen();
-    await s.start('feature/silent');
-    const runner = s.runner({ unseenMs: 10_000 });
-    const session = s.fake.listed[0] as AgentSession;
-    // Its agent failed: not a turn Hive cannot see; HV4 starts it again, once (decision 773).
-    Object.assign(session, { state: 'failed' });
-    delete session.status;
-    for (let i = 0; i < 20; i++) s.now();
-    await runner.tick();
-    expect(await readHive(s.where, 'feature/silent')).toMatchObject({
-      step: 'writing',
-      restarted: 1,
-    });
-    // The new session at work with nothing recorded since: past the delay (the clock moves a
-    // second at each read), a turn Hive cannot see.
-    for (let i = 0; i < 20; i++) s.now();
-    await runner.tick();
-    const stuck = await readHive(s.where, 'feature/silent');
-    expect(stuck).toMatchObject({ step: 'stuck', round: 1 });
-    expect(stuck?.note).toMatch(
-      /^the writer's turn cannot be seen: no prompt recorded since its turn began at \d\d:\d\d UTC$/,
-    );
-  });
-
-  it('a record an older runner marked sent, with no prompt after it, is noticed too', async () => {
-    const repo = repository(['true']);
-    const s = await setup(repo);
-    await s.turn(true);
-    const worktree = await s.start('feature/old');
-    await s.fake.endTurn(worktree, { files: { 'o.txt': 'o\n' } });
-    const record = await readHive(s.where, 'feature/old');
-    if (!record) throw new Error('no record');
-    const since = s.now().toISOString();
-    await writeHive(s.where, {
-      ...record,
-      round: 2,
-      since,
-      message: { key: 'hive.review', text: 'Fix the defects.', at: since, sent: true },
-    });
-    const runner = s.runner({ unseenMs: 10_000 });
-    for (let i = 0; i < 30; i++) {
-      if ((await readHive(s.where, 'feature/old'))?.step !== 'writing') break;
-      await runner.tick();
-    }
-    expect(await readHive(s.where, 'feature/old')).toMatchObject({ step: 'stuck', round: 2 });
-    expect(s.fake.resume).not.toHaveBeenCalled();
   });
 });
 
@@ -2446,9 +1836,10 @@ describe('Hive lands on its own (HV4, decisions 767–770)', () => {
   });
 
   it("the merge's check fails: the writer is told; answered not its branch's, the same commit lands", async () => {
-    const flag = join(cache, 'flaky-once');
+    // Its first landing's two tries fail (decision 1368), its second landing passes.
+    const runs = join(cache, 'flaky-twice');
     const repo = repository([
-      `case "$PWD" in */merge) test -f ${flag} || { touch ${flag}; echo flaky e2e; exit 1; };; esac`,
+      `case "$PWD" in */merge) ${counted(runs)}; test "$(wc -l < '${runs}')" -gt 2 || { echo flaky e2e; exit 1; };; esac`,
     ]);
     const s = await setup(repo, { land: true });
     await s.turn(true);
@@ -2466,7 +1857,7 @@ describe('Hive lands on its own (HV4, decisions 767–770)', () => {
     expect(text).toContain('flaky e2e');
     expect((await readHive(s.where, 'feature/four'))?.landings?.[0]).toMatchObject({
       outcome: 'check-failed',
-      failed: expect.stringContaining('flaky-once') as unknown,
+      failed: expect.stringContaining('flaky-twice') as unknown,
     });
     const checks = (await readHive(s.where, 'feature/four'))?.checks.length;
     // "Not my branch's": no change.
@@ -2916,6 +2307,7 @@ describe('Hive off = main', () => {
     const s = await setup(repo);
     // The same start by a service that knows nothing of Hive, as on main.
     const plain = workspaces(s.git, cache, {
+      settleMs: 0,
       claude: () => Promise.resolve(s.fake.claude),
       now: () => new Date('2026-10-31T09:00:00.000Z'),
       env: { PATH: '/usr/bin' },

@@ -1,6 +1,11 @@
 // Hive's writing step (HV2): the writer started, answered, restarted; its turn's end read.
-import { type AgentStateName, worktreeStatus, type WorkspaceSummary } from '@symbiote/core';
-import { HIVE_DECIDES, type HiveFile } from './hive-record.js';
+import {
+  type AgentStateName,
+  type ThreadEntry,
+  worktreeStatus,
+  type WorkspaceSummary,
+} from '@symbiote/core';
+import { HIVE_DECIDES, openIn, type HiveFile } from './hive-record.js';
 import type { ReviewPlace } from './reviews.js';
 import type { HiveContext } from './hive-context.js';
 import { type HiveRoundSteps, plural, arrived } from './hive-round.js';
@@ -67,7 +72,9 @@ export function hiveWriting(
     queue,
     save,
     seen,
+    sendAgain,
     stamp,
+    stop,
     turnOf,
     unseen,
     checking,
@@ -85,7 +92,9 @@ export function hiveWriting(
     | 'queue'
     | 'save'
     | 'seen'
+    | 'sendAgain'
     | 'stamp'
+    | 'stop'
     | 'turnOf'
     | 'unseen'
   > &
@@ -117,9 +126,12 @@ export function hiveWriting(
     try {
       await workspaces.startAgent(record.branch);
     } catch (error) {
-      const note = `its agent could not be started: ${(error as Error).message}`;
-      await moveTo(where, next, { step: 'stuck', note }, 'stuck', { note, stop: 'failed' });
-      return;
+      return stop(
+        where,
+        next,
+        'failed',
+        `its agent could not be started: ${(error as Error).message}`,
+      );
     }
     await event(where, record.branch, 'writer-started');
   }
@@ -136,11 +148,7 @@ export function hiveWriting(
     const decided = (record.decided ?? 0) + 1;
     if (decided > HIVE_DECIDES) {
       const note = `the writer asked for the person ${decided} times: no one answers in Hive mode`;
-      const stuck: HiveFile = { ...record, step: 'stuck', since: stamp(), note };
-      delete stuck.message;
-      await save(where, stuck);
-      await event(where, record.branch, 'stuck', { note, stop: 'asked' });
-      return;
+      return stop(where, record, 'asked', note);
     }
     const next = await queue(
       where,
@@ -160,25 +168,67 @@ export function hiveWriting(
   ): Promise<void> {
     const why = summary.agent.error?.split('\n')[0];
     if ((record.restarted ?? 0) >= 1) {
-      const note = `its agent failed twice${why ? `: ${why}` : ''}`;
-      const stuck: HiveFile = { ...record, step: 'stuck', since: stamp(), note };
-      delete stuck.message;
-      await save(where, stuck);
-      await event(where, record.branch, 'stuck', { note, stop: 'failed' });
-      return;
+      return stop(where, record, 'failed', `its agent failed twice${why ? `: ${why}` : ''}`);
     }
     const gated = await paced(where, record);
     if (!gated) return;
-    const next: HiveFile = { ...gated, restarted: (gated.restarted ?? 0) + 1, since: stamp() };
+    // What it was asked is in its new start (decision 1366): it is no message of its own now.
+    const open = openIn(gated);
+    const next: HiveFile = {
+      ...gated,
+      restarted: (gated.restarted ?? 0) + 1,
+      since: stamp(),
+      ...(open ? { open } : {}),
+    };
     delete next.message;
     await save(where, next);
     await event(where, record.branch, 'restarted', { ...(why ? { why } : {}) });
     try {
       await workspaces.startAgent(record.branch);
     } catch (error) {
-      const note = `its agent could not be started again: ${(error as Error).message}`;
-      await moveTo(where, next, { step: 'stuck', note }, 'stuck', { note, stop: 'failed' });
+      const why = (error as Error).message;
+      await stop(where, next, 'failed', `its agent could not be started again: ${why}`);
     }
+  }
+
+  /** Since when a writer whose turn nobody recorded is at rest, by its branch (decision 1364). */
+  const resting = new Map<string, { turn: string; since: number }>();
+
+  /**
+   * A turn nobody recorded (decisions 719, 1364): no prompt since the step began, so its end is not
+   * in the thread. Watched while its agent works; once that has rested for `unseenMs`, git says what
+   * the turn did, and it goes on as after any other. Nothing done: what it was asked is sent once
+   * more, or its start made once more; then Hive stops.
+   */
+  async function unrecorded(
+    where: ReviewPlace,
+    record: HiveFile,
+    { summary, thread }: { summary: WorkspaceSummary; thread: ThreadEntry[] },
+  ): Promise<void> {
+    const { branch, message } = record;
+    const { state } = summary.agent;
+    // An agent that never started, failed or was stopped says so on its card.
+    if (!SESSION_STATES.has(state) || state === 'working') return void resting.delete(branch);
+    // An older runner's `sent` (before 718) proved nothing: its time counts all the same.
+    const turn = message ? (message.taken ?? message.at) : record.since;
+    const at = now().getTime();
+    const rest = resting.get(branch);
+    const since = rest?.turn === turn ? rest.since : at;
+    resting.set(branch, { turn, since });
+    if (at - Math.max(since, Date.parse(turn)) < unseenMs) return;
+    resting.delete(branch);
+    // What it names it waits for. Naming nothing, it is a turn's end as often: no report says which.
+    if (summary.agent.waitingFor) return answer(where, record, 'hive.decide');
+    // The person's Esc: theirs to go on from, as in a turn Hive sees.
+    if (summary.agent.interrupted) return;
+    const known = [record.checks.at(-1)?.at, record.checked];
+    const committed = summary.ahead > 0 && !!summary.tip && !known.includes(summary.tip);
+    if (committed || (summary.worktree.changed ?? 0) > 0) {
+      return turnOver(where, record, summary, thread, { unseen: true });
+    }
+    if (message && !message.again) return sendAgain(where, record, message);
+    if (!message && !record.restarted) return restart(where, record, summary);
+    return unseen(where, record);
   }
 
   /** The writer's turn (decision 653). */
@@ -205,35 +255,39 @@ export function hiveWriting(
     if (message?.taken && !message.sent && arrived(turn.thread, message)) {
       record = await seen(where, record, message);
     }
-    if (!turn.prompt || turn.prompt.at < record.since) {
-      // No prompt since the step began: no turn of it can end where Hive sees it (decision 719),
-      // while a session works or has finished. An agent that never started, failed or was stopped
-      // says so on its card. An older runner's `sent` (before 718) proved nothing: its time counts.
-      const from = message ? (message.taken ?? message.at) : record.since;
-      const live = SESSION_STATES.has(summary.agent.state);
-      if (live && (message?.copy || now().getTime() - Date.parse(from) >= unseenMs)) {
-        return unseen(where, record);
-      }
-      return;
-    }
+    if (!turn.prompt || turn.prompt.at < record.since) return unrecorded(where, record, turn);
+    resting.delete(record.branch);
     if (state === 'plan-ready') return answer(where, record, 'hive.plan');
     if (asks(summary.agent)) return answer(where, record, 'hive.decide');
-    if (!turn.ended) return;
-    await event(where, record.branch, 'turn-ended', { round: record.round });
+    if (turn.ended) return turnOver(where, record, summary, turn.thread);
+  }
+
+  /**
+   * A turn that ended, as its report says; `unseen`, as only its agent at rest and git do. What it
+   * left decides the step: work not committed or no commit is a round, a commit is checked.
+   */
+  async function turnOver(
+    where: ReviewPlace,
+    given: HiveFile,
+    summary: WorkspaceSummary,
+    thread: ThreadEntry[],
+    { unseen = false }: { unseen?: boolean } = {},
+  ): Promise<void> {
+    let record = given;
+    await event(where, record.branch, 'turn-ended', {
+      round: record.round,
+      ...(unseen ? { unseen: true } : {}),
+    });
     // An issue's writer the sandbox refused a host: stopped, never the host allowed (1064).
     if (summary.issue) {
       const refused = await refusedSince(where, record.branch, record.since);
       if (refused.length > 0) {
         const note = `Claude Code's sandbox refused ${refused.join(', ')}: add it to hive.sandbox.allowedDomains in Settings → Hive if the writer needs it, then start the agent again`;
-        return void (await moveTo(where, record, { step: 'stuck', note }, 'stuck', {
-          note,
-          stop: 'sandbox',
-          refused,
-        }));
+        return stop(where, record, 'sandbox', note, { data: { refused } });
       }
     }
     // Claude Code wrote its count of the session at the turn's end (HV5): kept for the Review tab.
-    if (pacing) record = await noteSpent(where, record, await pacing.writer(turn.thread));
+    if (pacing) record = await noteSpent(where, record, await pacing.writer(thread));
     const changed = summary.worktree.changed ?? 0;
     if (changed > 0) {
       const files = await worktreeStatus(summary.worktree.path).catch(() => []);
@@ -260,7 +314,8 @@ export function hiveWriting(
         (rounds) => `${plural(rounds, 'turn')} ended with no commit`,
       );
     }
-    const next = await moveTo(where, record, { step: 'checking' }, null);
+    // Its turn ended with work: what was open is the check's and the reviewer's to say again.
+    const next = await moveTo(where, record, { step: 'checking', open: undefined }, null);
     return checking(where, next, summary);
   }
 
