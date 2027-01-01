@@ -47,9 +47,17 @@ const record = () =>
   ) as {
     step: string;
     round: number;
-    reviews: { verdict: string }[];
+    reviews: { verdict: string; log?: string }[];
     message?: { sent?: true };
   };
+/** What the first review's log says. */
+const reviewLog = () => {
+  const log = `${record().reviews[0]?.log}.jsonl`;
+  return readFileSync(
+    join(symbiote.repo, 'symbiote', 'hive', 'feature', 'one', 'logs', log),
+    'utf8',
+  );
+};
 
 /** A repository whose check passes once `one.txt` is there. */
 const serveChecked = async () => {
@@ -122,8 +130,10 @@ test('a defect proven by a failing test goes to the writer; its fix is approved;
   expect(sent()[0]).toContain('FAIL one says one');
   const [review] = symbiote.reviewCalls();
   expect(review?.input).toContain('one.txt says one.');
-  // In the workspace's own folder, where its test was never left.
-  expect(review?.cwd).toBe(symbiote.folder(BRANCH));
+  // In the workspace's own folder, where its test was never left. A machine that refuses a layer over
+  // it, as GitHub's do, has the review in a copy, and its log says why.
+  if (review?.cwd !== symbiote.folder(BRANCH))
+    expect(reviewLog()).toContain('In a copy of the workspace’s folder: ');
   expect(existsSync(join(symbiote.folder(BRANCH), 'one.test.sh'))).toBe(false);
   await expect(card(page).locator('.ws-row-state')).toContainText('round 2');
 
