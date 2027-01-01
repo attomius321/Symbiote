@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/fix-hive-night-problems.md)
 
-**Status:** built 2026-12-31, on branch `fix/hive-night-problems` (from `main` at `722aa22f`); not merged.
+**Status:** merged into `main` on 2027-01-01; built 2026-12-31, on branch `fix/hive-night-problems` (from `main` at `722aa22f`).
 
 **Problem** (the person: "i want you to loop it, and solve each one"). Alpha Ceph drove another
 project through a night of Hive mode and wrote down what went wrong. Hive's records and logs of that
@@ -198,7 +198,7 @@ A clean-up goes without a Confirm where nothing can be lost, read in git as it g
 | 1367 | And when it keeps failing? | **After the fifth failure Hive stops, kind `check`: its check fails with nothing changed** | It says to the person that the machine is to be looked at, not the change |
 | 1368 | A landing's check that fails on a commit it failed on before? (narrows 769) | **The second try of 1360; the next landing waits as 1365; no merge is counted** | The two merges were spent on a Docker that hung |
 | 1369 | What of what a check leaves running? | **Stopped at the check's end where it runs in the check's folder, by a mark in its environment, `SYMBIOTE_CHECK_RUN`; a killed Symbiote's check too (Linux)** | A server left on its port made the next check fail |
-| 1370 | How often may Alpha Ceph start a stopped agent again at once? (replaces 1124's once for each kind of stop) | **As often for each kind of stop as `hive.restarts` says; past it, and always at 0, its Confirm names the setting** | The second lost turn of the night waited for the person |
+| 1370 | How often may Alpha Ceph start a stopped agent again at once? (replaces 1124's once for each kind of stop) *(partly superseded by 1395 of NU12)* | **As often for each kind of stop as `hive.restarts` says; past it, and always at 0, its Confirm names the setting** | The second lost turn of the night waited for the person |
 | 1371 | What do Symbiote's tools say of a workspace that Hive drives? (extends 1127, 1155) | **Hive's step and round, a stop's kind, note and time, what runs, the last check and review; `workspace` also every review in counts, the last findings and what was open** | They gave the agent's state alone, and Hive stops while the agent is at rest |
 | 1372 | And a stop that falls between two `wait`s? (amends 364's `wait`) | **It is news until Nucleus's conversation was told of it, by `wait` or by a tool that lists it, and the next `wait` answers at once. A writer's turns and a merge's steps are no news** | `wait` compared the states at its start with those after |
 | 1373 | And while no `wait` runs? (364 and 907 hold; `wait` takes up to 25 minutes for Alpha Ceph, not 10) | **A Stop hook in Alpha Ceph's settings asks `symbiote view` at each turn's end. The turn goes on, once for each `wait` that is missing, with the words to call it. An error, or 3 s without an answer, lets it end** | Symbiote starts no turn of an agent's. On the real Claude Code a stop then started the next turn within 1.5 s |

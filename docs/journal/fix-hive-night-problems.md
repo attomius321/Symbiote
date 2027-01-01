@@ -104,3 +104,5 @@ each on a branch of its own that is merged into this one.
 - With `check`: a review by Opus of a large project with a database, a command that the reviewer leaves
   in the background, Podman, and a container that needs a GPU. Nor anything of this on a Mac.
 - To Check's 14 browser tests: they need Chromium 1255, which this machine does not have.
+
+Merged into main (2027-01-01).

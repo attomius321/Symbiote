@@ -74,3 +74,5 @@ Hive's way only in an emergency or when asked. One switch puts the limits back. 
   A trial with a hook that allows every call was refused by the safety check of the session that
   built this, and was not done another way. No part of the design answers "allow" to everything.
 - A model without `auto` mode, and anything of this on macOS, on Windows or on Codex.
+
+Merged into main (2027-01-01).

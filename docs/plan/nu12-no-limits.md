@@ -2,8 +2,8 @@
 
 [Index](../PLAN.md) · [Journal](../journal/nu12-no-limits.md)
 
-**Status:** ready for review 2026-12-31, on branch `milestone/nu12-no-limits` (from
-`fix/hive-night-problems` at `8d6fe0d3`, whose limits it changes).
+**Status:** merged into `main` on 2027-01-01 (built 2026-12-31), on branch
+`milestone/nu12-no-limits` (from `fix/hive-night-problems` at `8d6fe0d3`, whose limits it changes).
 
 **Problem** (the person: "I want to remove any restriction from Alpha Ceph. He is the god, the
 interpretation of me. He should be able to do anything..only in case of emergencies. Including
