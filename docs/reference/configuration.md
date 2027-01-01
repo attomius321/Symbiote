@@ -297,7 +297,8 @@ other agent, no permission choice and no **Plan first**, and Nucleus's starts ar
    the test and makes it pass, or says in one line why it is wrong. That is the next round too.
 5. **After its rounds**, 5 unless `hive.rounds` says otherwise, Hive stops, and the workspace's
    page says why. It names each reported defect that is not proven. A check that fails in the last
-   round [runs once more first](#a-check-that-fails-with-nothing-changed), 10 minutes later.
+   round [runs once more](#a-check-that-fails-with-nothing-changed) 10 minutes later, before Hive
+   stops.
 6. **A check that passed and a review that found nothing land it.** Hive approves that commit in
    your review file, marked as Hive's (`"via": "hive"`, shown as **Approved by Hive**), and queues
    it in the merge queue, into the branch the workspace started from. The queue brings that
@@ -314,10 +315,10 @@ in (no merger agent for Hive's merges), the check failing on the merge, or a fas
 branch moved past. Hive takes its merge out of the queue, so other merges go on, and asks the
 agent to merge that branch into its own and fix it, or to say why its branch does not cause it
 (a flaky test, say): then the same commit lands again, with only the merge's check run again. The
-rounds start again. After 2 such merges, a third failure stops the workspace, with why. If that
-failure is the merge's check, Hive lands the same commit once more first, 10 minutes later. A branch
-that has diverged from its remote stops it at once: Hive never forces or rebases. A command that
-fails on the merge runs once more too, before it counts.
+rounds start again. After 2 such merges, a third failure stops the workspace, with why. If the check
+on the merge is what failed, Hive tries the same commit once more 10 minutes later, before it stops.
+A branch that has diverged from its remote stops it at once: Hive never forces or rebases. A command
+that fails on the merge runs once more too, before it counts.
 
 **Your checkout.** Where the branch it lands in is checked out (your main checkout, usually),
 landing fast-forwards it there, as **Merge into** does. If your uncommitted changes are in the way,
@@ -411,10 +412,10 @@ rules below apply when a check fails again on such a commit. They take no round:
 The check on a merge follows the same rules: Hive waits, then lands the same commit again. It counts
 no merge for that.
 
-**In the last round** no round is left to ask the agent in, so Hive tries again by itself. The check
-waits 10 minutes and runs once more. If it passes, the workspace goes on. If it fails, Hive stops:
-"the check failed in round 5 of 5, and once more after a wait". If you raise `hive.rounds` during the
-wait, the check runs at once, and a failure goes to the agent.
+**In the last round** Hive cannot send the failure to the agent, because that would start another
+round. Hive waits 10 minutes instead and runs the check once more. If the check passes, the workspace
+goes on. If it fails again, Hive stops: "the check failed in round 5 of 5, and once more after a wait".
+If you raise `hive.rounds` during the wait, the check runs at once, and a failure goes to the agent.
 
 **What a check leaves running is stopped** when its command ends: a server it started in the
 background would hold its port against the next check. Symbiote stops a process only when its
