@@ -46,14 +46,22 @@ lines, one new test made others fail at random, and GitHub skipped 28 tests. Dec
   or the desktop app, ran on the final one.
 - On GitHub, at `2fe9b24a`, the Node 24 job ran all 5,734 unit tests and skipped none, in 424 s (336 s
   before). The Node 22 job ran 5,706 and skipped 28, as it is meant to.
-- On GitHub, at `7343832c`, the unit tests passed in all three jobs. Of the browser tests one failed, which
-  this branch has no part in (below).
+- On GitHub the unit tests passed in all three jobs, at `7343832c` and at `3042e2d8`. In each of those two
+  runs one browser test failed, another one each time. This branch has no part in either (below).
 
-**Found, not fixed here**: `look.spec.ts` "a background picked as the page is left is on the next page"
-fails at random, on `main` too. [The fix of 23 December](fix-look-kept-on-leave.md) left a case open. The
-pick and the next page are two requests of the same moment, and the page can reach the server first. On
-two cores the page came first for 16 of 150 picks, by 0.3 to 52 ms, and just those 16 pages showed the
-background before. An order kept in the server cannot help there. The pick itself is always kept.
+**Found, not fixed here**: two browser tests that fail at random.
+
+- **The viewer's `look.spec.ts`, "a background picked as the page is left is on the next page"**, on `main`
+  too. [The fix of 23 December](fix-look-kept-on-leave.md) left a case open. The pick and the next page are
+  two requests of the same moment, and the page can reach the server first. On two cores it did for 16 of
+  150 picks, by 0.3 to 52 ms. Just those 16 pages showed the background before. An order kept in the server
+  cannot help there. The pick itself is always kept.
+- **The projects window's `look.spec.ts`, "a look chosen in a Symbiote is the window’s…"**, once on GitHub.
+  Its checks passed, then its clean-up, which stops four servers, used up the 60 s. The cause is not known.
+  No clean-up hung here in 180 runs of the test, 131 of them on one core. Two of those 131 failed another
+  way: under that load the window had dropped a tab's page. Both kinds of server were also stopped 1,285
+  times at a random moment of a page's load, and the slowest took 362 ms. None of the rules changed on this
+  branch ran in that test.
 
 Not verified: a night with real agents. It is not known either how often a fault of the machine's falls in
 a last round. Of the 13 failed checks on record here two did, both on a commit that had failed before.
