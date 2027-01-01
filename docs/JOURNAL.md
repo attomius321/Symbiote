@@ -562,3 +562,4 @@ merge commit.
 - 2026-12-31 [Fix: Hive's reviewer works in the workspace's own folder, and "could not run" is not "no defect"](journal/fix-hive-review-in-place.md)
 - 2026-12-31 [Fix: a night in Hive mode stops only for what needs a person](journal/fix-hive-night-problems.md)
 - 2026-12-31 [NU12 — Alpha Ceph without limits](journal/nu12-no-limits.md)
+- 2027-01-01 [Fix — four tests that failed on GitHub and passed here](journal/fix-github-checks.md)
