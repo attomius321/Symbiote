@@ -1,7 +1,8 @@
 # The merger
 
 [Index](../PLAN.md) · [Its decisions](../decisions.md#the-merger) · Checked against the code on
-2026-11-15, what the app shows on 2026-12-22, a check's second try and its end on 2026-12-31
+2026-11-15, what the app shows on 2026-12-22, a check's second try and its end on 2026-12-31,
+a landing with no merge left to send back on 2027-01-01
 
 This page says how Symbiote's merger works today. Read it before you change the merger. The plans
 listed in the index under "The merger" say why each part was built, as it was decided then. If a
@@ -96,7 +97,9 @@ An entry Hive queues has `by: 'hive'` (HV4). Every other entry is merged as abov
   1368). One that was ended for its time does not run again. If the merge of a commit fails its
   check again and the agent changed nothing, Hive queues that commit again after 10, 20, then 40
   minutes. Such a failure does not count towards the two merges that Hive sends back. After the
-  fifth, Hive stops the workspace (`packages/cli/src/hive-check-again.ts`).
+  fifth, Hive stops the workspace (`packages/cli/src/hive-check-again.ts`). Once both are sent back,
+  nobody is left to ask about the next commit whose merge fails its check. Hive queues that commit
+  once more after 10 minutes, and stops the workspace if it fails again (1405).
 - **Landed**: the target is pushed whatever `merge.push` says, as a network run (ssh in batch
   mode, 120 s), never forced. The entry reads `landed` only once the push has answered: `landed`
   and `pushed` are one write, and a refused push is in `pushed` with git's words. Until then it
@@ -275,7 +278,7 @@ when a later decision or a fix changed it.
 | 743 | In this repository, `docs/JOURNAL.md` merges as a union (`.gitattributes`), so it no longer conflicts | AR2 |
 | 767 | In Hive mode, Hive approves (`via: "hive"`) and queues the commit it checked and reviewed, into the branch the workspace started from; no Land | [HV4](../plan/hv4-autonomous-landing.md) |
 | 768 | Hive's merges: the target brought up to its remote first, diverged stops it; pushed after landing whatever `merge.push` | HV4 |
-| 769 | Hive's merges: no merger agent; a conflict or a failed check goes to the workspace's agent, twice at most | HV4, narrowed by 1368 |
+| 769 | Hive's merges: no merger agent; a conflict or a failed check goes to the workspace's agent, twice at most | HV4, narrowed by 1368 and 1405 |
 | 770 | Hive's merge refused by the person's checkout: Land again each minute | HV4 |
 | 788 | `hive.lands`: the merge queue (the default) or a pull or merge request; with a request, no queue entry and no push of the start branch | [HV8](../plan/hv8-hive-pull-requests.md) |
 | 789 | By request, the person's merge on the forge lands it: the start branch fetched and fast-forwarded (as 770); closed stops; cannot merge goes to the agent (as 769) | HV8 |
@@ -289,6 +292,7 @@ when a later decision or a fix changed it.
 | 1088 | A Hive entry is `landed` only with its push answered: `landed` and `pushed` in one write | [the push fix](../plan/fix-queue-landing-push.md), amends 768 |
 | 1089 | Hive lands again only a `ready` its checkout refused ("was not moved"); a second landing of an entry while one runs is refused | the push fix, narrows 770 |
 | 1360, 1368 | Hive's merges: a failed command runs once more before it counts; a commit whose merge fails its check again with nothing changed waits 10, 20, then 40 minutes, counts as no merge sent back, and stops Hive at the fifth failure | [the night's fix](../plan/fix-hive-night-problems.md) |
+| 1405 | Hive's merges: once two were sent back to the agent, the next commit whose merge fails its check is queued once more after 10 minutes; a second failure stops Hive | [what the fixes left open](../plan/fix-hive-night-gaps.md), narrows 769 |
 | 1369 | What a check's command leaves running in the merge worktree is stopped at its end, by a mark in its environment (Linux) | the night's fix |
 | 1092 | A refused push at a landing by request reads the request on record first, past its poll: merged lands, closed stops as closed, open stops with the push's words | [the merged-while-pushing fix](../plan/fix-request-merged-while-pushing.md), narrows 792 |
 

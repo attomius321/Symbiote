@@ -42,7 +42,7 @@ lines, one new test made others fail at random, and GitHub skipped 28 tests. Dec
 - `pnpm check` passes on the final code: 5,721 unit tests, and 14 skipped. Those are To Check's browser
   tests, which need the Chromium that this machine lacks. `pnpm build` passes.
 - The browser tests, on Chromium 1260, since this machine lacks the 1255 they ask for: the
-  viewer's 747 and the projects window's 41 pass. The wording changed after that, and 112 that show it,
+  viewer's 731 and the projects window's 41 pass. The wording changed after that, and 112 that show it,
   or the desktop app, ran on the final one.
 - On GitHub, at `2fe9b24a`, the Node 24 job ran all 5,734 unit tests and skipped none, in 424 s (336 s
   before). The Node 22 job ran 5,706 and skipped 28, as it is meant to.
