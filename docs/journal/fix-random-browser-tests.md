@@ -67,3 +67,9 @@ Not verified:
 
 One case is left open. Another window may put the old background back within the 10 seconds. The next page here
 then shows the pick until its window gets the focus again.
+
+Merged into main (2027-01-01), after [what the night's fixes left open](fix-hive-night-gaps.md). The two
+change no code in common. GitHub had checked this branch before, and all three jobs passed: 5,706 unit
+tests in each Ubuntu job and 5,655 on macOS, 731 of the viewer's 732 browser tests, with one skipped, and
+the projects window's 41. Both branches together were checked here on Node 24 before the push: 5,733 unit
+tests pass and 14 are skipped, and all 773 browser tests pass.

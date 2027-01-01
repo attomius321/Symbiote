@@ -2,7 +2,7 @@
 
 [Index](../PLAN.md) · [Journal](../journal/fix-hive-night-gaps.md)
 
-**Status:** built 2027-01-01, on branch `fix/hive-night-gaps` (from `main` at `dce08206`); not merged.
+**Status:** merged into `main` on 2027-01-01; built 2027-01-01, on branch `fix/hive-night-gaps` (from `main` at `dce08206`).
 
 **Problem** (the person: "Can you check one more time that everything is covered (tests, lint..etc)").
 [A night of Hive mode](fix-hive-night-problems.md) had ten problems, solved the day before. A check of

@@ -49,7 +49,8 @@ lines, one new test made others fail at random, and GitHub skipped 28 tests. Dec
 - On GitHub the unit tests passed in all three jobs, at `7343832c` and at `3042e2d8`. In each of those two
   runs one browser test failed, another one each time. This branch has no part in either (below).
 
-**Found, not fixed here**: two browser tests that fail at random.
+**Found, not fixed here**: two browser tests that fail at random. [A fix of the same
+day](fix-random-browser-tests.md) mends both, and found the cause of the second.
 
 - **The viewer's `look.spec.ts`, "a background picked as the page is left is on the next page"**, on `main`
   too. [The fix of 23 December](fix-look-kept-on-leave.md) left a case open. The pick and the next page are
@@ -65,3 +66,6 @@ lines, one new test made others fail at random, and GitHub skipped 28 tests. Dec
 
 Not verified: a night with real agents. It is not known either how often a fault of the machine's falls in
 a last round. Of the 13 failed checks on record here two did, both on a commit that had failed before.
+
+Merged into main (2027-01-01), together with [the fix of both browser
+tests](fix-random-browser-tests.md).
