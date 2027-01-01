@@ -399,7 +399,7 @@ a port still taken, a full disk. The agent then says so and ends its turn with n
 rules below apply when a check fails again on such a commit. They take no round:
 
 - **Hive waits before the next check**: 10 minutes, then 20, then 40. The workspace says **Paused**,
-  which command fails, and when it runs again.
+  which command failed, and when it runs again.
 - **The agent gets the failure again only if it reads differently.** Hive compares the command and
   its last 60 lines, and ignores the numbers in them, such as times and ports.
 - **Once the check passes, the round is given back** that its first failure took.
