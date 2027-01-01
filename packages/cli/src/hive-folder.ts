@@ -375,10 +375,13 @@ export function openCopy({
     const seen = [dirname(process.execPath), await commonOf(repo)];
     const home = env.HOME ?? homedir();
     const temps = named(env.TMPDIR, [copy, home, ...seen]);
-    const inside = confine({
-      ...{ cwd: copy, tmp, writes: [copy, ...temps], keeps: [], seen },
-      instead: new Map(temps.map((temp) => [temp, tmp])),
-    });
+    // Anew for each run, as in the layer: the sandbox covers the sockets that programs listen on, and
+    // starts nothing where one of them is gone by then. A review takes an hour; a program may end.
+    const inside = () =>
+      confine({
+        ...{ cwd: copy, tmp, writes: [copy, ...temps], keeps: [], seen },
+        instead: new Map(temps.map((temp) => [temp, tmp])),
+      });
     const hides = ['/tmp', ...temps];
     const setEnv = (await machineProgram(env, 'env')) ?? '/usr/bin/env';
     const itsTmp = await mkdtemp(COPY_TMP);
@@ -386,7 +389,7 @@ export function openCopy({
     return {
       ...opened,
       confined: (program, args) =>
-        plain(bwrap, [...inside, '--setenv', 'TMPDIR', '/tmp', '--', program, ...args]),
+        plain(bwrap, [...inside(), '--setenv', 'TMPDIR', '/tmp', '--', program, ...args]),
       agent: (program, args) => {
         const its = ['TMPDIR', 'CLAUDE_CODE_TMPDIR'].map((name) => `${name}=${itsTmp}`);
         return plain(setEnv, [...its, program, ...args]);

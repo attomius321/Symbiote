@@ -62,6 +62,7 @@ import {
   stepOf,
   until,
 } from './hive-harness.js';
+import { laysLayers } from './layer.js';
 
 describe('Hive, on', () => {
   it('drives a workspace from its first turn to landing asked, then landed once merged', async () => {
@@ -680,6 +681,7 @@ describe("Hive's running reviewer (HV3)", () => {
     const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: join(cache, 'fake-reviewer') };
     const found = await findReviewFolders(env);
     if ('why' in found) skip(found.why);
+    if (!(await laysLayers())) skip('no layer can be laid on this machine');
     const s = await setup(repo, { folders: found });
     await s.turn(true);
     const worktree = await s.start('feature/in-place');
