@@ -28,6 +28,8 @@ async function untilStuck(
     async () => {
       const record = await readHive(s.where, branch);
       if (record?.step === 'stuck') return true;
+      // The last round's check runs once more before the stop (decision 1405).
+      if (record?.paused?.reason === 'check') s.skip(10 * 60_000);
       if (record?.step === 'writing' && record.round > round) {
         round = record.round;
         await s.fake.endTurn(worktree, { files: turn(round) });

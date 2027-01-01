@@ -22,6 +22,10 @@ async function stopped(branch: string) {
     await runner.tick();
     await runner.idle();
   }
+  // The last round's check runs once more before the stop (decision 1405).
+  s.skip(10 * 60_000);
+  await runner.tick();
+  await runner.idle();
   expect((await readHive(s.where, branch))?.step).toBe('stuck');
   return { s, runner, worktree, branch };
 }
@@ -40,7 +44,7 @@ describe('A writer started again', () => {
     expect(more).toMatch(/had an agent before you\. On its branch: 3 commits since [0-9a-f]{7}, /);
     expect(more).toMatch(/the last “[^”]+”, and 1 file not committed\./);
     expect(more).toContain('Do not start over');
-    expect(more).toContain('Hive stopped it: the check failed 3 times: ');
+    expect(more).toContain('Hive stopped it: the check failed in round 3 of 3, and once more ');
     expect(more).toContain('expected 3, got 4');
     expect(more).toMatch(
       /Symbiote ran the check on feature\/again at [0-9a-f]{7} \(round 3 of 3\)/,
@@ -60,7 +64,10 @@ describe('A writer started again', () => {
     delete session?.status;
     await settle(runner, s, () => Promise.resolve(s.fake.start.mock.calls.length === 2), 'restart');
     expect(lastStart(s)).toMatch(/On its branch: 1 commit since [0-9a-f]{7}, “[^”]+”\./);
-    expect(lastStart(s)).toContain('no such table');
+    // Not the check's words alone: its command has them, and the brief has the command.
+    expect(lastStart(s)).toMatch(
+      /Symbiote ran the check on feature\/fails at [0-9a-f]{7} \(round 1 of 3\)/,
+    );
     expect(lastStart(s)).not.toContain('Hive stopped it');
   });
 

@@ -407,7 +407,7 @@ export function stopWords(
   if (stop ? stop === 'rounds' : detail.round >= detail.rounds && detail.rounds > 0) {
     return {
       title: `Hive stopped after ${plural(detail.rounds, 'round')}`,
-      why: `${sentence(note)} Each failure went back to the writer, and nothing landed.`,
+      why: `${sentence(note)} Each earlier failure went back to the writer, and nothing landed.`,
     };
   }
   return { title: 'Hive stopped', why: sentence(note) };

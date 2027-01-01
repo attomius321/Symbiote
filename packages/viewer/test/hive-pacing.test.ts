@@ -72,22 +72,18 @@ describe('the pause in words', () => {
     );
   });
 
-  it('says what fails and when it is checked again, for a check that fails with nothing changed', () => {
+  it('says what failed and when it is checked again, for a check that waits (1365, 1405)', () => {
     const held = pause({
       reason: 'check',
       pauseAt: 0,
       why: 'npm test',
       until: iso(local(2026, 11, 2, 14, 15)),
     });
-    expect(pauseWords(held, NOW)).toBe(
-      'Paused: npm test fails with nothing changed, it runs again at 14:15',
-    );
+    expect(pauseWords(held, NOW)).toBe('Paused: npm test failed, it runs again at 14:15');
     expect(pauseShort(held, NOW)).toBe('Paused, checks again at 14:15');
     // A command long enough to hide the time.
     const long = { ...held, why: `npx vitest run ${'packages/a/test '.repeat(8)}` };
-    expect(pauseWords(long, NOW)).toBe(
-      'Paused: the check fails with nothing changed, it runs again at 14:15',
-    );
+    expect(pauseWords(long, NOW)).toBe('Paused: the check failed, it runs again at 14:15');
   });
 
   it('says why usage is unknown', () => {

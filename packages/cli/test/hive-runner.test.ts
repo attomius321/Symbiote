@@ -62,6 +62,7 @@ import {
   stepOf,
   until,
 } from './hive-harness.js';
+import { laysLayers } from './layer.js';
 
 describe('Hive, on', () => {
   it('drives a workspace from its first turn to landing asked, then landed once merged', async () => {
@@ -154,9 +155,13 @@ describe('Hive, on', () => {
         expect(text).toContain(`round ${round} of 3`);
       }
     }
+    // The last round's check runs once more before the stop (decision 1405).
+    s.skip(10 * 60_000);
+    await runner.tick();
+    await runner.idle();
     const stuck = await readHive(s.where, 'feature/cap');
     expect(stuck).toMatchObject({ step: 'stuck', round: 3 });
-    expect(stuck?.note).toMatch(/failed 3 times/);
+    expect(stuck?.note).toMatch(/failed in round 3 of 3, and once more after a wait/);
     expect(s.fake.resume).toHaveBeenCalledTimes(2);
 
     // Each check says its run and when its writer started (decisions 1141, 1143).
@@ -164,6 +169,7 @@ describe('Hive, on', () => {
     expect(stuck?.checks.map((c) => [c.round, c.run])).toEqual([
       [1, 1],
       [2, 1],
+      [3, 1],
       [3, 1],
     ]);
     for (const c of stuck?.checks ?? []) expect(c.wrote! <= c.started!).toBe(true);
@@ -675,6 +681,7 @@ describe("Hive's running reviewer (HV3)", () => {
     const env = { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: join(cache, 'fake-reviewer') };
     const found = await findReviewFolders(env);
     if ('why' in found) skip(found.why);
+    if (!(await laysLayers())) skip('no layer can be laid on this machine');
     const s = await setup(repo, { folders: found });
     await s.turn(true);
     const worktree = await s.start('feature/in-place');
@@ -698,7 +705,6 @@ describe("Hive's running reviewer (HV3)", () => {
     await runner.idle();
     const record = await readHive(s.where, 'feature/in-place');
     const [call] = s.reviewer.calls();
-    if (call?.cwd.startsWith(s.copies)) skip('no layer can be laid on this machine');
     expect(call?.cwd).toBe(worktree);
     expect(record?.reviews[0]?.findings).toMatchObject([{ ...ONE_FINDING, kept: true, code: 1 }]);
     expect(gitIn(worktree, 'status', '--porcelain')).toBe('');
@@ -2871,6 +2877,37 @@ describe('A Hive workspace from an issue (HV10b, decisions 1013, 1050–1054, 10
     expect(call?.prompt).toContain('do not read the issue or its comments');
     expect(readFileSync(join(repo.root, '.git', 'info', 'exclude'), 'utf8')).toContain('/.bashrc');
     expect(worktree).toBe(record.worktree);
+  });
+
+  it('is reviewed confined, whatever the project’s own reviews reach (decisions 1380, 1381)', async () => {
+    const repo = repository(['true']);
+    writeFileSync(
+      join(repo.root, 'symbiote', 'config.json'),
+      JSON.stringify({ hive: { reviewer: { reach: 'check' } }, merge: { checks: ['true'] } }),
+    );
+    const reaches = new Map<string, string | undefined>();
+    const open = openCopy();
+    const s = await setup(repo, {
+      folders: {
+        open: (asked) => {
+          reaches.set(asked.workspace, asked.reach);
+          return open(asked);
+        },
+      },
+    });
+    await s.turn(true);
+    const own = await s.start('feature/own');
+    const issues = await startIssue(s);
+    const runner = s.runner();
+    for (const worktree of [own, issues])
+      await s.fake.endTurn(worktree, { files: { 'r.txt': 'r\n' } });
+    await settle(runner, s, () => Promise.resolve(reaches.size === 2), 'both reviewed');
+    expect(reaches).toEqual(
+      new Map([
+        [own, 'check'],
+        [issues, 'confined'],
+      ]),
+    );
   });
 
   it('starts a workspace from a brief as before: the shared settings, its MCP servers', async () => {

@@ -33,6 +33,7 @@ import {
 } from '../src/hive-folder.js';
 import { runProgram } from '../src/programs.js';
 import { findSandbox } from '../src/to-check-sandbox.js';
+import { laysLayers } from './layer.js';
 
 const made: string[] = [];
 const reviews: string[] = [];
@@ -117,13 +118,7 @@ const run = (made: ReviewFolder, line: string) => {
 const asked = ({ repo, workspace, tip, at }: Made) => ({ repo: repo.root, workspace, tip, at });
 
 const sandbox = await findSandbox(process.env);
-/** Whether this machine lets a layer be laid: some refuse it to a program that is not root's. */
-const laid = await (async () => {
-  if (!('bwrap' in sandbox)) return false;
-  const one = workspace();
-  const folders = await findReviewFolders(one.env);
-  return 'open' in folders && (await folders.open(asked(one))).copied === undefined;
-})();
+const laid = await laysLayers();
 
 const opener = async (env: Made['env']): Promise<OpenReviewFolder> => {
   const folders = await findReviewFolders(env);
@@ -315,11 +310,15 @@ const asking = (places: readonly string[]) => {
 
 describe.skipIf(!laid)('what a review reaches (decisions 1380–1382)', () => {
   /** A workspace on a machine whose programs listen: on the loopback, in the home folder, in the run
-   * folder that a variable names, in /tmp by a variable and by none, and in a folder like `/run`. */
+   * folder that a variable names, in /tmp by a variable and by none, and in a folder of `/run`. */
   async function machine() {
     const one = workspace();
     const [runs, named, unnamed] = [folder(), folder(), folder()];
-    const system = realpathSync(mkdtempSync('/var/tmp/symbiote-test-'));
+    // Every sandbox hides `/run` whole. Another test's covers each socket that it finds elsewhere, and
+    // does not start where that is gone by then: in /var/tmp this one failed 7 of 10 runs beside To
+    // Check's tests.
+    const user = `/run/user/${process.getuid?.()}`;
+    const system = mkdtempSync(join(existsSync(user) ? user : '/var/tmp', 'symbiote-test-'));
     made.push(system);
     const places = {
       port: await serving(),
@@ -569,6 +568,21 @@ describe('a copy of the workspace’s folder', () => {
     await run(review, 'rm -r src packages; git checkout --quiet -B main; git commit -qam C');
     untouched(one);
   });
+
+  it.skipIf(!('bwrap' in sandbox))(
+    'still runs what it is given once a program of the machine has ended, and its socket is gone',
+    async () => {
+      const one = workspace();
+      // What the sandbox sees of the repository has a socket in it, as git's own file watcher makes one.
+      const socket = await serving(join(one.repo.root, '.git', 's.sock'));
+      const { bwrap } = sandbox as { bwrap: string };
+      const review = await openCopy({ bwrap, env: one.env })(asked(one));
+      expect((await run(review, asking([socket]))).stdout).not.toContain('reached');
+      await new Promise((done) => servers.pop()?.close(done));
+      expect(existsSync(socket)).toBe(false);
+      expect(await run(review, 'cat src/a.txt')).toMatchObject({ code: 0, stdout: 'two\n' });
+    },
+  );
 
   it('leaves out what git ignores where it is too much to copy, and says so', async () => {
     const one = workspace();

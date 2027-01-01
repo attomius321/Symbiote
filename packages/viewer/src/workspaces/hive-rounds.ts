@@ -232,8 +232,8 @@ const NAMED = 40;
 /**
  * Hive's pause in words (HV5, decision 802): "Paused: usage 92 % of the 5-hour window, goes on at
  * 16:10"; "Paused: usage unknown (Claude's usage answered 429)"; "Paused: Claude Code does not
- * trust /tmp/hv12/loc" (HV7a); "Paused: npm test fails with nothing changed, it runs again at
- * 14:15" (1365).
+ * trust /tmp/hv12/loc" (HV7a); "Paused: npm test failed, it runs again at 14:15" (1365,
+ * 1405).
  */
 export function pauseWords(pause: HivePause, now: number): string {
   // HV7a (decision 1098): the writer's start waits until Claude Code trusts the folder.
@@ -246,7 +246,7 @@ export function pauseWords(pause: HivePause, now: number): string {
   if (pause.reason === 'check') {
     const what = pause.why && pause.why.length <= NAMED ? pause.why : 'the check';
     const again = pause.until ? `, it runs again ${goesOnWords(pause.until, now)}` : '';
-    return `Paused: ${what} fails with nothing changed${again}`;
+    return `Paused: ${what} failed${again}`;
   }
   const used = `usage ${Math.round(pause.percent ?? pause.pauseAt)} % of ${windowWords(pause.minutes, pause.scope)}`;
   return `Paused: ${used}${pause.until ? `, goes on ${goesOnWords(pause.until, now)}` : ''}`;

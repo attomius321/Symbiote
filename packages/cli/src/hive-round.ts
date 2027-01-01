@@ -454,14 +454,16 @@ export function hiveRound(
   /**
    * The next check, or landing, of a commit that failed there before (decisions 1365, 1368): held
    * until its wait is over, the pause in the record once; the person's message meanwhile is their
-   * turn. The record to go on with; null: held, or the person's.
+   * turn. `unasked`: the writer could not be asked about them (1405). The record to go on with;
+   * null: held, or the person's.
    */
   async function heldCheck(
     where: ReviewPlace,
     record: HiveFile,
     failures: readonly Failure[],
+    unasked: boolean,
   ): Promise<HiveFile | null> {
-    const until = waitsUntil(failures);
+    const until = waitsUntil(failures, unasked);
     const held = record.paused?.reason === 'check' ? record.paused : undefined;
     if (until !== undefined && now().getTime() < until) {
       const thread = await readThreadEnd(symbioteFolder(where), record.branch);
@@ -493,20 +495,28 @@ export function hiveRound(
     return next;
   }
 
+  /**
+   * A workspace's rounds as the project says now (decision 1358): a change holds from the next one.
+   * With those given back (1365).
+   */
+  const roundsOf = (record: HiveFile): number =>
+    pacing ? pacing.config().rounds + (record.given ?? 0) : record.rounds;
+
+  /** Whether the round a workspace is in is its last. */
+  const isLastRound = (record: HiveFile): boolean => record.round >= roundsOf(record);
+
   /** The next round with `key`'s message, or the person once the rounds are spent. */
   async function nextRound(
     where: ReviewPlace,
     record: HiveFile,
     key: 'hive.check' | 'hive.review' | 'hive.commit',
     values: Record<string, string>,
-    why: (rounds: number) => string,
+    why: (round: number, rounds: number) => string,
   ): Promise<void> {
-    // The project's rounds as they are now (decision 1358): a change holds from the next round. And
-    // those given back (1365).
-    const rounds = pacing ? pacing.config().rounds + (record.given ?? 0) : record.rounds;
+    const rounds = roundsOf(record);
     if (record.round >= rounds) {
       const open = { key, text: textOf(key, values), at: stamp() };
-      return stop(where, record, 'rounds', why(record.round), { open, change: { rounds } });
+      return stop(where, record, 'rounds', why(record.round, rounds), { open, change: { rounds } });
     }
     const next = await queue(where, { ...record, round: record.round + 1, rounds }, key, values);
     await deliver(where, next);
@@ -720,10 +730,11 @@ export function hiveRound(
     await save(where, after);
     await event(where, record.branch, 'land-failed', { outcome, into: done.into });
     // The merge's check, failing on a commit it failed on before (decision 1368): no merge of the
-    // start branch is asked for, so none is counted.
+    // start branch is asked for, so none is counted. Nor is one past the first with none left.
     const failures = outcome === 'check-failed' ? failedLandings(after, done.at) : [];
     const before = failures.at(-2);
-    const merges = (record.merges ?? 0) + (before ? 0 : 1);
+    const merges = Math.min((record.merges ?? 0) + (before ? 0 : 1), HIVE_MERGES + 1);
+    const isSpent = merges > HIVE_MERGES;
     const values = {
       why,
       branch: record.branch,
@@ -737,14 +748,18 @@ export function hiveRound(
       const note = `the check failed on its merge into ${done.into} ${failures.length} times, with nothing changed: ${done.failed ?? ''}`;
       return stop(where, after, 'check', note, { open });
     }
+    // No merge is left to ask the writer for: the same commit lands once more, after a wait, before
+    // Hive stops (decision 1405). The count past the last one says that nobody was asked.
+    if (isSpent && failures.length === 1) return save(where, { ...after, merges });
     // The same words: the writer has said its branch is not the cause. The next landing waits.
-    if (before && sameFailure(before, done)) return;
-    if (outcome === 'diverged' || merges > HIVE_MERGES) {
+    if (before && !isSpent && sameFailure(before, done)) return;
+    if (outcome === 'diverged' || isSpent) {
       const plain = why.split('\n')[0]?.replace(/[.:]$/, '') ?? why;
+      const times = `${HIVE_MERGES + 1} times${before ? ', nor once more after a wait' : ''}`;
       const note =
         outcome === 'diverged'
           ? (done.message ?? plain)
-          : `could not land in ${done.into} ${HIVE_MERGES + 1} times: ${plain.replace(/`/g, '')}`;
+          : `could not land in ${done.into} ${times}: ${plain.replace(/`/g, '')}`;
       const open: HiveOpen = { key: 'hive.land', text: textOf('hive.land', values), at: stamp() };
       return stop(where, after, 'landing', note, { open });
     }
@@ -786,6 +801,7 @@ export function hiveRound(
     landingOf,
     leaveTo,
     heldCheck,
+    isLastRound,
     nextRound,
     tellAgain,
     textOf,

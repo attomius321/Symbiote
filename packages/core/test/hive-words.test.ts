@@ -79,7 +79,7 @@ describe("Hive's words", () => {
 
   it('says a check held on a commit it failed on before, and the round its pass gives back', () => {
     expect(hiveWords('paused', { reason: 'check' })).toEqual({
-      ...{ icon: 'pause', tone: 'info', what: 'Paused: its check fails with nothing changed' },
+      ...{ icon: 'pause', tone: 'info', what: 'Paused: its check failed, and runs again' },
     });
     expect(hiveWords('check', { ok: true, back: 1 })).toEqual({
       ...{ icon: 'check', tone: 'ok', what: 'Check passed' },

@@ -1,6 +1,7 @@
 // A failure that is the machine's, not the change's (fix/hive-night-problems, decisions 1360, 1365,
 // 1368): a failed command runs once more before it counts; one that fails where the writer changed
-// nothing waits and runs again, with no round spent on it, and stops Hive as what it is. In one
+// nothing waits and runs again, with no round spent on it, and stops Hive as what it is; so does one
+// in the last round, where nobody is left to ask (1405). In one
 // night a test database that never answered had been sent to the writer as a problem of its code.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -115,10 +116,11 @@ describe('A check that fails runs once more before it counts (decision 1360)', (
  * A workspace whose check fails while `flag` is missing, saying `says`; its writer told once. Each
  * failed check is two runs of its command.
  */
-async function failing(says = 'echo no answer') {
+async function failing(says = 'echo no answer', rounds = 3) {
   const runs = join(cache, 'runs.txt');
   const flag = join(cache, 'answers');
-  const repo = repository([`${counted(runs)}; test -f '${flag}' || { ${says}; exit 1; }`]);
+  const repo = repository([]);
+  setChecks(repo, [`${counted(runs)}; test -f '${flag}' || { ${says}; exit 1; }`], rounds);
   const s = await setup(repo);
   await s.turn(true);
   const branch = 'feature/machine';
@@ -279,10 +281,148 @@ describe('A check that fails where nothing changed waits (decision 1365)', () =>
   });
 });
 
+describe('A check that fails where no round is left to ask the agent in (decision 1405)', () => {
+  /** A workspace on its only round, whose check fails while `flag` is missing: looked at once. */
+  async function lastRound(says = 'echo no answer') {
+    const runs = join(cache, 'runs.txt');
+    const flag = join(cache, 'answers');
+    const repo = repository([]);
+    setChecks(repo, [`${counted(runs)}; test -f '${flag}' || { ${says}; exit 1; }`], 1);
+    const s = await setup(repo);
+    await s.turn(true);
+    const branch = 'feature/last';
+    const worktree = await s.start(branch);
+    const runner = s.runner();
+    await s.fake.endTurn(worktree, { files: { 'l.txt': 'l\n' } });
+    await look(runner);
+    expect(runsOf(runs)).toBe(2);
+    return {
+      ...{ s, runner, worktree, branch, flag },
+      record: () => readHive(s.where, branch),
+      runs: () => runsOf(runs),
+    };
+  }
+
+  it('runs again after 10 minutes; passed, the workspace goes on', async () => {
+    const { s, runner, branch, record, runs, flag } = await lastRound();
+    const held = await record();
+    expect(held).toMatchObject({
+      ...{ step: 'checking', round: 1, rounds: 1 },
+      paused: { reason: 'check', why: expect.stringContaining('exit 1') as unknown },
+    });
+    const first = held?.checks[0];
+    expect(Date.parse(held?.paused?.until ?? '')).toBe(
+      Date.parse(first?.started ?? '') + (first?.ms ?? 0) + 10 * MINUTE,
+    );
+    s.skip(5 * MINUTE);
+    await look(runner);
+    expect(runs()).toBe(2);
+    writeFileSync(flag, '');
+    s.skip(5 * MINUTE);
+    await look(runner);
+    expect(runs()).toBe(3);
+    const done = await record();
+    expect(done).toMatchObject({ step: 'landing', round: 1, rounds: 1 });
+    expect(done).not.toHaveProperty('paused');
+    expect(events(s.where, branch)).not.toContain('stuck');
+    expect(s.fake.resume).not.toHaveBeenCalled();
+  });
+
+  it('failed again, it stops: its rounds are spent, and its words say that it waited', async () => {
+    const other = join(cache, 'other');
+    const { s, runner, record, runs } = await lastRound(
+      `test -f '${other}' && echo 2 tests fail || echo no answer`,
+    );
+    writeFileSync(other, '');
+    s.skip(10 * MINUTE);
+    await look(runner);
+    expect(runs()).toBe(4);
+    const stuck = await record();
+    expect(stuck).toMatchObject({ step: 'stuck', stop: 'rounds', round: 1, rounds: 1 });
+    expect(stuck).not.toHaveProperty('paused');
+    expect(stuck?.note).toMatch(/^the check failed in round 1 of 1, and once more after a wait: /);
+    // What the next agent is told is the failure as it is now.
+    expect(stuck?.open).toMatchObject({ key: 'hive.check' });
+    expect(stuck?.open?.text).toContain('2 tests fail');
+    await look(runner);
+    expect(runs()).toBe(4);
+    expect(s.fake.resume).not.toHaveBeenCalled();
+  });
+
+  it('not one the agent was asked about the round before: checked at once, then the longer waits', async () => {
+    const { s, runner, worktree, record, runs } = await failing('echo no answer', 2);
+    await s.fake.endTurn(worktree);
+    await look(runner);
+    expect(runs()).toBe(4);
+    for (const [minutes, ran] of [
+      [10, 6],
+      [20, 8],
+    ] as const) {
+      expect(await record()).toMatchObject({ step: 'checking', round: 2, rounds: 2 });
+      expect(await record()).toHaveProperty('paused');
+      s.skip(minutes * MINUTE);
+      await look(runner);
+      expect(runs()).toBe(ran);
+    }
+    expect((await record())?.step).toBe('checking');
+  });
+
+  it("the person's message ends the wait, and the rounds start again", async () => {
+    const { s, runner, branch, record, runs } = await lastRound();
+    await s.service.reply({ branch, text: 'The database is back.' });
+    await look(runner);
+    const again = await record();
+    expect(again).toMatchObject({ step: 'writing', round: 1, run: 2 });
+    expect(again).not.toHaveProperty('paused');
+    expect(runs()).toBe(2);
+  });
+
+  it('a new commit is checked at once, and waits for its own failure', async () => {
+    const { s, runner, worktree, record, runs } = await lastRound();
+    await s.fake.endTurn(worktree, { files: { 'l.txt': 'again\n' } });
+    await look(runner);
+    expect(runs()).toBe(4);
+    const held = await record();
+    expect(held).toMatchObject({ step: 'checking', round: 1, paused: { reason: 'check' } });
+    const second = held?.checks[1];
+    expect(second?.at).not.toBe(held?.checks[0]?.at);
+    expect(Date.parse(held?.paused?.until ?? '')).toBe(
+      Date.parse(second?.started ?? '') + (second?.ms ?? 0) + 10 * MINUTE,
+    );
+    expect(s.fake.resume).not.toHaveBeenCalled();
+  });
+});
+
 describe("A landing's check that fails is treated alike (decision 1368)", () => {
   /** A check that passes in the worktree, and on the merge only from its `n`th run on. */
   const onMerge = (runs: string, n: number, says = 'flaky e2e') =>
     `case "$PWD" in */merge) ${counted(runs)}; test "$(wc -l < '${runs}')" -ge ${n} || { echo ${says}; exit 1; };; esac`;
+
+  /**
+   * A workspace whose merge's check fails while `flag` is missing, on a commit of its own each time:
+   * twice the writer was asked, and no third merge is left to ask it for.
+   */
+  async function lastMerge(branch: string) {
+    const runs = join(cache, 'merge-runs.txt');
+    const flag = join(cache, 'answers');
+    const check = `case "$PWD" in */merge) ${counted(runs)}; test -f '${flag}' || { echo no answer; exit 1; };; esac`;
+    const s = await setup(repository([check]), { land: true });
+    await s.turn(true);
+    const worktree = await s.start(branch);
+    const runner = s.runner();
+    const read = () => readHive(s.where, branch);
+    for (const merges of [0, 1, 2]) {
+      await s.fake.endTurn(worktree, { files: { [`m${merges}.txt`]: 'm\n' } });
+      const failed = async () => {
+        const record = await read();
+        const last = record?.landings?.at(-1);
+        return record?.landings?.length === merges + 1 && last?.outcome === 'check-failed';
+      };
+      await settle(runner, s, failed, `landing ${merges + 1} failed`);
+      await look(runner);
+    }
+    return { s, runner, worktree, read, flag, runs: () => runsOf(runs) };
+  }
 
   it("failed once on Hive's merge, then passed: it lands, and the writer is not asked", async () => {
     const runs = join(cache, 'merge-runs.txt');
@@ -350,6 +490,49 @@ describe("A landing's check that fails is treated alike (decision 1368)", () => 
     );
     expect(stuck?.landings).toHaveLength(5);
     expect(s.fake.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('failing for the first time on the last merge: landed again after a wait, not stopped (decision 1405)', async () => {
+    const { s, runner, read, runs, flag } = await lastMerge('feature/third');
+    expect(await read()).toMatchObject({ step: 'landing', paused: { reason: 'check' } });
+    expect(runs()).toBe(6);
+    await look(runner);
+    expect(runs()).toBe(6);
+    writeFileSync(flag, '');
+    s.skip(10 * MINUTE);
+    await settle(runner, s, async () => (await read())?.step === 'landed', 'landed');
+    expect(runs()).toBe(7);
+    expect(s.fake.resume).toHaveBeenCalledTimes(2);
+  });
+
+  it('failing there again: stopped as a landing, with the message it would have sent', async () => {
+    const { s, runner, read, runs } = await lastMerge('feature/fourth');
+    s.skip(10 * MINUTE);
+    await settle(runner, s, async () => (await read())?.step === 'stuck', 'stopped');
+    expect(runs()).toBe(8);
+    const stuck = await read();
+    expect(stuck).toMatchObject({ stop: 'landing', open: { key: 'hive.land' } });
+    expect(stuck?.note).toMatch(
+      /^could not land in main 3 times, nor once more after a wait: the check failed on /,
+    );
+    expect(stuck?.landings).toHaveLength(4);
+    expect(s.fake.resume).toHaveBeenCalledTimes(2);
+  });
+
+  it("failing after the person's message as well: no merge is counted past the last one", async () => {
+    const { s, runner, worktree, read } = await lastMerge('feature/fifth');
+    const stopped = async () => (await read())?.step === 'stuck';
+    s.skip(10 * MINUTE);
+    await settle(runner, s, stopped, 'stopped');
+    await s.service.reply({ branch: 'feature/fifth', text: 'Try once more.' });
+    await s.fake.endTurn(worktree, { files: { 'again.txt': 'a\n' } });
+    const held = async () => (await read())?.paused !== undefined;
+    await settle(runner, s, held, 'the new commit failed there, and waits');
+    s.skip(10 * MINUTE);
+    await settle(runner, s, stopped, 'stopped again');
+    const stuck = await read();
+    expect(stuck?.landings).toHaveLength(6);
+    expect(stuck?.open?.text).toContain('Hive asks this 2 times at most; this is time 3.');
   });
 });
 

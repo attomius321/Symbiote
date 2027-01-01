@@ -565,7 +565,7 @@ describe('a stop and a landing in words (decisions 865, 866)', () => {
       ),
     ).toEqual({
       title: 'Hive stopped after 3 rounds',
-      why: 'The check failed 3 times: pnpm test:e2e. Each failure went back to the writer, and nothing landed.',
+      why: 'The check failed 3 times: pnpm test:e2e. Each earlier failure went back to the writer, and nothing landed.',
     });
     expect(
       stopWords(

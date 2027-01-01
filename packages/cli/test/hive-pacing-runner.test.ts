@@ -865,12 +865,15 @@ describe('what writers left running (HV7a, decisions 1095, 1096)', () => {
       await s.fake.endTurn(worktree, { files: { [`f${round}.txt`]: '1\n' } });
       await look(runner, 3);
     }
+    // The last round's check runs once more first (1405).
+    jump(11 * MIN);
+    await look(runner, 3);
     expect(await readHive(s.where, 'feature/stops')).toMatchObject({
       step: 'stuck',
       stop: 'rounds',
       round: 5,
       rounds: 5,
-      note: 'the check failed 5 times: false',
+      note: 'the check failed in round 5 of 5, and once more after a wait: false',
     });
     expect(s.left).toHaveBeenCalledWith(worktree, ['session-1']);
   });
@@ -895,9 +898,11 @@ describe('the rounds (decision 1358)', () => {
       round: 2,
       rounds: 3,
     });
-    // Lowered: the round it is on is its last.
+    // Lowered: the round it is on is its last, whose check runs once more before the stop (1405).
     setConfig(repo, ['false'], { rounds: 2 });
     await s.fake.endTurn(worktree, { files: { 'two.txt': '2\n' } });
+    await look(runner, 3);
+    jump(11 * MIN);
     await look(runner, 3);
     expect(await readHive(s.where, 'feature/more')).toMatchObject({
       step: 'stuck',
@@ -905,6 +910,27 @@ describe('the rounds (decision 1358)', () => {
       round: 2,
       rounds: 2,
     });
+  });
+
+  it('raised while the last round’s check waits to run again: no wait, and its writer is asked (1405)', async () => {
+    const repo = repository(['false'], { rounds: 1 });
+    const s = await setup(repo);
+    await s.turn(true);
+    const worktree = await s.start('feature/wait');
+    const runner = s.runner();
+    await look(runner);
+    await s.fake.endTurn(worktree, { files: { 'one.txt': '1\n' } });
+    await look(runner, 3);
+    const held = await readHive(s.where, 'feature/wait');
+    expect(held).toMatchObject({ step: 'checking', round: 1, paused: { reason: 'check' } });
+    expect(held?.checks).toHaveLength(1);
+    setConfig(repo, ['false'], { rounds: 2 });
+    await look(runner, 3);
+    const asked = await readHive(s.where, 'feature/wait');
+    expect(asked).toMatchObject({ step: 'writing', round: 2, rounds: 2 });
+    expect(asked).not.toHaveProperty('paused');
+    expect(asked?.checks).toHaveLength(2);
+    expect(s.fake.resume.mock.calls.at(-1)?.[0].text).toContain('`false` failed');
   });
 });
 

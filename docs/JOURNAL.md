@@ -563,3 +563,4 @@ merge commit.
 - 2026-12-31 [Fix: a night in Hive mode stops only for what needs a person](journal/fix-hive-night-problems.md)
 - 2026-12-31 [NU12 — Alpha Ceph without limits](journal/nu12-no-limits.md)
 - 2027-01-01 [Fix — four tests that failed on GitHub and passed here](journal/fix-github-checks.md)
+- 2027-01-01 [Fix — a failed check gets its second try in the last round too, and four gaps in the tests](journal/fix-hive-night-gaps.md)

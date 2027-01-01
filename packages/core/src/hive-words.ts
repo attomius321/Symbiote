@@ -132,9 +132,9 @@ export function pauseWords(reason: unknown): HiveWords {
     return { icon: 'trust', tone: 'you', what: 'Start held: folder not trusted' };
   }
   if (reason === 'unknown') return { icon: 'pause', tone: 'info', what: 'Paused: usage not known' };
-  // Decision 1365.
+  // Decisions 1365, 1405.
   if (reason === 'check') {
-    return { icon: 'pause', tone: 'info', what: 'Paused: its check fails with nothing changed' };
+    return { icon: 'pause', tone: 'info', what: 'Paused: its check failed, and runs again' };
   }
   return { icon: 'pause', tone: 'info', what: 'Paused for usage' };
 }

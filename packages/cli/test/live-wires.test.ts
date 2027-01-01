@@ -179,7 +179,7 @@ describe("Hive's events as wires", () => {
     expect(rows(hive)).toEqual([
       ['limits', 'write', 'info', 'Paused for usage'],
       ['hive', 'write', 'you', 'Start held: folder not trusted'],
-      ['hive', 'check', 'info', 'Paused: its check fails with nothing changed'],
+      ['hive', 'check', 'info', 'Paused: its check failed, and runs again'],
       ['hive', 'check', 'info', 'Goes on'],
       ['limits', 'write', 'info', 'Goes on'],
     ]);
@@ -330,8 +330,8 @@ describe('what holds now', () => {
       ['fix/a', 'limits', 'write', 'info', 'Paused for usage', true],
       ['fix/b', 'limits', 'review', 'info', 'Paused: usage not known', true],
       ['fix/c', 'hive', 'write', 'you', 'Start held: folder not trusted', true],
-      ['fix/e', 'hive', 'check', 'info', 'Paused: its check fails with nothing changed', true],
-      ['fix/f', 'hive', 'land', 'info', 'Paused: its check fails with nothing changed', true],
+      ['fix/e', 'hive', 'check', 'info', 'Paused: its check failed, and runs again', true],
+      ['fix/f', 'hive', 'land', 'info', 'Paused: its check failed, and runs again', true],
     ]);
   });
 

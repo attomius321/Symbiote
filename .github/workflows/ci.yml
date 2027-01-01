@@ -39,6 +39,18 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
       - run: pnpm run typecheck
+      # What some unit tests need, in one job: without it GitHub skipped 28 of them. A browser, for
+      # To Check's; and a program in bubblewrap that may mount, for the layer that Hive's reviewer
+      # works through. Ubuntu's AppArmor refuses that, so the other Ubuntu job tests the copy that
+      # stands in for the layer.
+      - name: A browser, and mounts in a sandbox
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          for profile in $(grep -ls '/usr/bin/bwrap' /etc/apparmor.d/*); do
+            sudo apparmor_parser --remove "$profile"
+          done
       - run: pnpm run test
       - run: pnpm run build
       - name: CLI smoke test
@@ -48,10 +60,8 @@ jobs:
       - name: Viewer end-to-end tests
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |
-          pnpm exec playwright install --with-deps chromium
-          # The desktop app's specs (N1): Electron's binary, and Chromium's sandbox, which
-          # Ubuntu 24.04's AppArmor refuses to an Electron outside a package. They start their
-          # own Xvfb (installed with Chromium's dependencies).
+          # The desktop app's specs (N1): Electron's binary. Chromium's sandbox too, which Ubuntu
+          # 24.04's AppArmor refuses to an Electron outside a package, until the step above. They
+          # start their own Xvfb (installed with Chromium's dependencies).
           pnpm run app:setup
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           pnpm run test:e2e
