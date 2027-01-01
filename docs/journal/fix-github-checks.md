@@ -47,3 +47,7 @@ changed.
 
 Not verified: that GitHub's browser tests stay green. On 23 December three of four runs of `main`
 lost one of them, a different one each time.
+
+Merged into main (2027-01-01): no conflicts, `main`'s tree the branch's. GitHub had checked that
+tree before the merge, and all three jobs passed: 5,694 unit tests in each Ubuntu job and 5,643 on
+macOS; 730 of the viewer's 731 browser tests, with one skipped; the projects window's 41.
