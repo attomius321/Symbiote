@@ -220,6 +220,7 @@ const service = async (
     hive,
     limits,
     trust,
+    settleMs = 0,
   }: {
     claude?: ClaudeCode | null;
     codex?: Codex | null;
@@ -227,13 +228,14 @@ const service = async (
     hive?: () => Promise<boolean>;
     limits?: () => Promise<boolean>;
     trust?: () => Promise<string | null>;
+    settleMs?: number;
   } = {},
 ) =>
   nucleus(await openRepo(repo.root), cache, {
     claude: () => Promise.resolve(claude),
     codex: () => Promise.resolve(codex),
     now: () => NOW,
-    settleMs: 0,
+    settleMs,
     env: { PATH: '/usr/bin' },
     gate: GATE,
     bridge: BRIDGE,
@@ -712,6 +714,20 @@ describe('nucleus (V35)', () => {
     stop.mockClear();
     await s.ask({ text: 'Once more' });
     expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('leaves a session that it has just stopped for a moment before it goes on (decision 1362)', async () => {
+    const repo = fresh();
+    const { claude, stop, resume, set } = fakeClaude(repo.root);
+    const at = { stop: 0, resume: 0 };
+    claude.stop = (id) => ((at.stop = Date.now()), stop(id));
+    claude.resume = (to) => ((at.resume = Date.now()), resume(to));
+    const s = await service(repo, { claude, settleMs: 150 });
+    await s.ask({ text: 'Q' });
+    set('s9', { state: 'done', status: 'idle' });
+    await s.ask({ text: 'And why?' });
+    expect(at.stop).toBeGreaterThan(0);
+    expect(at.resume - at.stop).toBeGreaterThanOrEqual(149);
   });
 
   it('goes on in a session with its gate and its servers when Claude Code starts a copy without them (decision 1362)', async () => {

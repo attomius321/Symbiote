@@ -705,7 +705,6 @@ describe("Hive's running reviewer (HV3)", () => {
     await runner.idle();
     const record = await readHive(s.where, 'feature/in-place');
     const [call] = s.reviewer.calls();
-    if (call?.cwd.startsWith(s.copies)) skip('no layer can be laid on this machine');
     expect(call?.cwd).toBe(worktree);
     expect(record?.reviews[0]?.findings).toMatchObject([{ ...ONE_FINDING, kept: true, code: 1 }]);
     expect(gitIn(worktree, 'status', '--porcelain')).toBe('');
@@ -2878,6 +2877,37 @@ describe('A Hive workspace from an issue (HV10b, decisions 1013, 1050–1054, 10
     expect(call?.prompt).toContain('do not read the issue or its comments');
     expect(readFileSync(join(repo.root, '.git', 'info', 'exclude'), 'utf8')).toContain('/.bashrc');
     expect(worktree).toBe(record.worktree);
+  });
+
+  it('is reviewed confined, whatever the project’s own reviews reach (decisions 1380, 1381)', async () => {
+    const repo = repository(['true']);
+    writeFileSync(
+      join(repo.root, 'symbiote', 'config.json'),
+      JSON.stringify({ hive: { reviewer: { reach: 'check' } }, merge: { checks: ['true'] } }),
+    );
+    const reaches = new Map<string, string | undefined>();
+    const open = openCopy();
+    const s = await setup(repo, {
+      folders: {
+        open: (asked) => {
+          reaches.set(asked.workspace, asked.reach);
+          return open(asked);
+        },
+      },
+    });
+    await s.turn(true);
+    const own = await s.start('feature/own');
+    const issues = await startIssue(s);
+    const runner = s.runner();
+    for (const worktree of [own, issues])
+      await s.fake.endTurn(worktree, { files: { 'r.txt': 'r\n' } });
+    await settle(runner, s, () => Promise.resolve(reaches.size === 2), 'both reviewed');
+    expect(reaches).toEqual(
+      new Map([
+        [own, 'check'],
+        [issues, 'confined'],
+      ]),
+    );
   });
 
   it('starts a workspace from a brief as before: the shared settings, its MCP servers', async () => {

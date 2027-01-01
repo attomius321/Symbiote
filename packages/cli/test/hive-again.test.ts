@@ -64,7 +64,10 @@ describe('A writer started again', () => {
     delete session?.status;
     await settle(runner, s, () => Promise.resolve(s.fake.start.mock.calls.length === 2), 'restart');
     expect(lastStart(s)).toMatch(/On its branch: 1 commit since [0-9a-f]{7}, “[^”]+”\./);
-    expect(lastStart(s)).toContain('no such table');
+    // Not the check's words alone: its command has them, and the brief has the command.
+    expect(lastStart(s)).toMatch(
+      /Symbiote ran the check on feature\/fails at [0-9a-f]{7} \(round 1 of 3\)/,
+    );
     expect(lastStart(s)).not.toContain('Hive stopped it');
   });
 

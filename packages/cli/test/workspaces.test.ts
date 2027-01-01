@@ -2649,6 +2649,27 @@ describe('workspaces', () => {
     expect(resume).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'Go on' }));
   });
 
+  it('a reply leaves a session that it has just stopped for a moment before it goes on (decision 1362)', async () => {
+    const { repo } = fresh();
+    const { claude, listed, stop, resume } = fakeClaude();
+    const at = { stop: 0, resume: 0 };
+    claude.stop = (id) => ((at.stop = Date.now()), stop(id));
+    claude.resume = (to) => ((at.resume = Date.now()), resume(to));
+    const s = workspaces(await openRepo(repo.root), cache, {
+      settleMs: 150,
+      claude: () => Promise.resolve(claude),
+      now: () => NOW,
+      env: { PATH: '/usr/bin' },
+      hook: HOOK,
+      node: '/usr/bin/node',
+    });
+    await s.start({ brief: 'One', branch: 'feature/one', planFirst: true });
+    Object.assign(listed[0] as AgentSession, { state: 'blocked', status: 'idle' });
+    await s.reply({ branch: 'feature/one', text: 'OK, go ahead.' });
+    expect(at.stop).toBeGreaterThan(0);
+    expect(at.resume - at.stop).toBeGreaterThanOrEqual(149);
+  });
+
   it("notes a message Symbiote sends before it goes, so its prompt reads as Symbiote's (AR2)", async () => {
     const { repo } = fresh();
     const { claude, listed } = fakeClaude();
